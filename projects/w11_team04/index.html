@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HandPose Shooter · ml5.js</title>
+    <link rel="stylesheet" href="./css/style.css" />
+
+    <!-- p5.js : 캔버스 / 그리기 -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+    <!-- ml5.js : 손 인식 모델 -->
+    <script src="https://unpkg.com/ml5@1.4.0/dist/ml5.min.js"></script>
+  </head>
+
+  <body>
+    <main class="app">
+      <header class="app__header">
+        <div class="brand">
+          <span class="brand__mark">✋</span>
+          <div class="brand__text">
+            <h1>HandPose Shooter</h1>
+            <p>ml5.js × p5.js 손 제스처 슈팅 게임</p>
+          </div>
+        </div>
+
+        <div class="status" id="status" data-state="loading">
+          <span class="status__dot"></span>
+          <span class="status__text" id="status-text">모델을 불러오는 중…</span>
+        </div>
+      </header>
+
+      <section class="stage">
+        <!-- 웹캠 + 랜드마크가 그려지는 캔버스 -->
+        <div class="stage__canvas" id="canvas-holder">
+          <div class="canvas-hint" id="canvas-hint">
+            <span class="canvas-hint__icon">👋</span>
+            <p>카메라를 준비하고 있어요</p>
+          </div>
+
+          <!-- 카메라를 쓸 수 없을 때 표시되는 안내 -->
+          <div class="canvas-error" id="camera-error" hidden>
+            <div class="canvas-error__card">
+              <span class="canvas-error__icon">📷</span>
+              <h2 id="camera-error-title">카메라를 사용할 수 없어요</h2>
+              <p class="canvas-error__message" id="camera-error-message"></p>
+              <ol class="canvas-error__steps" id="camera-error-steps"></ol>
+              <div class="canvas-error__actions">
+                <button class="btn btn--primary" id="game-from-error">🎮 마우스로 게임하기</button>
+                <button class="btn" id="retry-camera">다시 시도</button>
+                <button class="btn" id="use-demo">데모 이미지로 보기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 실시간 분석 패널 -->
+        <aside class="panel">
+          <div class="panel__head">
+            <h2 class="panel__title">실시간 분석</h2>
+            <span class="panel__badge" id="model-badge">tfjs · lite · max 2</span>
+          </div>
+
+          <!-- 손으로 하는 슈팅 게임 -->
+          <section class="game" id="game-panel" data-state="ready" aria-label="슈팅 게임">
+            <div class="game__head">
+              <h3>손으로 하는 슈팅 게임</h3>
+              <span class="game__status" id="game-status">대기</span>
+            </div>
+
+            <div class="game__stats">
+              <span><em>SCORE</em><b id="game-score">0</b></span>
+              <span><em>WAVE</em><b id="game-wave">1</b></span>
+              <span><em>BEST</em><b id="game-best">0</b></span>
+            </div>
+
+            <div class="game__actions">
+              <button class="btn btn--primary" id="game-start" type="button">게임 시작</button>
+              <button class="btn" id="game-pause" type="button" disabled>일시정지</button>
+            </div>
+
+            <p class="game__hint" id="game-hint">
+              손을 움직여 조종 · 자동 연사 · 핀치로 폭탄
+            </p>
+          </section>
+
+          <!-- 손 제스처 마법 -->
+          <section class="magic" data-mode="fire" aria-label="손 마법 모드">
+            <div class="magic__head">
+              <h3>손에서 마법 쏘기</h3>
+              <span class="magic__count" id="magic-count">발사 0</span>
+            </div>
+
+            <div class="magic__modes" role="group" aria-label="마법 종류 선택">
+              <button class="magic-btn is-active" type="button" data-magic="fire">
+                <span class="magic-btn__icon">🔥</span>불꽃
+              </button>
+              <button class="magic-btn" type="button" data-magic="ice">
+                <span class="magic-btn__icon">❄️</span>얼음
+              </button>
+              <button class="magic-btn" type="button" data-magic="off">
+                <span class="magic-btn__icon">✋</span>끄기
+              </button>
+            </div>
+
+            <p class="magic__hint" id="magic-hint">
+              검지로 가리키면 연사 · 핀치로 모았다 놓으면 강력한 화염
+            </p>
+          </section>
+
+          <div class="hands" id="hands-panel">
+            <div class="hands__empty" id="hands-empty">
+              <span>🖐️</span>
+              <p>카메라 앞에 손을 보여주세요</p>
+              <small>손을 최대 2개까지 인식합니다</small>
+            </div>
+          </div>
+
+          <dl class="stats">
+            <div class="stats__item">
+              <dt>FPS</dt>
+              <dd id="stat-fps">–</dd>
+            </div>
+            <div class="stats__item">
+              <dt>인식된 손</dt>
+              <dd id="stat-hands">0</dd>
+            </div>
+            <div class="stats__item">
+              <dt>그리기 모드</dt>
+              <dd id="stat-mode">전체</dd>
+            </div>
+          </dl>
+
+          <div class="tips">
+            <h3>이렇게 사용해요</h3>
+            <ul>
+              <li>손을 카메라에서 30~60cm 정도 떨어뜨려 보세요.</li>
+              <li>밝은 곳에서 손바닥을 펴면 인식이 잘 됩니다.</li>
+              <li>엄지와 검지를 붙이면 핀치(Pinch)로 인식합니다.</li>
+            </ul>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="app__footer">
+        <span class="key"><kbd>S</kbd> 뼈대</span>
+        <span class="key"><kbd>K</kbd> 관절점</span>
+        <span class="key"><kbd>L</kbd> 손가락 이름</span>
+        <span class="key"><kbd>F</kbd> 전체 화면</span>
+        <span class="key"><kbd>1</kbd> 불꽃</span>
+        <span class="key"><kbd>2</kbd> 얼음</span>
+        <span class="key"><kbd>0</kbd> 마법 끄기</span>
+        <span class="key"><kbd>C</kbd> 이펙트 지우기</span>
+        <span class="key"><kbd>Enter</kbd> 게임 시작</span>
+        <span class="key"><kbd>Space</kbd> 폭탄</span>
+        <span class="key"><kbd>P</kbd> 일시정지</span>
+        <button class="ghost-btn" id="demo-btn" type="button">데모 이미지</button>
+        <a class="docs-link" href="https://docs.ml5js.org/#/reference/handpose" target="_blank" rel="noreferrer">
+          ml5.js handPose 문서 ↗
+        </a>
+      </footer>
+    </main>
+
+    <!-- 코드 구조: 설정 → 분석 도구 → 마법 이펙트 → 게임 → UI → p5 스케치 -->
+    <script src="./js/config.js"></script>
+    <script src="./js/gestures.js"></script>
+    <script src="./js/magic.js"></script>
+    <script src="./js/game.js"></script>
+    <script src="./js/hud.js"></script>
+    <script src="./js/sketch.js"></script>
+  </body>
+</html>

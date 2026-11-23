@@ -1,0 +1,441 @@
+:root {
+  --ink: #eaf4ff;
+  --dim: rgba(190, 215, 245, 0.55);
+  --cyan: #5fe6ff;
+  --red: #ff6f8d;
+  --panel: rgba(7, 12, 24, 0.82);
+  --font: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: #04070e;
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  display: block;
+  min-height: 100dvh;
+  background:
+    radial-gradient(900px 500px at 50% -10%, rgba(95, 230, 255, 0.12), transparent 70%),
+    radial-gradient(700px 420px at 90% 110%, rgba(255, 111, 141, 0.1), transparent 70%),
+    #04070e;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.app {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 18px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.stage {
+  position: relative;
+  width: min(100%, calc((100dvh - 190px) * 1.5));
+  aspect-ratio: 3 / 2;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(120, 200, 255, 0.14);
+  box-shadow:
+    0 40px 90px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(0, 0, 0, 0.5) inset,
+    0 0 60px rgba(60, 140, 255, 0.08);
+  background: #060b16;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ---------- 시작 / 결과 오버레이 ---------- */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background:
+    radial-gradient(560px 340px at 50% 40%, rgba(20, 44, 80, 0.55), transparent 70%),
+    rgba(3, 6, 13, 0.72);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+  z-index: 5;
+}
+
+.overlay.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.panel {
+  width: min(440px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 26px 26px 22px;
+  border-radius: 18px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(12, 20, 38, 0.94), rgba(6, 11, 22, 0.96));
+  border: 1px solid rgba(120, 200, 255, 0.16);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  font-size: 10px;
+  letter-spacing: 0.32em;
+  font-weight: 800;
+  color: rgba(130, 220, 255, 0.75);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(34px, 5.4vw, 46px);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  font-weight: 900;
+  background: linear-gradient(100deg, #ffffff 10%, #7ceaff 45%, #ff7f9c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(95, 230, 255, 0.25));
+}
+
+.desc {
+  margin: 12px 0 18px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(210, 230, 250, 0.72);
+}
+
+.desc b { color: var(--cyan); }
+
+.rules {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.rules li {
+  display: grid;
+  grid-template-columns: 1fr 26px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: rgba(220, 235, 255, 0.82);
+}
+
+.rules .k {
+  text-align: right;
+  font-weight: 700;
+  color: rgba(255, 190, 205, 0.95);
+}
+
+.rules .arrow {
+  color: var(--cyan);
+  font-weight: 900;
+  font-size: 15px;
+}
+
+.rules li span:last-child { text-align: left; }
+
+#ovButton {
+  appearance: none;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 12px;
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #04121c;
+  background: linear-gradient(100deg, #7df0ff, #4fd0ff 45%, #9ef7ff);
+  box-shadow: 0 10px 30px rgba(80, 220, 255, 0.3);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+#ovButton:hover { transform: translateY(-1px); box-shadow: 0 14px 36px rgba(80, 220, 255, 0.4); }
+#ovButton:active { transform: translateY(1px) scale(0.995); }
+
+.keys {
+  margin: 12px 0 0;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: rgba(170, 200, 230, 0.42);
+}
+
+/* ---------- 회피 버튼 ---------- */
+.pads {
+  width: min(100%, 560px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.pads button {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(120, 200, 255, 0.18);
+  background: linear-gradient(180deg, rgba(20, 34, 60, 0.9), rgba(8, 14, 26, 0.9));
+  color: var(--ink);
+  font-family: var(--font);
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.pads button span {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--cyan);
+}
+
+.pads button small {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: rgba(210, 232, 255, 0.75);
+}
+
+.pads button:hover { border-color: rgba(120, 220, 255, 0.4); }
+.pads button:active {
+  transform: translateY(2px) scale(0.99);
+  background: linear-gradient(180deg, rgba(40, 90, 140, 0.9), rgba(12, 30, 54, 0.9));
+  border-color: rgba(140, 235, 255, 0.65);
+}
+
+.helper {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  color: rgba(170, 200, 230, 0.46);
+  text-align: center;
+  line-height: 1.7;
+}
+
+.helper b { color: rgba(140, 225, 255, 0.85); font-weight: 700; }
+.helper .sep { margin: 0 8px; color: rgba(120, 160, 200, 0.28); }
+
+@media (max-width: 700px) {
+  .app { padding: 10px 10px 18px; gap: 10px; }
+  .stage { width: 100%; border-radius: 16px; }
+  .pads button { flex-direction: column; gap: 2px; padding: 8px 4px; }
+  .pads button span { font-size: 18px; }
+  .pads button small { font-size: 10px; }
+  .helper { font-size: 10px; }
+  .panel { padding: 20px 18px 18px; }
+  .rules li { font-size: 11.5px; }
+}
+
+@media (max-height: 620px) and (orientation: landscape) {
+  .app { padding: 8px 12px; gap: 8px; }
+  .stage { width: min(100%, calc((100dvh - 120px) * 1.5)); }
+  .pads { max-width: 460px; }
+  .pads button { padding: 6px 8px; }
+  .helper { display: none; }
+}
+
+/* ---------- 얼굴 인식 카드 ---------- */
+.facehint { color: rgba(140, 225, 255, 0.7); font-size: 12px; }
+.facehint b { color: var(--cyan); }
+
+.facecard {
+  position: fixed;
+  left: 14px;
+  top: 14px;
+  z-index: 40;
+  width: 200px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(6, 12, 23, 0.82);
+  border: 1px solid rgba(120, 200, 255, 0.22);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: opacity 0.2s ease, border-color 0.2s ease;
+}
+
+.facecard.off { opacity: 0.55; }
+
+.facecard-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.facecard-head b {
+  flex: 1;
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  color: rgba(150, 225, 255, 0.85);
+}
+
+.face-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(150, 200, 230, 0.35);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.face-dot.live {
+  background: #7dffcf;
+  box-shadow: 0 0 10px #7dffcf;
+}
+
+.face-dot.warn {
+  background: #ffc15e;
+  box-shadow: 0 0 10px #ffc15e;
+}
+
+#faceToggle {
+  appearance: none;
+  border: 1px solid rgba(120, 200, 255, 0.25);
+  background: rgba(95, 230, 255, 0.12);
+  color: rgba(150, 235, 255, 0.9);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-family: var(--font);
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+#faceToggle:active { transform: translateY(1px); }.facecard-view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #04080f;
+}
+
+#faceVideo,
+#facePhoto,
+#faceCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#faceVideo {
+  display: none;
+  transform: scaleX(-1);
+}
+
+#facePhoto { display: none; }
+
+.facecard-view.camera #faceVideo { display: block; }
+.facecard-view.photo #facePhoto { display: block; }
+.facecard-view.empty #faceVideo,
+.facecard-view.empty #facePhoto { display: none; }
+
+#faceCanvas { transform-origin: center; }
+#faceCanvas.mirrored { transform: scaleX(-1); }
+
+.facecard-dirs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.facecard-dirs span {
+  display: grid;
+  place-items: center;
+  height: 20px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(170, 210, 240, 0.45);
+  font-size: 12px;
+  font-weight: 800;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.facecard-dirs span.on {
+  background: rgba(125, 255, 207, 0.85);
+  color: #04121c;
+  box-shadow: 0 0 14px rgba(125, 255, 207, 0.45);
+}
+
+.facecard-foot {
+  margin: 6px 1px 1px;
+  min-height: 22px;
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: rgba(190, 225, 250, 0.8);
+}
+
+.facecard-foot b { color: var(--cyan); }
+
+.face-retry {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 4px 0;
+  appearance: none;
+  border: 1px solid rgba(125, 255, 207, 0.45);
+  border-radius: 7px;
+  background: rgba(125, 255, 207, 0.14);
+  color: rgba(180, 255, 235, 0.95);
+  font-family: var(--font);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.face-retry[hidden] { display: none; }
+.face-retry:active { transform: translateY(1px); }
+
+.facecard.live { border-color: rgba(125, 255, 207, 0.4); }
+
+@media (max-height: 720px) {
+  .panel { padding: 18px 20px 16px; }
+  .title { font-size: clamp(26px, 6vw, 34px); }
+  .desc { margin: 8px 0 12px; font-size: 12px; line-height: 1.55; }
+  .rules { margin-bottom: 14px; padding: 8px; gap: 5px; }
+  .rules li { font-size: 11.5px; }
+  #ovButton { padding: 11px 16px; font-size: 14px; }
+  .keys { margin-top: 8px; font-size: 9.5px; }
+}
+
+@media (max-width: 700px) {
+  .facecard { width: 132px; left: 8px; top: 8px; padding: 6px; }
+  .facecard-head b { font-size: 7px; }
+  .facecard-dirs span { height: 16px; font-size: 10px; }
+  .facecard-foot { font-size: 7.5px; }
+}

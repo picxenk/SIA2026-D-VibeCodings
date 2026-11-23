@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Space Radio — HandPose Signal Lock</title>
+
+    <link rel="stylesheet" href="css/style.css" />
+
+    <!-- p5.js -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.2/lib/p5.js"></script>
+    <!-- ml5.js (HandPose 포함) -->
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="app__header">
+        <h1>Space Radio</h1>
+        <p>
+          잠긴 격벽 너머에서 외계 신호가 들려옵니다. 왼손으로 필터를 맞추고,
+          오른손으로 주파수를 두드려 3개의 잠금을 해제하세요.
+        </p>
+      </header>
+
+      <!-- p5.js 캔버스가 이 안에 생성됩니다 -->
+      <div id="canvas-wrap" class="app__stage">
+        <p class="app__loading">모델을 불러오는 중…</p>
+
+        <div id="start-overlay" class="start-overlay">
+          <button class="start-overlay__button" type="button">신호 수신 시작</button>
+          <p class="start-overlay__hint">
+            버튼을 누르면 통신기가 켜집니다. 신호를 듣고 필터를 맞추세요.
+          </p>
+        </div>
+      </div>
+
+      <footer class="app__footer">
+        <span><kbd>M</kbd> 모드</span>
+        <span><kbd>C</kbd> 코드 자동</span>
+        <span><kbd>R</kbd> 다시 수신</span>
+        <span><kbd>←</kbd><kbd>→</kbd> 옥타브</span>
+        <span><kbd>S</kbd> 스켈레톤</span>
+        <span><kbd>P</kbd> 관절</span>
+        <span><kbd>H</kbd> 정보</span>
+      </footer>
+    </main>
+
+    <script src="js/audio.js"></script>
+    <script src="js/piano.js"></script>
+    <script src="js/guitar.js"></script>
+    <script src="js/radio.js"></script>
+    <script src="js/sketch.js"></script>
+  </body>
+</html>

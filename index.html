@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SIA2026 GAME CARTRIDGES</title>
+<title>SIA2026 VIBE CARTRIDGES</title>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DotGothic16&display=swap" rel="stylesheet">
 <style>
   :root { --g0:#e8e8e8; --g1:#b8b8b8; --g2:#555555; --g3:#1a1a1a; }
@@ -34,21 +34,31 @@
   .no { font-size: .8rem; color: var(--g2); }
   .body h2 { font-size: 1.2rem; margin: 8px 0 6px; }
   .body p { font-size: .9rem; line-height: 1.5; color: var(--g2); }
+  nav { display: flex; justify-content: center; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+  nav button {
+    font-family: "Press Start 2P", monospace; font-size: .75rem; cursor: pointer;
+    padding: 12px 18px; background: var(--g0); color: var(--g3);
+    border: 4px solid var(--g3); box-shadow: 4px 4px 0 var(--g2);
+  }
+  nav button:hover { background: var(--g1); }
+  nav button.on { background: var(--g3); color: var(--g0); }
   footer { text-align: center; padding: 28px; font-family: "Press Start 2P", monospace; font-size: .6rem; color: var(--g2); }
 </style>
 </head>
 <body>
 <header>
-  <h1>SIA2026<br>GAME CARTRIDGES</h1>
-  <p>바이브코딩 미니게임 모음 · 7 GAMES</p>
+  <h1>SIA2026<br>VIBE CARTRIDGES</h1>
+  <p>바이브코딩 창작물 모음</p>
 </header>
 
+<nav id="tabs"></nav>
 <main id="list"></main>
 
 <footer>© 2026 SIA-D VIBECODINGS</footer>
 
 <script>
-const games = [
+const games = {
+"W10": [
   { team: "1조", dir: "w10_team01", file: "index.html", color: "#ff6b35", title: "Pizza Rush",
     desc: "도우 → 소스 → 치즈 → 토핑! 손님 주문대로 피자를 만들어 오븐에 구워내는 요리 미니게임.", tag: "캐주얼 · 요리" },
   { team: "2조", dir: "w10_team02", file: "index.html", color: "#5b6cff", title: "전쟁시대",
@@ -63,16 +73,45 @@ const games = [
     desc: "교도관의 시야를 피해 지하 감방에서 지상까지 탈출하는 1인칭 3D 잠행 게임.", tag: "1인칭 · 잠입" },
   { team: "7조", dir: "w10_team07", file: "index.html", color: "#3fae5a", title: "몬스터 배틀 아레나",
     desc: "6종의 몬스터를 모으고 타입 상성을 활용해 6개 스테이지를 돌파하는 턴제 배틀.", tag: "턴제 · 배틀" },
-];
-document.getElementById("list").innerHTML = games.map((g, i) => `
+],
+"W11": [
+  { team: "1조", dir: "w11_team01", file: "index.html", title: "HandPose Keypoints",
+    desc: "웹캠으로 손 21개 키포인트와 제스처를 실시간 인식하는 비전 데모. 몸짓 분석 버전도 함께.", tag: "비전 · 데모" },
+  { team: "2조", dir: "w11_team02", file: "index.html", title: "용의 결투",
+    desc: "양손으로 두 마리의 용을 조종해 맞붙는 2인 대전 게임.", tag: "핸드포즈 · 대전" },
+  { team: "3조", dir: "w11_team03", file: "index.html", title: "Creep Chords",
+    desc: "펼친 손가락 개수로 라디오헤드 Creep의 코드를 연주한다. 수화 '사랑해' 버전도 있음.", tag: "핸드포즈 · 음악" },
+  { team: "4조", dir: "w11_team04", file: "index.html", title: "HandPose Shooter",
+    desc: "손을 따라 움직이는 전투기! 검지 마법으로 적을 부수고 핀치로 폭탄을 터뜨리는 슈팅.", tag: "핸드포즈 · 슈팅" },
+  { team: "5조", dir: "w11_team05", file: "index.html", title: "Pause Pose",
+    desc: "손을 펴고 오므리고 위아래로 움직여 연주하는 테레민형 손 악기.", tag: "핸드포즈 · 악기" },
+  { team: "6조", dir: "w11_team06", file: "index.html", title: "발음 챌린지",
+    desc: "학용품·도시·음식 중 고르고, 나오는 단어 5개를 정확히 발음해 통과하는 음성 게임.", tag: "음성인식 · 퀴즈" },
+  { team: "7조", dir: "w11_team07", file: "index.html", title: "Space Radio",
+    desc: "손끝으로 가상 기타·피아노를 연주해 외계 신호의 잠금 3개를 해제하는 사운드 퍼즐.", tag: "핸드포즈 · 퍼즐" },
+  { team: "8조", dir: "w11_team08", file: "index.html", title: "가위바위보 · 묵찌빠",
+    desc: "웹캠에 비친 두 사람의 손을 인식해 가위바위보와 묵찌빠 대결!", tag: "핸드포즈 · 2인" },
+  { team: "9조", dir: "w11_team09", file: "index.html", title: "RING DODGE",
+    desc: "상대 펀치를 읽고 피하면 자동 카운터! 고개를 움직여 피하는 얼굴 인식 모드도 지원.", tag: "페이스메쉬 · 복싱" },
+],
+};
+const weeks = Object.keys(games);
+function show(w) {
+  location.hash = w;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.textContent.startsWith(w)));
+  document.getElementById("list").innerHTML = games[w].map((g, i) => `
   <a class="card" href="projects/${g.dir}/${g.file}">
     <div class="thumb"><img src="screenshots/${g.dir}.png" style="object-position:${g.pos || 'center'}" alt="${g.title}" loading="lazy"></div>
     <div class="body">
-      <span class="no">No.0${i + 1} · ${g.team} · ${g.tag}</span>
+      <span class="no">No.${String(i + 1).padStart(2, "0")} · ${g.team} · ${g.tag}</span>
       <h2>${g.title}</h2>
       <p>${g.desc}</p>
     </div>
   </a>`).join("");
+}
+document.getElementById("tabs").innerHTML = weeks.map(w => `<button onclick="show('${w}')">${w} (${games[w].length})</button>`).join("");
+const h = location.hash.slice(1);
+show(weeks.includes(h) ? h : weeks[weeks.length - 1]);
 </script>
 </body>
 </html>

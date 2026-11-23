@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ml5.js HandPose · 묵찌빠</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-game="mukjjippa">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">✊</span>
+        <div>
+          <h1>HandPose 묵찌빠</h1>
+          <p>ml5.js · 두 손으로 즐기는 묵찌빠</p>
+        </div>
+      </div>
+
+      <nav class="mode-nav" aria-label="게임 모드">
+        <a class="mode-nav__link" href="index.html">가위바위보</a>
+        <a class="mode-nav__link is-active" href="mukjjippa.html" aria-current="page">
+          묵찌빠
+        </a>
+      </nav>
+
+      <div class="status" id="status" data-state="idle" role="status" aria-live="polite">
+        <span class="status__dot"></span>
+        <span id="statusText">대기 중</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage-card">
+        <div class="stage" id="stage">
+          <!-- 실제 카메라 소스 -->
+          <video id="video" playsinline muted></video>
+          <canvas id="canvas"></canvas>
+
+          <div class="stage__placeholder" id="placeholder">
+            <div class="placeholder__icon" aria-hidden="true">✊✌️✋</div>
+            <h2>두 손으로 묵찌빠!</h2>
+            <p>
+              먼저 가위바위보로 공격자를 정하고, 같은 손 모양을 내면 공격자가
+              최종 승리합니다. 21개 키포인트로 손 모양을 읽습니다.
+            </p>
+            <button class="btn btn--primary" id="startBtn" type="button">
+              카메라 시작
+            </button>
+            <p class="placeholder__error" id="placeholderError" hidden></p>
+            <p class="hint">
+              영상은 브라우저 안에서만 처리되며 서버로 전송되지 않습니다.
+            </p>
+          </div>
+
+          <div class="stage__badges" aria-hidden="true">
+            <span>FPS <b id="fps">0</b></span>
+            <span>손 <b id="handCount">0</b></span>
+          </div>
+
+          <div class="stage__notice" id="notice" hidden>
+            손이 보이지 않아요 · 손바닥을 카메라 쪽으로 보여주세요
+          </div>
+
+          <div class="stage__countdown" id="countdown" hidden>3</div>
+
+          <div class="stage__result" id="resultBanner" data-kind="idle" hidden>
+            <strong id="resultTitle"></strong>
+            <span id="resultDetail"></span>
+          </div>
+        </div>
+
+        <div class="game-hud">
+          <div class="player-card" id="playerCard1">
+            <div class="player-card__meta">
+              <span class="player-card__label">PLAYER 1</span>
+              <span class="player-card__gesture" id="p1Gesture">❓ 인식 중</span>
+            </div>
+            <span class="player-card__score" id="p1Score">0</span>
+          </div>
+
+          <div class="game-center">
+            <span class="round-label" id="roundLabel">공격자 결정</span>
+            <span class="game-state" id="gameState">카메라를 시작하세요</span>
+            <button class="btn btn--primary btn--sm" id="gameBtn" type="button" disabled>
+              가위바위보 시작
+            </button>
+          </div>
+
+          <div class="player-card player-card--right" id="playerCard2">
+            <div class="player-card__meta">
+              <span class="player-card__label">PLAYER 2</span>
+              <span class="player-card__gesture" id="p2Gesture">❓ 인식 중</span>
+            </div>
+            <span class="player-card__score" id="p2Score">0</span>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar__toggles">
+            <label class="toggle">
+              <input type="checkbox" id="toggleSkeleton" checked />
+              <span>골격선</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="togglePoints" checked />
+              <span>키포인트</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="toggleLabels" />
+              <span>이름 표시</span>
+            </label>
+          </div>
+          <div class="toolbar__right">
+            <button class="btn btn--ghost btn--sm audio-btn" id="audioBtn" type="button" aria-pressed="true">
+              🔊 음악 켜짐
+            </button>
+            <div class="speed" role="group" aria-label="카운트다운 속도">
+              <span class="speed__label">속도</span>
+              <button class="speed__btn" type="button" data-speed="fast" aria-pressed="false">
+                빠르게
+              </button>
+              <button class="speed__btn is-active" type="button" data-speed="normal" aria-pressed="true">
+                중간
+              </button>
+              <button class="speed__btn" type="button" data-speed="slow" aria-pressed="false">
+                느리게
+              </button>
+            </div>
+            <button class="btn btn--ghost" id="stopBtn" type="button" disabled>
+              정지
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <section class="card">
+          <h2>감지 정보</h2>
+          <dl class="stats">
+            <div>
+              <dt>손</dt>
+              <dd id="infoHandedness">—</dd>
+            </div>
+            <div>
+              <dt>신뢰도</dt>
+              <dd id="infoConfidence">—</dd>
+            </div>
+            <div>
+              <dt>키포인트</dt>
+              <dd id="infoKeypoints">—</dd>
+            </div>
+            <div>
+              <dt>해상도</dt>
+              <dd id="infoResolution">—</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="card card--grow">
+          <div class="card__head">
+            <h2>키포인트 21</h2>
+            <span class="card__hint">첫 번째 손 기준</span>
+          </div>
+          <div class="table-wrap">
+            <table class="keypoint-table">
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">name</th>
+                  <th scope="col">x</th>
+                  <th scope="col">y</th>
+                  <th scope="col">z</th>
+                </tr>
+              </thead>
+              <tbody id="keypointBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>ml5.js v1 · MediaPipe Hands · 21 keypoints</span>
+      <span class="footer__tip">
+        가위바위보로 공격자를 정한 뒤, <code>0</code>이 될 때 묵찌빠 손을
+        보여주세요 · <code>localhost</code> 또는 <code>https</code>에서 카메라 사용
+      </span>
+    </footer>
+
+    <!-- ml5.js (v1) -->
+    <script src="https://cdn.jsdelivr.net/npm/ml5@1/dist/ml5.min.js"></script>
+    <script src="audio.js"></script>
+    <script src="game.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

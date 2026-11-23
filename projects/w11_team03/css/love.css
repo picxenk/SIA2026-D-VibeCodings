@@ -1,0 +1,346 @@
+/* ---------- 사랑해 · 수화 MVP ---------- */
+
+.love-panel {
+  gap: 12px;
+}
+
+.love-word {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 14px 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: linear-gradient(150deg, rgba(94, 242, 196, 0.09), rgba(125, 180, 255, 0.05));
+}
+
+.love-word .panel__head {
+  margin-bottom: 2px;
+}
+
+.love-word__ko {
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.love-word__letters {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.love-word__letters span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.love-word__letters span.is-done {
+  border-color: rgba(94, 242, 196, 0.5);
+  background: rgba(94, 242, 196, 0.14);
+  color: var(--text);
+}
+
+.love-word__letters span.is-active {
+  border-color: rgba(94, 242, 196, 0.8);
+  box-shadow: 0 0 14px -2px rgba(94, 242, 196, 0.7);
+  color: var(--mint);
+}
+
+/* ---------- I / L / Y 단계 카드 ---------- */
+
+.love-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.step-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 5px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+
+.step-card:hover {
+  border-color: rgba(94, 242, 196, 0.4);
+  transform: translateY(-1px);
+}
+
+.step-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 9px;
+  background: #fff;
+  padding: 3px;
+}
+
+.step-card__num {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(6, 9, 15, 0.82);
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text);
+}
+
+.step-card__letter {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+}
+
+.step-card__ko {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.step-card__chord {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: rgba(142, 160, 187, 0.7);
+}
+
+.step-card[data-state="done"] {
+  border-color: rgba(94, 242, 196, 0.45);
+  background: rgba(94, 242, 196, 0.09);
+}
+
+.step-card[data-state="done"]::after {
+  content: "✓";
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 12px;
+  color: var(--mint);
+}
+
+.step-card[data-state="active"] {
+  border-color: rgba(94, 242, 196, 0.85);
+  box-shadow: 0 0 0 1px rgba(94, 242, 196, 0.25),
+    0 0 26px -10px rgba(94, 242, 196, 0.9);
+  background: rgba(94, 242, 196, 0.12);
+}
+
+.step-card[data-state="active"] .step-card__chord {
+  color: var(--mint);
+}
+
+/* ---------- 현재 손 / 유지 게이지 ---------- */
+
+.love-detect {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.love-detect__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.love-detect strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.love-detect p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(142, 160, 187, 0.8);
+  word-break: keep-all;
+}
+
+.hold {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(142, 160, 187, 0.16);
+  overflow: hidden;
+}
+
+.hold__fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--blue), var(--mint));
+  transition: width 0.05s linear;
+}
+
+/* ---------- 데모 / 완성 오버레이 ---------- */
+
+.love-demo-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 22px;
+  background:
+    radial-gradient(600px 400px at 50% 20%, rgba(94, 242, 196, 0.14), transparent 70%),
+    radial-gradient(500px 340px at 70% 100%, rgba(125, 180, 255, 0.12), transparent 70%),
+    #070b12;
+}
+
+.love-demo-stage img {
+  width: min(58%, 300px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 24px;
+  background: #fff;
+  padding: 10px;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
+  animation: love-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+
+.love-demo-caption {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px 9px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(10, 15, 24, 0.86);
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+
+.love-demo-caption strong {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(94, 242, 196, 0.16);
+  color: var(--mint);
+  font-family: var(--mono);
+  font-size: 15px;
+}
+
+.love-demo-caption span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.love-complete {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  background:
+    radial-gradient(520px 380px at 50% 42%, rgba(94, 242, 196, 0.26), transparent 72%),
+    rgba(5, 8, 13, 0.95);
+  backdrop-filter: blur(8px);
+  animation: love-fade 0.35s ease;
+}
+
+.love-complete__emoji {
+  font-size: 40px;
+  line-height: 1;
+  animation: love-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.love-complete__kicker {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  color: var(--mint);
+}
+
+.love-complete strong {
+  font-size: clamp(44px, 9vw, 78px);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  background: linear-gradient(160deg, #fff, var(--mint) 55%, var(--blue));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: love-pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.love-complete p {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+@keyframes love-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes love-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- 반응형 ---------- */
+
+@media (max-width: 980px) {
+  .love-app .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .love-app .panel {
+    position: static;
+  }
+}

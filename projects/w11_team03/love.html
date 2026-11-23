@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>사랑해 · I Love You (Sign Language MVP)</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/love.css" />
+  </head>
+  <body>
+    <div class="app love-app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand__mark">🤟</div>
+          <div class="brand__text">
+            <h1>사랑해 <span>I · L · Y</span></h1>
+            <p>수화로 만드는 한 단어 — wave to earth, Love.</p>
+          </div>
+        </div>
+
+        <div class="status" id="status" data-state="loading">
+          <span class="status__dot"></span>
+          <span class="status__text">시작하는 중…</span>
+          <span class="status__fps" id="fps">0 fps</span>
+        </div>
+      </header>
+
+      <main class="stage">
+        <div class="canvas-wrap" id="canvas-wrap">
+          <div class="love-demo-stage" id="love-demo-stage" hidden>
+            <img id="love-demo-img" alt="수화 손 모양" />
+            <div class="love-demo-caption">
+              <strong id="love-demo-letter">I</strong>
+              <span id="love-demo-hint">새끼손가락만 펴기</span>
+            </div>
+          </div>
+
+          <div class="love-complete" id="love-complete" hidden>
+            <span class="love-complete__emoji">🤟</span>
+            <span class="love-complete__kicker">I · L · Y</span>
+            <strong>사랑해</strong>
+            <p>I Love You · wave to earth</p>
+            <button class="btn btn--primary" id="love-again-overlay" type="button">
+              다시 하기
+            </button>
+          </div>
+
+          <div class="notice" id="notice" hidden>
+            <div class="notice__card">
+              <strong>카메라를 사용할 수 없어요</strong>
+              <p id="notice-text"></p>
+              <div class="notice__actions">
+                <button class="btn btn--primary" id="notice-demo" type="button">
+                  데모로 보기
+                </button>
+              </div>
+              <p class="notice__hint">
+                웹캠으로 하려면 폴더의 <code>사랑해_실행.command</code>를
+                더블클릭하세요.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel love-panel">
+          <section class="love-word">
+            <span class="panel__head">
+              <h2>만들 단어</h2>
+              <span class="panel__badge" id="love-progress">0 / 3</span>
+            </span>
+            <strong class="love-word__ko">사랑해</strong>
+            <div class="love-word__letters">
+              <span data-letter="I">I</span>
+              <span data-letter="L">L</span>
+              <span data-letter="Y">Y</span>
+            </div>
+          </section>
+
+          <div class="love-steps" id="love-steps">
+            <button class="step-card" data-step="0" type="button" title="I 단계 미리보기">
+              <span class="step-card__num">1</span>
+              <img src="assets/sign-i.svg" alt="수화 I 손 모양" />
+              <span class="step-card__letter">I</span>
+              <span class="step-card__ko">나</span>
+              <span class="step-card__chord">A</span>
+            </button>
+            <button class="step-card" data-step="1" type="button" title="L 단계 미리보기">
+              <span class="step-card__num">2</span>
+              <img src="assets/sign-l.svg" alt="수화 L 손 모양" />
+              <span class="step-card__letter">L</span>
+              <span class="step-card__ko">사랑</span>
+              <span class="step-card__chord">Aaug</span>
+            </button>
+            <button class="step-card" data-step="2" type="button" title="Y 단계 미리보기">
+              <span class="step-card__num">3</span>
+              <img src="assets/sign-y.svg" alt="수화 Y 손 모양" />
+              <span class="step-card__letter">Y</span>
+              <span class="step-card__ko">너</span>
+              <span class="step-card__chord">Dmaj7</span>
+            </button>
+          </div>
+
+          <section class="love-detect">
+            <div class="love-detect__head">
+              <span>현재 손</span>
+              <span class="panel__badge" id="love-pattern">—</span>
+            </div>
+            <strong id="love-detected">손을 카메라 앞에 보여주세요</strong>
+            <div class="hold"><span class="hold__fill" id="hold-fill"></span></div>
+            <p id="love-hint">I 수화부터 시작합니다.</p>
+          </section>
+
+          <section class="chord" id="love-chord" data-active="false">
+            <div class="chord__head">
+              <span class="chord__label">Love. · 코드</span>
+              <span class="chord__fingers" id="love-chord-step">대기</span>
+            </div>
+            <div class="chord__body">
+              <strong class="chord__symbol" id="love-chord-symbol">—</strong>
+              <div class="chord__info">
+                <span class="chord__name" id="love-chord-name">
+                  A → Aaug → Dmaj7 → Dm
+                </span>
+                <span class="chord__notes" id="love-chord-notes">
+                  I → L → Y 순서로 코드가 울립니다
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <div class="panel__actions">
+            <button class="btn btn--primary" id="love-demo" type="button">
+              ▶ 데모 재생
+            </button>
+            <button class="btn" id="love-reset" type="button">다시</button>
+          </div>
+
+          <button class="btn btn--ghost btn--sound" id="sound-button" type="button">
+            🔊 사운드 켜기
+          </button>
+        </aside>
+      </main>
+
+      <footer class="legend">
+        <span><kbd>M</kbd> 사운드</span>
+        <span><kbd>D</kbd> 데모</span>
+        <span><kbd>R</kbd> 다시</span>
+        <span>1 · 2 · 3 단계 미리보기</span>
+      </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.2/lib/p5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ml5@1.4.0/dist/ml5.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/keypoints.js"></script>
+    <script src="js/gestures.js"></script>
+    <script src="js/smoothing.js"></script>
+    <script src="js/chords.js"></script>
+    <script src="js/love-chords.js"></script>
+    <script src="js/signs.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/renderer.js"></script>
+    <script src="js/love-main.js"></script>
+  </body>
+</html>

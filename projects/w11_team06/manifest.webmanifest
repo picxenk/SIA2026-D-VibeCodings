@@ -1,0 +1,20 @@
+{
+  "name": "발음 챌린지 · 말로 하는 5단계 단어 게임",
+  "short_name": "발음 챌린지",
+  "description": "학용품·도시·음식 단어를 소리 내어 말하며 통과하는 5단계 발음 게임.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#FFFAF4",
+  "theme_color": "#FF8A5B",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

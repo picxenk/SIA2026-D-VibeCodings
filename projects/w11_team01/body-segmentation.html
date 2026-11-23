@@ -1,0 +1,2889 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Body Segmentation · 몸짓 분석 (Web Only)</title>
+  <style>
+    /* ================================================================
+       스타일
+       ================================================================ */
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f16;
+      --panel: #121a24;
+      --panel-2: #161f2b;
+      --line: #253141;
+      --text: #e6edf3;
+      --muted: #8b98a9;
+      --accent: #4cc9f0;
+      --accent-2: #f72585;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --error: #f85149;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+
+    body {
+      background:
+        radial-gradient(1200px 600px at 12% -10%, rgba(76, 201, 240, 0.12), transparent 60%),
+        radial-gradient(900px 500px at 100% 0%, rgba(247, 37, 133, 0.1), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+        "Segoe UI", "Noto Sans KR", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 28px 24px 20px;
+    }
+
+    .app-header h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .subtitle { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+
+    .status-badge {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(18, 26, 36, 0.8);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status-badge[data-kind="ok"] { color: var(--ok); border-color: rgba(63, 185, 80, 0.4); }
+    .status-badge[data-kind="loading"] { color: var(--warn); border-color: rgba(210, 153, 34, 0.4); }
+    .status-badge[data-kind="recording"] {
+      color: var(--accent-2);
+      border-color: rgba(247, 37, 133, 0.45);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    .status-badge[data-kind="error"] {
+      color: var(--error);
+      border-color: rgba(248, 81, 73, 0.45);
+      max-width: 60vw;
+      white-space: normal;
+      text-align: right;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 18px;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 24px 16px;
+      align-items: start;
+    }
+
+    .stage { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+    .viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: calc(100svh - 250px);
+      min-height: 260px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, #0a1018, #0e1722);
+      box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+    }
+
+    .viewport video,
+    .viewport canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .viewport video { object-fit: cover; }
+    .viewport canvas { display: block; }
+
+    .hint {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(8, 13, 20, 0.72);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .hint[hidden] { display: none; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+    }
+
+    button:hover:not(:disabled) { background: #1c2836; border-color: #33475e; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    button.primary {
+      background: linear-gradient(180deg, #22b6de, #1592b8);
+      border-color: transparent;
+      color: #04141a;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #33c4e9, #1a9fc4);
+    }
+
+    .divider { width: 1px; align-self: stretch; background: var(--line); margin: 2px 4px; }
+
+    .check, .select, .color, .range {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    .check input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+    select {
+      appearance: none;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .color input[type="color"] {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .color input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+    .color input[type="color"]::-webkit-color-swatch { border: none; border-radius: 5px; }
+
+    .range input[type="range"] {
+      width: 90px;
+      accent-color: var(--accent);
+    }
+
+    .range output {
+      min-width: 34px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+    }
+
+    .animal-picker {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel-2);
+    }
+
+    .animal-btn {
+      padding: 5px 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 7px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .animal-btn:hover:not(:disabled) {
+      background: #1f2b3a;
+      border-color: transparent;
+    }
+
+    .animal-btn.active {
+      color: #231402;
+      background: linear-gradient(180deg, #ffd166, #f2b33d);
+      border-color: transparent;
+    }
+
+    #btn-music[aria-pressed="true"] {
+      color: #231402;
+      background: linear-gradient(180deg, #ffd166, #f2b33d);
+      border-color: transparent;
+    }
+
+    .panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .card h2 small {
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      color: #5d6b7d;
+    }
+
+    .motion {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--muted);
+      min-height: 34px;
+    }
+
+    .motion[data-tone="idle"] { color: #9fb0c3; }
+    .motion[data-tone="low"] { color: var(--accent); }
+    .motion[data-tone="mid"] { color: #7ee787; }
+    .motion[data-tone="high"] { color: var(--accent-2); }
+
+    .motion-meta {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    .meter {
+      height: 8px;
+      margin: 14px 0 6px;
+      border-radius: 999px;
+      background: #1b2634;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4cc9f0, #7ee787 55%, #f72585);
+      transition: width 0.12s linear;
+    }
+
+    .stat {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(37, 49, 65, 0.7);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .stat:last-child { border-bottom: none; }
+    .stat b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .parts { display: flex; flex-direction: column; gap: 9px; }
+
+    .part {
+      display: grid;
+      grid-template-columns: 10px 74px minmax(0, 1fr) 40px;
+      align-items: center;
+      gap: 9px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .part .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: #33475e;
+    }
+
+    .part .pbar {
+      height: 6px;
+      border-radius: 999px;
+      background: #1b2634;
+      overflow: hidden;
+    }
+
+    .part .pbar i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.15s linear;
+    }
+
+    .part .pval {
+      text-align: right;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-footer {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 6px 24px 32px;
+      font-size: 12px;
+      color: #5d6b7d;
+      line-height: 1.7;
+    }
+
+    .app-footer a { color: var(--accent); text-decoration: none; }
+    .app-footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+
+      .panel {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        align-items: start;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .app-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 20px 16px 14px;
+      }
+
+      .layout { padding: 0 16px 16px; }
+      .controls { gap: 8px; }
+      .divider { display: none; }
+      .status-badge[data-kind="error"] { max-width: 100%; text-align: left; }
+      .hint { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>Body Segmentation</h1>
+      <p class="subtitle">Web Only · MediaPipe Selfie Multiclass · 실시간 몸짓 분석</p>
+    </div>
+    <div class="status-badge" id="status" data-kind="idle">대기</div>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <div class="viewport" id="viewport">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="scene"></canvas>
+        <div class="hint" id="hint">카메라를 시작하면 몸 영역이 분리됩니다</div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-start" class="primary">카메라 시작</button>
+        <button id="btn-stop" disabled>정지</button>
+
+        <span class="divider"></span>
+
+        <label class="select">
+          보기
+          <select id="sel-mode">
+            <option value="overlay" selected>원본 + 마스크</option>
+            <option value="silhouette">실루엣</option>
+            <option value="blur">배경 흐림</option>
+            <option value="solid">단색 배경</option>
+            <option value="cutout">배경 제거</option>
+            <option value="costume">동물 코스튬</option>
+          </select>
+        </label>
+
+        <div class="animal-picker" id="animal-picker" role="group" aria-label="코스튬 동물">
+          <button type="button" class="animal-btn active" data-animal="giraffe">🦒 기린</button>
+          <button type="button" class="animal-btn" data-animal="lion">🦁 사자</button>
+        </div>
+
+        <label class="color">배경색 <input type="color" id="bg-color" value="#101826" /></label>
+
+        <label class="range">
+          마스크
+          <input type="range" id="mask-alpha" min="0" max="100" value="55" />
+          <output id="mask-alpha-out">55%</output>
+        </label>
+
+        <label class="check"><input type="checkbox" id="chk-mirror" checked /> 좌우 반전</label>
+        <label class="check"><input type="checkbox" id="chk-box" checked /> 영역 표시</label>
+
+        <button id="btn-snapshot" disabled>스냅샷</button>
+        <button id="btn-music" aria-pressed="false" title="아프리카 초원 분위기의 배경음">🔊 배경음</button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="card">
+        <h2>몸짓 분석</h2>
+        <div class="motion" id="motion-label" data-tone="idle">–</div>
+        <div class="motion-meta" id="motion-meta">카메라를 시작해 주세요</div>
+        <div class="meter"><div class="meter-fill" id="motion-meter"></div></div>
+        <div class="stat"><span>움직임 강도</span><b id="stat-motion">0.0%</b></div>
+        <div class="stat"><span>상체 / 하체</span><b id="stat-split">– / –</b></div>
+        <div class="stat"><span>무게중심</span><b id="stat-center">–</b></div>
+        <div class="stat"><span>사람 영역</span><b id="stat-coverage">–</b></div>
+      </div>
+
+      <div class="card">
+        <h2>부위 구성 <small>사람 픽셀 기준</small></h2>
+        <div class="parts" id="part-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>상태</h2>
+        <div class="stat"><span>FPS</span><b id="stat-fps">–</b></div>
+        <div class="stat"><span>추론 시간</span><b id="stat-infer">–</b></div>
+        <div class="stat"><span>마스크 해상도</span><b id="stat-res">–</b></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    서버·설치·빌드 없이 브라우저에서만 실행됩니다. 모델(약 16MB + 코스튬 포즈 5.8MB)과 WASM은 CDN에서 로드되므로 최초 실행 시 인터넷 연결이 필요합니다.<br />
+    코스튬 모드의 초원 배경과 🔇 배경음(Web Audio로 실시간 연주되는 오리지널 사바나 음악)은 브라우저 안에서 생성됩니다 · <a href="index.html">HandPose Keypoints 앱 열기 →</a>
+  </footer>
+
+  <script type="module">
+    /* ================================================================
+       1. 설정
+       ================================================================ */
+
+    const TASKS_VISION_URL =
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+    const WASM_URL =
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+
+    // 부위별 멀티클래스 세그멘테이션 (배경/머리카락/몸 피부/얼굴 피부/옷/기타)
+    const MODEL_URL =
+      'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite';
+
+    // 더 가벼운 사람/배경 2클래스 모델로 바꾸려면 아래 주석을 사용하세요.
+    // const MODEL_URL =
+    //   'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite';
+
+    // 인형탈 코스튬 배치용 포즈 모델 (약 5.8MB)
+    const POSE_MODEL_URL =
+      'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+    // 동물별 인형탈 색상 팔레트
+    const ANIMAL_STYLE = {
+      giraffe: {
+        base: '#f0b044',
+        light: '#ffd88c',
+        shade: '#c4841f',
+        belly: '#ffe9bd',
+        dark: '#7c4418',
+        outline: '#5f3410',
+        tuft: '#6b3a12',
+        fur: 'rgba(255, 240, 200, 0.28)',
+      },
+      lion: {
+        base: '#e0a154',
+        light: '#f8cc86',
+        shade: '#b0712a',
+        belly: '#f8e3c1',
+        dark: '#6b3a12',
+        outline: '#4f280a',
+        tuft: '#5c300d',
+        fur: 'rgba(255, 230, 180, 0.24)',
+        maneDark: '#8a4a16',
+        maneLight: '#c07a2c',
+      },
+    };
+
+    // 기린 머리 장식용 점 무늬 (머리 중심 기준 정규화 좌표)
+    const GIRAFFE_HEAD_SPOTS = [
+      { x: -0.30, y: -0.46, r: 0.16 },
+      { x: 0.10, y: -0.52, r: 0.13 },
+      { x: 0.38, y: -0.32, r: 0.11 },
+      { x: -0.42, y: -0.20, r: 0.10 },
+    ];
+
+    const PART_INFO = [
+      { id: 'background', label: '배경', color: '#000000', skip: true },
+      { id: 'hair', label: '머리카락', color: '#f72585' },
+      { id: 'body-skin', label: '피부(몸)', color: '#ffb703' },
+      { id: 'face-skin', label: '피부(얼굴)', color: '#ffe066' },
+      { id: 'clothes', label: '옷', color: '#4cc9f0' },
+      { id: 'others', label: '기타', color: '#8b5cf6' },
+    ];
+
+    const PART_RGB = PART_INFO.map((part) => hexToRgb(part.color));
+
+    const GRID = 64; // 움직임 분석 그리드
+
+    /* ================================================================
+       2. DOM / 상태
+       ================================================================ */
+
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      video: $('video'),
+      scene: $('scene'),
+      viewport: $('viewport'),
+      hint: $('hint'),
+      status: $('status'),
+      btnStart: $('btn-start'),
+      btnStop: $('btn-stop'),
+      btnSnapshot: $('btn-snapshot'),
+      btnMusic: $('btn-music'),
+      mode: $('sel-mode'),
+      bgColor: $('bg-color'),
+      maskAlpha: $('mask-alpha'),
+      maskAlphaOut: $('mask-alpha-out'),
+      mirror: $('chk-mirror'),
+      box: $('chk-box'),
+      motionLabel: $('motion-label'),
+      motionMeta: $('motion-meta'),
+      motionMeter: $('motion-meter'),
+      statMotion: $('stat-motion'),
+      statSplit: $('stat-split'),
+      statCenter: $('stat-center'),
+      statCoverage: $('stat-coverage'),
+      statFps: $('stat-fps'),
+      statInfer: $('stat-infer'),
+      statRes: $('stat-res'),
+      partList: $('part-list'),
+      animalBtns: Array.from(document.querySelectorAll('.animal-btn')),
+    };
+
+    const ctx = els.scene.getContext('2d');
+
+    // 오프스크린 캔버스
+    const personCanvas = document.createElement('canvas');
+    const personCtx = personCanvas.getContext('2d');
+    const partCanvas = document.createElement('canvas');
+    const partCtx = partCanvas.getContext('2d');
+    const silCanvas = document.createElement('canvas');
+    const silCtx = silCanvas.getContext('2d');
+    const maskAlphaCanvas = document.createElement('canvas');
+    const maskAlphaCtx = maskAlphaCanvas.getContext('2d');
+    const maskColorCanvas = document.createElement('canvas');
+    const maskColorCtx = maskColorCanvas.getContext('2d');
+    const suitCanvas = document.createElement('canvas');
+    const suitCtx = suitCanvas.getContext('2d');
+
+    let alphaImage = null;
+    let colorImage = null;
+    let checkerPattern = null;
+    let furPattern = null;
+    let dpr = 1;
+
+    const state = {
+      segmenter: null,
+      poseDetector: null,
+      poseBusy: false,
+      animal: 'giraffe',
+      stream: null,
+      running: false,
+      raf: 0,
+      lastVideoTime: -1,
+      lastFpsTime: 0,
+      lastPanelAt: 0,
+      detectCount: 0,
+      fps: 0,
+      inferMs: 0,
+      motionEma: 0,
+      prevGrid: new Uint8Array(GRID * GRID),
+      hasPerson: false,
+      analysis: null,
+    };
+
+    const partRows = new Map();
+
+    /* ================================================================
+       3. 유틸
+       ================================================================ */
+
+    function hexToRgb(hex) {
+      const raw = hex.replace('#', '');
+      const normalized =
+        raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+      const value = Number.parseInt(normalized, 16);
+      return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+    }
+
+    function toRgba(hex, alpha) {
+      const [r, g, b] = hexToRgb(hex);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function dist(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function midPoint(a, b) {
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    }
+
+    function ellipsePath(c, x, y, rx, ry, rotation = 0) {
+      c.beginPath();
+      c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rotation, 0, Math.PI * 2);
+    }
+
+    function roundedRect(c, x, y, width, height, radius) {
+      c.beginPath();
+      c.moveTo(x + radius, y);
+      c.arcTo(x + width, y, x + width, y + height, radius);
+      c.arcTo(x + width, y + height, x, y + height, radius);
+      c.arcTo(x, y + height, x, y, radius);
+      c.arcTo(x, y, x + width, y, radius);
+      c.closePath();
+    }
+
+    function coverRect(videoWidth, videoHeight, canvasWidth, canvasHeight) {
+      const scale = Math.max(canvasWidth / videoWidth, canvasHeight / videoHeight);
+      const drawWidth = videoWidth * scale;
+      const drawHeight = videoHeight * scale;
+      return {
+        dx: (canvasWidth - drawWidth) / 2,
+        dy: (canvasHeight - drawHeight) / 2,
+        dw: drawWidth,
+        dh: drawHeight,
+      };
+    }
+
+    /** 원본 프레임을 cover 방식으로 그리기 (좌우 반전 지원) */
+    function drawFitted(target, source, rect, mirror) {
+      target.save();
+      if (mirror) {
+        target.translate(rect.dx + rect.dw, rect.dy);
+        target.scale(-1, 1);
+        target.drawImage(source, 0, 0, rect.dw, rect.dh);
+      } else {
+        target.drawImage(source, rect.dx, rect.dy, rect.dw, rect.dh);
+      }
+      target.restore();
+    }
+
+    /* ================================================================
+       4. 캔버스 크기 / 패턴
+       ================================================================ */
+
+    function buildCheckerPattern() {
+      const size = Math.max(8, Math.round(14 * dpr));
+      const tile = document.createElement('canvas');
+      tile.width = tile.height = size * 2;
+      const c = tile.getContext('2d');
+      c.fillStyle = '#0d141d';
+      c.fillRect(0, 0, size * 2, size * 2);
+      c.fillStyle = '#131d28';
+      c.fillRect(0, 0, size, size);
+      c.fillRect(size, size, size, size);
+      checkerPattern = ctx.createPattern(tile, 'repeat');
+    }
+
+    function ensureSceneSize() {
+      const rect = els.scene.getBoundingClientRect();
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.round(rect.width * nextDpr));
+      const height = Math.max(1, Math.round(rect.height * nextDpr));
+
+      if (width === els.scene.width && height === els.scene.height) return;
+
+      dpr = nextDpr;
+      els.scene.width = width;
+      els.scene.height = height;
+
+      for (const canvas of [personCanvas, partCanvas, silCanvas, suitCanvas]) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+
+      buildCheckerPattern();
+      buildFurPattern();
+    }
+
+    /** 인형탈 원단의 보풀/결 느낌을 만드는 타일 패턴 */
+    function buildFurPattern() {
+      const size = Math.max(24, Math.round(30 * dpr));
+      const tile = document.createElement('canvas');
+      tile.width = tile.height = size;
+      const c = tile.getContext('2d');
+
+      for (let i = 0; i < 90; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const len = (2 + Math.random() * 5) * dpr;
+        c.strokeStyle = `rgba(255, 255, 255, ${0.05 + Math.random() * 0.11})`;
+        c.lineWidth = Math.max(0.6, 0.7 * dpr);
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + len * 0.35, y - len);
+        c.stroke();
+      }
+
+      furPattern = suitCtx.createPattern(tile, 'repeat');
+    }
+
+    function ensureMaskCanvases(maskWidth, maskHeight) {
+      if (maskAlphaCanvas.width === maskWidth && maskAlphaCanvas.height === maskHeight) {
+        return;
+      }
+
+      maskAlphaCanvas.width = maskWidth;
+      maskAlphaCanvas.height = maskHeight;
+      maskColorCanvas.width = maskWidth;
+      maskColorCanvas.height = maskHeight;
+      alphaImage = maskAlphaCtx.createImageData(maskWidth, maskHeight);
+      colorImage = maskColorCtx.createImageData(maskWidth, maskHeight);
+    }
+
+    /**
+     * 카테고리 마스크 → 사람 알파 마스크 + 부위 색상 마스크.
+     * backgroundConfidence(0~1)가 있으면 경계를 부드럽게 만드는 데 사용합니다.
+     */
+    function paintMask(data, backgroundConfidence, maskWidth, maskHeight) {
+      ensureMaskCanvases(maskWidth, maskHeight);
+
+      const alpha = alphaImage.data;
+      const color = colorImage.data;
+
+      for (let i = 0; i < data.length; i++) {
+        const category = data[i];
+        const offset = i * 4;
+
+        if (category === 0) {
+          alpha[offset + 3] = 0;
+          color[offset + 3] = 0;
+          continue;
+        }
+
+        // 사람으로 분류된 픽셀은 배경 신뢰도가 낮을수록 불투명
+        let a = 255;
+        if (backgroundConfidence) {
+          a = Math.round((1 - backgroundConfidence[i]) * 255);
+          a = Math.max(0, Math.min(255, a));
+        }
+
+        alpha[offset] = 255;
+        alpha[offset + 1] = 255;
+        alpha[offset + 2] = 255;
+        alpha[offset + 3] = a;
+
+        const rgb = PART_RGB[category] || PART_RGB[5];
+        color[offset] = rgb[0];
+        color[offset + 1] = rgb[1];
+        color[offset + 2] = rgb[2];
+        color[offset + 3] = a;
+      }
+
+      maskAlphaCtx.putImageData(alphaImage, 0, 0);
+      maskColorCtx.putImageData(colorImage, 0, 0);
+    }
+
+    /* ================================================================
+       5. 마스크 분석 (영역 / 부위 비율 / 움직임)
+       ================================================================ */
+
+    function analyzeMask(data, maskWidth, maskHeight) {
+      const counts = new Uint32Array(6);
+      const total = maskWidth * maskHeight;
+      const fg = new Uint8Array(GRID * GRID);
+
+      let personPixels = 0;
+      let sumX = 0;
+      let sumY = 0;
+      let minX = maskWidth;
+      let minY = maskHeight;
+      let maxX = -1;
+      let maxY = -1;
+
+      for (let y = 0; y < maskHeight; y++) {
+        const rowOffset = y * maskWidth;
+        const gy = (y * GRID / maskHeight) | 0;
+
+        for (let x = 0; x < maskWidth; x++) {
+          const category = data[rowOffset + x];
+          counts[category]++;
+
+          if (category === 0) continue;
+
+          personPixels++;
+          sumX += x;
+          sumY += y;
+
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+
+          fg[gy * GRID + ((x * GRID / maskWidth) | 0)] = 1;
+        }
+      }
+
+      // 이전 프레임과 비교해 움직임 강도 계산
+      let changed = 0;
+      let topChanged = 0;
+      let bottomChanged = 0;
+      const half = (GRID / 2) * GRID;
+
+      for (let i = 0; i < fg.length; i++) {
+        if (fg[i] !== state.prevGrid[i]) {
+          changed++;
+          if (i < half) topChanged++;
+          else bottomChanged++;
+        }
+      }
+      state.prevGrid.set(fg);
+
+      const hasPerson = personPixels > total * 0.002;
+      const coverage = personPixels / total;
+
+      let motion = (changed / fg.length) * 100;
+      if (!hasPerson) motion = 0;
+      state.motionEma = state.motionEma * 0.6 + motion * 0.4;
+
+      return {
+        maskWidth,
+        maskHeight,
+        counts,
+        personPixels,
+        coverage,
+        hasPerson,
+        minX,
+        minY,
+        maxX,
+        maxY,
+        centerX: personPixels ? sumX / personPixels : 0,
+        centerY: personPixels ? sumY / personPixels : 0,
+        motion: state.motionEma,
+        topChanged,
+        bottomChanged,
+      };
+    }
+
+    /* ================================================================
+       6. 동물 인형탈 코스튬
+       ================================================================ */
+
+    /**
+     * 포즈 랜드마크를 캔버스 좌표로 변환하고, 인형탈 부품을 붙일
+     * 기준점(머리/어깨/골반/손목/발목)을 계산합니다.
+     */
+    function deriveAnchors(pose, analysis, rect, mirror) {
+      const px = (nx) => rect.dx + (mirror ? 1 - nx : nx) * rect.dw;
+      const py = (ny) => rect.dy + ny * rect.dh;
+
+      const project = (index) => {
+        const p = pose?.[index];
+        if (!p) return null;
+        if ((p.visibility ?? 1) < 0.25) return null;
+        return { x: px(p.x), y: py(p.y) };
+      };
+
+      // 세그멘테이션 bbox (포즈를 못 잡았을 때의 폴백 기준)
+      let bx1 = px(analysis.minX / analysis.maskWidth);
+      let bx2 = px((analysis.maxX + 1) / analysis.maskWidth);
+      if (bx1 > bx2) [bx1, bx2] = [bx2, bx1];
+      const by1 = py(analysis.minY / analysis.maskHeight);
+      const by2 = py((analysis.maxY + 1) / analysis.maskHeight);
+      const bw = Math.max(24, bx2 - bx1);
+      const bh = Math.max(48, by2 - by1);
+      const bcx = (bx1 + bx2) / 2;
+
+      const lShoulder = project(11);
+      const rShoulder = project(12);
+      const lHip = project(23);
+      const rHip = project(24);
+      const lEar = project(7);
+      const rEar = project(8);
+      const nose = project(0);
+
+      let shoulderW;
+      let shoulderMid;
+
+      if (lShoulder && rShoulder) {
+        shoulderW = dist(lShoulder, rShoulder);
+        shoulderMid = midPoint(lShoulder, rShoulder);
+      } else {
+        shoulderW = bw * 0.62;
+        shoulderMid = { x: bcx, y: by1 + bh * 0.24 };
+      }
+
+      const hipMid = lHip && rHip
+        ? midPoint(lHip, rHip)
+        : { x: bcx, y: shoulderMid.y + bh * 0.42 };
+
+      shoulderW = clamp(shoulderW, bh * 0.2, bw * 0.92);
+
+      let torso = dist(shoulderMid, hipMid);
+      if (!Number.isFinite(torso) || torso < bh * 0.08) torso = bh * 0.36;
+
+      // 위쪽 단위 벡터 (골반 → 어깨)
+      let upX = shoulderMid.x - hipMid.x;
+      let upY = shoulderMid.y - hipMid.y;
+      const upLength = Math.hypot(upX, upY) || 1;
+      upX /= upLength;
+      upY /= upLength;
+
+      const earDist = lEar && rEar ? dist(lEar, rEar) : 0;
+      const headScale = state.animal === 'lion' ? 0.7 : 0.78;
+
+      let R;
+      let head;
+
+      if (earDist > shoulderW * 0.22) {
+        // 귀 사이 거리를 머리 폭으로 사용 → 실제 머리보다 큰 인형탈 머리
+        const earsMid = midPoint(lEar, rEar);
+        R = clamp(earDist * headScale, torso * 0.4, shoulderW * 0.6);
+        head = { x: earsMid.x - upX * R * 0.05, y: earsMid.y - upY * R * 0.05 };
+      } else if (nose) {
+        R = clamp(shoulderW * 0.34, torso * 0.4, shoulderW * 0.6);
+        head = { x: nose.x, y: nose.y - R * 0.15 };
+      } else {
+        R = clamp(shoulderW * 0.38, torso * 0.4, shoulderW * 0.62);
+        head = {
+          x: shoulderMid.x + upX * (torso * 0.9 + R * 0.55),
+          y: shoulderMid.y + upY * (torso * 0.9 + R * 0.55),
+        };
+      }
+
+      // 기린은 목이 길어 보이도록 머리를 위로 올립니다 (화면 밖으로 나가지 않는 선에서).
+      if (state.animal === 'giraffe' && upY < -0.2) {
+        const margin = R * 1.28 + 8 * dpr;
+        const room = Math.max(0, (head.y - margin) / -upY);
+        const raise = Math.min(torso * 0.62, room);
+        head.x += upX * raise;
+        head.y += upY * raise;
+      }
+
+      head.x = clamp(head.x, R * 1.1, els.scene.width - R * 1.1);
+      head.y = clamp(
+        head.y,
+        R * (state.animal === 'lion' ? 1.66 : 1.3),
+        els.scene.height - R * 0.5,
+      );
+
+      return {
+        head,
+        R,
+        shoulderMid,
+        hipMid,
+        shoulderW,
+        torso,
+        up: { x: upX, y: upY },
+        right: { x: -upY, y: upX },
+        wrists: [project(15), project(16)].filter(Boolean),
+        ankles: [project(27), project(28)].filter(Boolean),
+        feetY: by2,
+        bbox: { x1: bx1, x2: bx2, y1: by1, y2: by2, w: bw, h: bh, cx: bcx },
+      };
+    }
+
+    /** 사람 실루엣 전체를 인형탈 원단 질감으로 다시 칠합니다. */
+    function buildSuitFrame(style, anchors) {
+      const width = suitCanvas.width;
+      const height = suitCanvas.height;
+
+      suitCtx.setTransform(1, 0, 0, 1, 0, 0);
+      suitCtx.globalCompositeOperation = 'source-over';
+      suitCtx.globalAlpha = 1;
+      suitCtx.clearRect(0, 0, width, height);
+      suitCtx.drawImage(personCanvas, 0, 0);
+
+      // 실루엣 안쪽만 동물 색 그라데이션으로 채우기
+      suitCtx.globalCompositeOperation = 'source-in';
+      const baseGrad = suitCtx.createLinearGradient(0, 0, 0, height);
+      baseGrad.addColorStop(0, style.light);
+      baseGrad.addColorStop(0.4, style.base);
+      baseGrad.addColorStop(1, style.shade);
+      suitCtx.fillStyle = baseGrad;
+      suitCtx.fillRect(0, 0, width, height);
+
+      // 원단 결(보풀) 패턴
+      if (furPattern) {
+        suitCtx.globalCompositeOperation = 'source-atop';
+        suitCtx.globalAlpha = 0.85;
+        suitCtx.fillStyle = furPattern;
+        suitCtx.fillRect(0, 0, width, height);
+        suitCtx.globalAlpha = 1;
+      }
+
+      const { shoulderMid, hipMid, shoulderW, torso } = anchors;
+      const torsoCx = (shoulderMid.x + hipMid.x) / 2;
+      const torsoCy = (shoulderMid.y + hipMid.y) / 2;
+
+      // 밝은 배 패치 (봉제 인형 느낌)
+      const bellyGrad = suitCtx.createRadialGradient(
+        torsoCx, torsoCy, torso * 0.05,
+        torsoCx, torsoCy, shoulderW * 0.7,
+      );
+      bellyGrad.addColorStop(0, toRgba(style.belly, 0.95));
+      bellyGrad.addColorStop(0.7, toRgba(style.belly, 0.4));
+      bellyGrad.addColorStop(1, toRgba(style.belly, 0));
+      suitCtx.fillStyle = bellyGrad;
+      suitCtx.beginPath();
+      suitCtx.ellipse(torsoCx, torsoCy, shoulderW * 0.54, torso * 0.92, 0, 0, Math.PI * 2);
+      suitCtx.fill();
+
+      // 기린은 몸통에도 점무늬
+      if (state.animal === 'giraffe') {
+        const bodySpots = [
+          [-0.36, -0.62, 0.13], [0.12, -0.78, 0.11], [0.4, -0.42, 0.1],
+          [-0.46, -0.12, 0.11], [0.34, 0.06, 0.12], [-0.24, 0.34, 0.1],
+          [0.16, 0.5, 0.09], [-0.42, 0.58, 0.09],
+        ];
+        suitCtx.fillStyle = toRgba(style.dark, 0.62);
+        for (const [dx, dy, r] of bodySpots) {
+          const sx = torsoCx + dx * shoulderW;
+          const sy = torsoCy + dy * torso;
+          suitCtx.beginPath();
+          suitCtx.ellipse(sx, sy, shoulderW * r, shoulderW * r * 1.25, 0.4, 0, Math.PI * 2);
+          suitCtx.fill();
+        }
+      }
+
+      // 어깨/옆면 음영
+      const shadeGrad = suitCtx.createLinearGradient(0, 0, width, 0);
+      shadeGrad.addColorStop(0, toRgba(style.shade, 0.28));
+      shadeGrad.addColorStop(0.5, 'rgba(0,0,0,0)');
+      shadeGrad.addColorStop(1, toRgba(style.shade, 0.28));
+      suitCtx.fillStyle = shadeGrad;
+      suitCtx.fillRect(0, 0, width, height);
+
+      suitCtx.globalCompositeOperation = 'source-over';
+    }
+
+    /** 간단한 시드 기반 난수 (배경 요소를 매 프레임 동일하게 유지) */
+    function mulberry32(seed) {
+      return function random() {
+        seed |= 0;
+        seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function drawAcacia(c, x, baseY, scale, color) {
+      c.save();
+      c.strokeStyle = color;
+      c.fillStyle = color;
+      c.lineCap = 'round';
+
+      // 줄기
+      c.lineWidth = Math.max(2, 5.5 * scale);
+      c.beginPath();
+      c.moveTo(x, baseY);
+      c.quadraticCurveTo(x - 10 * scale, baseY - 62 * scale, x - 4 * scale, baseY - 104 * scale);
+      c.stroke();
+
+      // 가지
+      c.lineWidth = Math.max(1.5, 3.4 * scale);
+      const topY = baseY - 96 * scale;
+      for (const [dx, dy] of [[-34, -12], [32, -14], [-16, -24], [18, -22]]) {
+        c.beginPath();
+        c.moveTo(x - 4 * scale, topY + 12 * scale);
+        c.quadraticCurveTo(
+          x + dx * 0.5 * scale, topY + (dy * 0.4) * scale,
+          x + dx * scale, topY + dy * scale,
+        );
+        c.stroke();
+      }
+
+      // 우산형 잎
+      const canopyY = baseY - 114 * scale;
+      const clusters = [
+        [0, 0, 52, 13], [-40, -7, 34, 10], [38, -9, 36, 10],
+        [-18, -17, 30, 9], [22, -16, 31, 9], [0, -24, 26, 8],
+      ];
+      for (const [dx, dy, rx, ry] of clusters) {
+        c.beginPath();
+        c.ellipse(
+          x + dx * scale, canopyY + dy * scale,
+          rx * scale, ry * scale, 0, 0, Math.PI * 2,
+        );
+        c.fill();
+      }
+      c.restore();
+    }
+
+    /** 코스튬 모드용 아프리카 초원 배경 (기린=낮, 사자=노을) */
+    function drawSavannaBackground(now) {
+      const width = els.scene.width;
+      const height = els.scene.height;
+      const lion = state.animal === 'lion';
+      const t = now / 1000;
+
+      const palette = lion
+        ? {
+            skyTop: '#251638', skyMid: '#7c2b3c', skyLow: '#d9663a', skyHorizon: '#f7b25a',
+            sun: '#ffd88a', sunGlow: 'rgba(255, 150, 60, 0.55)',
+            hillsFar: '#5d2c34', hillsNear: '#3c1e26',
+            groundTop: '#8a4a2a', groundBottom: '#24120d',
+            tree: '#1b100b', grass: 'rgba(46, 22, 12, 0.65)',
+            haze: 'rgba(255, 170, 90, 0.28)', light: 'rgba(255, 190, 110, 0.18)',
+            horizon: 0.6,
+          }
+        : {
+            skyTop: '#6fb4d8', skyMid: '#bcdcea', skyLow: '#f6e2b0', skyHorizon: '#ffe9b8',
+            sun: '#fff6cf', sunGlow: 'rgba(255, 231, 150, 0.55)',
+            hillsFar: '#b8c7a0', hillsNear: '#94a878',
+            groundTop: '#d3ad63', groundBottom: '#8a6634',
+            tree: '#4a3a22', grass: 'rgba(92, 108, 44, 0.55)',
+            haze: 'rgba(255, 240, 190, 0.32)', light: 'rgba(255, 245, 200, 0.2)',
+            horizon: 0.64,
+          };
+
+      // 하늘
+      const sky = ctx.createLinearGradient(0, 0, 0, height * palette.horizon);
+      sky.addColorStop(0, palette.skyTop);
+      sky.addColorStop(0.6, palette.skyMid);
+      sky.addColorStop(0.88, palette.skyLow);
+      sky.addColorStop(1, palette.skyHorizon);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, height);
+
+      // 해와 빛무리
+      const sunX = width * (lion ? 0.72 : 0.7);
+      const sunY = height * (lion ? 0.34 : 0.2);
+      const sunR = Math.max(46, width * (lion ? 0.075 : 0.055));
+      const glow = ctx.createRadialGradient(sunX, sunY, sunR * 0.3, sunX, sunY, sunR * 4.4);
+      glow.addColorStop(0, palette.sunGlow);
+      glow.addColorStop(0.4, toRgba(lion ? '#ff8c46' : '#ffe6a8', 0.28));
+      glow.addColorStop(1, 'rgba(255, 220, 150, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, width, height * (palette.horizon + 0.15));
+
+      ctx.fillStyle = palette.sun;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 먼 산맥
+      const horizonY = height * palette.horizon;
+      const ridge = (baseY, amplitude, color, phase) => {
+        ctx.beginPath();
+        ctx.moveTo(0, baseY);
+        for (let x = 0; x <= width; x += 24) {
+          const y =
+            baseY -
+            amplitude * (0.55 + 0.45 * Math.sin(x / width * 7 + phase)) *
+            Math.sin((x / width) * Math.PI * 2.2 + phase);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(width, horizonY + 20);
+        ctx.lineTo(0, horizonY + 20);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      };
+      ridge(horizonY + 6, height * 0.06, palette.hillsFar, 0.8);
+      ridge(horizonY + 14, height * 0.035, palette.hillsNear, 2.1);
+
+      // 지평선 안개
+      const haze = ctx.createLinearGradient(0, horizonY - height * 0.07, 0, horizonY + height * 0.12);
+      haze.addColorStop(0, 'rgba(255,255,255,0)');
+      haze.addColorStop(0.5, palette.haze);
+      haze.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, horizonY - height * 0.08, width, height * 0.22);
+
+      // 아카시아 나무 실루엣
+      drawAcacia(ctx, width * 0.15, horizonY + height * 0.05, Math.max(0.5, width / 1600), palette.tree);
+      drawAcacia(ctx, width * 0.88, horizonY + height * 0.02, Math.max(0.38, width / 2200), palette.tree);
+      ctx.globalAlpha = 0.7;
+      drawAcacia(ctx, width * 0.31, horizonY + height * 0.015, Math.max(0.28, width / 3000), palette.tree);
+      ctx.globalAlpha = 1;
+
+      // 들판
+      const ground = ctx.createLinearGradient(0, horizonY, 0, height);
+      ground.addColorStop(0, palette.groundTop);
+      ground.addColorStop(1, palette.groundBottom);
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      // 인물 뒤 은은한 빛
+      const halo = ctx.createRadialGradient(
+        width / 2, height * 0.5, 10,
+        width / 2, height * 0.5, width * 0.42,
+      );
+      halo.addColorStop(0, palette.light);
+      halo.addColorStop(1, 'rgba(255, 220, 160, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, width, height);
+
+      // 풀잎 (바람에 흔들림)
+      const random = mulberry32(lion ? 91 : 47);
+      const blades = 90;
+      for (let i = 0; i < blades; i++) {
+        const bx = random() * width;
+        const by = horizonY + random() * (height - horizonY) * 0.95;
+        const depth = clamp((by - horizonY) / (height - horizonY), 0, 1);
+        const size = (8 + depth * 34) * dpr;
+        const sway = Math.sin(t * 1.1 + i * 0.7) * 0.18;
+        const lean = (random() - 0.5) * 0.6 + sway;
+
+        ctx.strokeStyle = palette.grass;
+        ctx.globalAlpha = 0.35 + depth * 0.4;
+        ctx.lineWidth = Math.max(1, (0.8 + depth * 1.6) * dpr);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(
+          bx + lean * size * 0.5,
+          by - size * 0.6,
+          bx + lean * size,
+          by - size,
+        );
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      // 떠다니는 먼지/빛 입자
+      for (let i = 0; i < 22; i++) {
+        const seed = mulberry32(i * 131 + 7);
+        const baseX = seed() * width;
+        const baseY = horizonY + seed() * (height - horizonY) * 0.8;
+        const speed = 6 + seed() * 14;
+        const drift = Math.sin(t * 0.5 + i) * 18 * dpr;
+        const px = (baseX + drift + t * speed * 4) % width;
+        const py = baseY - ((t * speed) % (height * 0.25));
+        const r = (0.8 + seed() * 1.8) * dpr;
+        ctx.fillStyle = lion ? 'rgba(255, 210, 150, 0.28)' : 'rgba(255, 250, 220, 0.35)';
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 낮에는 멀리 나는 새
+      if (!lion) {
+        ctx.strokeStyle = 'rgba(60, 70, 70, 0.35)';
+        ctx.lineWidth = Math.max(1, 1.4 * dpr);
+        ctx.lineCap = 'round';
+        const birdShift = (t * 10 * dpr) % (width * 1.2);
+        for (let i = 0; i < 4; i++) {
+          const bx = width * 0.2 + i * 46 * dpr + birdShift;
+          const by = height * 0.16 + Math.sin(i * 1.7) * 22 * dpr;
+          const wing = 7 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(bx - wing, by);
+          ctx.quadraticCurveTo(bx - wing * 0.4, by - wing * 0.5, bx, by);
+          ctx.quadraticCurveTo(bx + wing * 0.4, by - wing * 0.5, bx + wing, by);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawGroundShadow(anchors) {
+      const { hipMid, shoulderW, feetY } = anchors;
+      const rx = clamp(shoulderW * 1.05, 30, 320);
+      const ry = rx * 0.26;
+      const cy = feetY - ry * 0.1;
+
+      ctx.save();
+      ctx.translate(hipMid.x, cy);
+      ctx.scale(1, ry / rx);
+      const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+      grad.addColorStop(0.65, 'rgba(0, 0, 0, 0.28)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSuitBody() {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+      ctx.shadowBlur = 22 * dpr;
+      ctx.shadowOffsetY = 10 * dpr;
+      ctx.drawImage(suitCanvas, 0, 0);
+      ctx.restore();
+    }
+
+    function drawTail(anchors, style, now) {
+      const { hipMid, shoulderW, torso, right } = anchors;
+      const sway = Math.sin(now / 420) * 0.22 + Math.sin(now / 190) * 0.06;
+      const base = {
+        x: hipMid.x + right.x * shoulderW * 0.16,
+        y: hipMid.y + right.y * shoulderW * 0.16,
+      };
+      const len = torso * 1.2;
+      const tip = {
+        x: base.x + right.x * len * (0.5 + sway),
+        y: base.y + len * 0.98,
+      };
+
+      ctx.save();
+      ctx.strokeStyle = style.base;
+      ctx.lineWidth = clamp(torso * 0.1, 4, 40);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(base.x, base.y);
+      ctx.quadraticCurveTo(
+        base.x + right.x * len * 0.72,
+        base.y + len * 0.32,
+        tip.x,
+        tip.y,
+      );
+      ctx.stroke();
+
+      // 꼬리 끝 술
+      ctx.fillStyle = style.tuft;
+      ctx.beginPath();
+      ctx.ellipse(tip.x, tip.y + torso * 0.04, torso * 0.13, torso * 0.2, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPaw(point, size, style) {
+      const c = ctx;
+      c.save();
+      c.fillStyle = style.base;
+      c.strokeStyle = toRgba(style.outline, 0.55);
+      c.lineWidth = Math.max(1.5, size * 0.1);
+
+      c.beginPath();
+      c.ellipse(point.x, point.y, size, size * 0.94, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      // 손목 커프스
+      c.fillStyle = toRgba(style.shade, 0.55);
+      c.beginPath();
+      c.ellipse(point.x, point.y - size * 0.58, size * 0.92, size * 0.3, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // 발바닥 패드
+      c.fillStyle = style.belly;
+      c.beginPath();
+      c.ellipse(point.x, point.y + size * 0.16, size * 0.56, size * 0.5, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // 발가락 선
+      c.strokeStyle = toRgba(style.outline, 0.55);
+      c.lineWidth = Math.max(1, size * 0.08);
+      c.lineCap = 'round';
+      for (let i = -1; i <= 1; i++) {
+        const fx = point.x + i * size * 0.33;
+        c.beginPath();
+        c.moveTo(fx, point.y + size * 0.08);
+        c.lineTo(fx, point.y + size * 0.5);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    function drawFoot(point, size, style) {
+      const c = ctx;
+      c.save();
+      c.fillStyle = style.base;
+      c.strokeStyle = toRgba(style.outline, 0.55);
+      c.lineWidth = Math.max(1.5, size * 0.1);
+
+      c.beginPath();
+      c.ellipse(point.x, point.y + size * 0.26, size * 1.12, size * 0.72, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      // 밑창
+      c.fillStyle = toRgba(style.shade, 0.75);
+      c.beginPath();
+      c.ellipse(point.x, point.y + size * 0.6, size * 0.98, size * 0.28, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // 발톱
+      c.strokeStyle = toRgba(style.outline, 0.6);
+      c.lineWidth = Math.max(1, size * 0.09);
+      c.lineCap = 'round';
+      for (let i = -1; i <= 1; i++) {
+        const fx = point.x + i * size * 0.4;
+        c.beginPath();
+        c.moveTo(fx, point.y + size * 0.38);
+        c.lineTo(fx + i * size * 0.05, point.y + size * 0.82);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    function drawGiraffeNeck(anchors, style) {
+      const { shoulderMid, head, R, shoulderW, torso, up } = anchors;
+      const c = ctx;
+
+      const perp = { x: -up.y, y: up.x };
+      const bottom = {
+        x: shoulderMid.x - up.x * torso * 0.12,
+        y: shoulderMid.y - up.y * torso * 0.12,
+      };
+      const top = {
+        x: head.x - up.x * R * 0.5,
+        y: head.y - up.y * R * 0.5,
+      };
+      const bottomHalf = shoulderW * 0.34;
+      const topHalf = R * 0.52;
+      const bend = perp.x * R * 0.06;
+
+      // 네 모서리 좌표
+      const bL = { x: bottom.x + perp.x * bottomHalf, y: bottom.y + perp.y * bottomHalf };
+      const bR = { x: bottom.x - perp.x * bottomHalf, y: bottom.y - perp.y * bottomHalf };
+      const tL = { x: top.x + perp.x * topHalf, y: top.y + perp.y * topHalf };
+      const tR = { x: top.x - perp.x * topHalf, y: top.y - perp.y * topHalf };
+
+      c.save();
+      c.beginPath();
+      c.moveTo(bL.x, bL.y);
+      c.quadraticCurveTo(
+        (bL.x + tL.x) / 2 + bend,
+        (bL.y + tL.y) / 2,
+        tL.x, tL.y,
+      );
+      c.lineTo(tR.x, tR.y);
+      c.quadraticCurveTo(
+        (bR.x + tR.x) / 2 - bend,
+        (bR.y + tR.y) / 2,
+        bR.x, bR.y,
+      );
+      c.closePath();
+
+      const neckGrad = c.createLinearGradient(bottom.x, bottom.y, top.x, top.y);
+      neckGrad.addColorStop(0, style.shade);
+      neckGrad.addColorStop(0.5, style.base);
+      neckGrad.addColorStop(1, style.light);
+      c.fillStyle = neckGrad;
+      c.fill();
+      c.strokeStyle = toRgba(style.outline, 0.5);
+      c.lineWidth = Math.max(2, R * 0.05);
+      c.stroke();
+
+      // 목 점무늬
+      c.save();
+      c.clip();
+      c.fillStyle = toRgba(style.dark, 0.62);
+      const spots = [
+        [0.2, 0.2, 0.16], [-0.25, 0.38, 0.13], [0.26, 0.52, 0.14],
+        [-0.18, 0.68, 0.12], [0.16, 0.82, 0.11],
+      ];
+      for (const [ox, t, r] of spots) {
+        const sx = bottom.x + (top.x - bottom.x) * t + perp.x * shoulderW * ox * 0.4;
+        const sy = bottom.y + (top.y - bottom.y) * t + perp.y * shoulderW * ox * 0.4;
+        const rr = R * r;
+        c.beginPath();
+        c.ellipse(sx, sy, rr, rr * 1.2, 0.35, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+      c.restore();
+    }
+
+    function drawGiraffeHead(anchors, style) {
+      const { head, R } = anchors;
+      const { x, y } = head;
+      const c = ctx;
+
+      c.save();
+
+      // 귀
+      for (const side of [-1, 1]) {
+        c.save();
+        c.translate(x + side * R * 0.7, y - R * 0.44);
+        c.rotate(side * 0.55);
+        c.fillStyle = style.base;
+        c.strokeStyle = toRgba(style.outline, 0.45);
+        c.lineWidth = Math.max(1.5, R * 0.05);
+        c.beginPath();
+        c.ellipse(0, 0, R * 0.42, R * 0.2, 0, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        c.fillStyle = toRgba(style.dark, 0.3);
+        c.beginPath();
+        c.ellipse(0, 0, R * 0.26, R * 0.11, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      // 뿔(오시콘)
+      for (const side of [-1, 1]) {
+        const bx = x + side * R * 0.3;
+        const by = y - R * 0.74;
+        c.strokeStyle = style.base;
+        c.lineWidth = Math.max(3, R * 0.16);
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(bx, by + R * 0.2);
+        c.quadraticCurveTo(bx + side * R * 0.08, by - R * 0.16, bx + side * R * 0.03, by - R * 0.34);
+        c.stroke();
+
+        c.fillStyle = style.dark;
+        c.beginPath();
+        c.ellipse(bx + side * R * 0.03, by - R * 0.42, R * 0.15, R * 0.15, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = 'rgba(255,255,255,0.3)';
+        c.beginPath();
+        c.ellipse(bx + side * R * 0.03 - R * 0.04, by - R * 0.47, R * 0.05, R * 0.04, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // 얼굴 (세로로 긴 타원)
+      const faceGrad = c.createRadialGradient(x - R * 0.2, y - R * 0.3, R * 0.15, x, y, R * 1.05);
+      faceGrad.addColorStop(0, style.light);
+      faceGrad.addColorStop(1, style.base);
+
+      c.beginPath();
+      c.ellipse(x, y + R * 0.02, R * 0.78, R * 0.98, 0, 0, Math.PI * 2);
+      c.fillStyle = faceGrad;
+      c.fill();
+      c.strokeStyle = toRgba(style.outline, 0.45);
+      c.lineWidth = Math.max(2, R * 0.045);
+      c.stroke();
+
+      // 이마 점무늬
+      c.save();
+      c.beginPath();
+      c.ellipse(x, y + R * 0.02, R * 0.78, R * 0.98, 0, 0, Math.PI * 2);
+      c.clip();
+      c.fillStyle = toRgba(style.dark, 0.6);
+      for (const spot of GIRAFFE_HEAD_SPOTS) {
+        c.beginPath();
+        c.ellipse(x + spot.x * R, y + spot.y * R, spot.r * R, spot.r * R * 1.2, 0.4, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+
+      // 주둥이
+      const muzzleY = y + R * 0.5;
+      c.fillStyle = toRgba(style.belly, 0.96);
+      c.beginPath();
+      c.ellipse(x, muzzleY, R * 0.52, R * 0.34, 0, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = toRgba(style.outline, 0.3);
+      c.lineWidth = Math.max(1, R * 0.025);
+      c.stroke();
+
+      // 콧구멍
+      c.fillStyle = toRgba(style.outline, 0.75);
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.ellipse(x + side * R * 0.2, muzzleY - R * 0.02, R * 0.06, R * 0.08, side * 0.2, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // 입
+      c.strokeStyle = toRgba(style.outline, 0.65);
+      c.lineWidth = Math.max(1.2, R * 0.035);
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(x - R * 0.2, muzzleY + R * 0.14);
+      c.quadraticCurveTo(x, muzzleY + R * 0.26, x + R * 0.2, muzzleY + R * 0.14);
+      c.stroke();
+
+      // 눈
+      for (const side of [-1, 1]) {
+        const ex = x + side * R * 0.42;
+        const ey = y - R * 0.16;
+
+        c.fillStyle = '#2b1808';
+        c.beginPath();
+        c.ellipse(ex, ey, R * 0.13, R * 0.17, 0, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        c.beginPath();
+        c.ellipse(ex - side * R * 0.035, ey - R * 0.06, R * 0.045, R * 0.055, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // 속눈썹
+        c.strokeStyle = toRgba(style.outline, 0.8);
+        c.lineWidth = Math.max(1, R * 0.03);
+        c.beginPath();
+        c.moveTo(ex - side * R * 0.1, ey - R * 0.18);
+        c.lineTo(ex - side * R * 0.16, ey - R * 0.28);
+        c.stroke();
+      }
+
+      c.restore();
+    }
+
+    function drawLionHead(anchors, style) {
+      const { head, R } = anchors;
+      const { x, y } = head;
+      const c = ctx;
+
+      c.save();
+
+      // 갈기 2겹 (부드러운 물결 모양)
+      const drawMane = (radius, fill, lobes = 11, depth = 0.09) => {
+        const steps = 200;
+        c.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const angle = (i / steps) * Math.PI * 2;
+          const wobble = 1 + Math.sin(angle * lobes) * depth;
+          const px = x + Math.cos(angle) * radius * wobble;
+          const py = y + Math.sin(angle) * radius * wobble;
+          if (i === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        }
+        c.closePath();
+        c.fillStyle = fill;
+        c.fill();
+      };
+
+      drawMane(R * 1.62, style.maneDark, 11, 0.1);
+      drawMane(R * 1.38, style.maneLight, 13, 0.1);
+      drawMane(R * 1.16, style.maneDark, 9, 0.07);
+
+      // 귀
+      for (const side of [-1, 1]) {
+        const ex = x + side * R * 1.02;
+        const ey = y - R * 0.82;
+        c.fillStyle = style.base;
+        c.strokeStyle = toRgba(style.outline, 0.4);
+        c.lineWidth = Math.max(1.5, R * 0.04);
+        c.beginPath();
+        c.ellipse(ex, ey, R * 0.32, R * 0.28, side * 0.25, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+
+        c.fillStyle = toRgba(style.dark, 0.4);
+        c.beginPath();
+        c.ellipse(ex, ey, R * 0.16, R * 0.14, side * 0.25, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // 얼굴
+      const faceGrad = c.createRadialGradient(x - R * 0.25, y - R * 0.35, R * 0.2, x, y, R * 1.1);
+      faceGrad.addColorStop(0, style.light);
+      faceGrad.addColorStop(1, style.base);
+      c.beginPath();
+      c.ellipse(x, y, R * 1.02, R * 1.0, 0, 0, Math.PI * 2);
+      c.fillStyle = faceGrad;
+      c.fill();
+      c.strokeStyle = toRgba(style.outline, 0.35);
+      c.lineWidth = Math.max(2, R * 0.03);
+      c.stroke();
+
+      // 주둥이
+      const muzzleY = y + R * 0.44;
+      c.fillStyle = toRgba(style.belly, 0.98);
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.ellipse(x + side * R * 0.27, muzzleY, R * 0.37, R * 0.3, side * 0.12, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.beginPath();
+      c.ellipse(x, muzzleY + R * 0.16, R * 0.4, R * 0.26, 0, 0, Math.PI * 2);
+      c.fill();
+
+      // 코
+      c.fillStyle = toRgba(style.dark, 0.95);
+      c.beginPath();
+      c.moveTo(x - R * 0.16, muzzleY - R * 0.18);
+      c.lineTo(x + R * 0.16, muzzleY - R * 0.18);
+      c.quadraticCurveTo(x + R * 0.1, muzzleY + R * 0.08, x, muzzleY + R * 0.1);
+      c.quadraticCurveTo(x - R * 0.1, muzzleY + R * 0.08, x - R * 0.16, muzzleY - R * 0.18);
+      c.fill();
+
+      // 입
+      c.strokeStyle = toRgba(style.outline, 0.65);
+      c.lineWidth = Math.max(1.2, R * 0.035);
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(x, muzzleY + R * 0.1);
+      c.lineTo(x, muzzleY + R * 0.2);
+      c.moveTo(x, muzzleY + R * 0.2);
+      c.quadraticCurveTo(x - R * 0.12, muzzleY + R * 0.34, x - R * 0.24, muzzleY + R * 0.16);
+      c.moveTo(x, muzzleY + R * 0.2);
+      c.quadraticCurveTo(x + R * 0.12, muzzleY + R * 0.34, x + R * 0.24, muzzleY + R * 0.16);
+      c.stroke();
+
+      // 눈
+      for (const side of [-1, 1]) {
+        const ex = x + side * R * 0.34;
+        const ey = y - R * 0.14;
+
+        c.fillStyle = '#2a1808';
+        c.beginPath();
+        c.ellipse(ex, ey, R * 0.145, R * 0.17, 0, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        c.beginPath();
+        c.ellipse(ex - side * R * 0.04, ey - R * 0.06, R * 0.05, R * 0.06, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // 눈썹
+        c.strokeStyle = toRgba(style.dark, 0.8);
+        c.lineWidth = Math.max(1.5, R * 0.045);
+        c.beginPath();
+        c.moveTo(ex - side * R * 0.12, ey - R * 0.28);
+        c.quadraticCurveTo(ex, ey - R * 0.36, ex + side * R * 0.14, ey - R * 0.26);
+        c.stroke();
+      }
+
+      // 수염 점
+      c.fillStyle = toRgba(style.dark, 0.45);
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 3; i++) {
+          c.beginPath();
+          c.ellipse(
+            x + side * R * (0.24 + i * 0.07),
+            muzzleY + R * (0.06 + i * 0.02),
+            R * 0.025, R * 0.025, 0, 0, Math.PI * 2,
+          );
+          c.fill();
+        }
+      }
+
+      c.restore();
+    }
+
+    /** 코스튬 모드: 배경 위에 인형탈 전신을 합성합니다. */
+    function drawAnimalCostume(pose, analysis, rect, mirror, now) {
+      if (!analysis.hasPerson) return;
+
+      const style = ANIMAL_STYLE[state.animal] ?? ANIMAL_STYLE.giraffe;
+      const anchors = deriveAnchors(pose, analysis, rect, mirror);
+      const { torso } = anchors;
+
+      drawGroundShadow(anchors);
+      drawTail(anchors, style, now);
+
+      buildSuitFrame(style, anchors);
+      drawSuitBody();
+
+      const pawSize = clamp(torso * 0.2, 10, 72);
+      for (const wrist of anchors.wrists) drawPaw(wrist, pawSize, style);
+
+      const footSize = clamp(torso * 0.24, 12, 84);
+      for (const ankle of anchors.ankles) drawFoot(ankle, footSize, style);
+
+      if (state.animal === 'giraffe') {
+        drawGiraffeNeck(anchors, style);
+        drawGiraffeHead(anchors, style);
+      } else {
+        drawLionHead(anchors, style);
+      }
+    }
+
+    /* ================================================================
+       7. 장면 합성
+       ================================================================ */
+
+    function buildPersonFrame(rect, mirror, source) {
+      personCtx.setTransform(1, 0, 0, 1, 0, 0);
+      personCtx.globalCompositeOperation = 'source-over';
+      personCtx.clearRect(0, 0, personCanvas.width, personCanvas.height);
+
+      drawFitted(personCtx, source, rect, mirror);
+
+      // 마스크로 사람만 남김 (+ 살짝 블러로 가장자리 부드럽게)
+      personCtx.globalCompositeOperation = 'destination-in';
+      personCtx.imageSmoothingEnabled = true;
+      personCtx.imageSmoothingQuality = 'high';
+      personCtx.filter = `blur(${Math.max(0.6, 1.1 * dpr)}px)`;
+      drawFitted(personCtx, maskAlphaCanvas, rect, mirror);
+      personCtx.filter = 'none';
+      personCtx.globalCompositeOperation = 'source-over';
+    }
+
+    function buildPartFrame(rect, mirror) {
+      partCtx.setTransform(1, 0, 0, 1, 0, 0);
+      partCtx.clearRect(0, 0, partCanvas.width, partCanvas.height);
+      partCtx.imageSmoothingEnabled = true;
+      partCtx.imageSmoothingQuality = 'high';
+      drawFitted(partCtx, maskColorCanvas, rect, mirror);
+    }
+
+    function buildSilhouette(color) {
+      silCtx.setTransform(1, 0, 0, 1, 0, 0);
+      silCtx.clearRect(0, 0, silCanvas.width, silCanvas.height);
+      silCtx.globalCompositeOperation = 'source-over';
+      silCtx.drawImage(personCanvas, 0, 0);
+
+      silCtx.globalCompositeOperation = 'source-in';
+      silCtx.fillStyle = color;
+      silCtx.fillRect(0, 0, silCanvas.width, silCanvas.height);
+      silCtx.globalCompositeOperation = 'source-over';
+    }
+
+    function composeScene(mode, source, rect, mirror, analysis, pose = null, now = 0) {
+      const width = els.scene.width;
+      const height = els.scene.height;
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      if (mode === 'costume') {
+        drawSavannaBackground(now);
+        drawAnimalCostume(pose, analysis, rect, mirror, now);
+        return;
+      }
+
+      if (mode === 'overlay') {
+        drawFitted(ctx, source, rect, mirror);
+
+        if (analysis.hasPerson) {
+          ctx.globalAlpha = Number(els.maskAlpha.value) / 100;
+          ctx.drawImage(partCanvas, 0, 0);
+          ctx.globalAlpha = 1;
+        }
+        return;
+      }
+
+      if (mode === 'blur') {
+        ctx.fillStyle = '#05080d';
+        ctx.fillRect(0, 0, width, height);
+        ctx.save();
+        ctx.filter = `blur(${16 * dpr}px)`;
+        drawFitted(ctx, source, rect, mirror);
+        ctx.restore();
+
+        ctx.drawImage(personCanvas, 0, 0);
+        return;
+      }
+
+      if (mode === 'solid') {
+        ctx.fillStyle = els.bgColor.value;
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(personCanvas, 0, 0);
+        return;
+      }
+
+      if (mode === 'cutout') {
+        if (checkerPattern) {
+          ctx.fillStyle = checkerPattern;
+          ctx.fillRect(0, 0, width, height);
+        }
+        ctx.drawImage(personCanvas, 0, 0);
+        return;
+      }
+
+      // silhouette
+      ctx.fillStyle = '#060a10';
+      ctx.fillRect(0, 0, width, height);
+      buildSilhouette('#c9f3ff');
+      ctx.drawImage(silCanvas, 0, 0);
+    }
+
+    /* ================================================================
+       8. 오버레이 (영역 / 무게중심 / 라벨)
+       ================================================================ */
+
+    function drawOverlays(analysis, rect, mirror) {
+      if (!analysis.hasPerson) return;
+
+      const { maskWidth, maskHeight } = analysis;
+      const projectX = (nx) => rect.dx + (mirror ? 1 - nx : nx) * rect.dw;
+      const projectY = (ny) => rect.dy + ny * rect.dh;
+
+      let x1 = projectX(analysis.minX / maskWidth);
+      let x2 = projectX((analysis.maxX + 1) / maskWidth);
+      let y1 = projectY(analysis.minY / maskHeight);
+      let y2 = projectY((analysis.maxY + 1) / maskHeight);
+      if (x1 > x2) [x1, x2] = [x2, x1];
+
+      const accent = '#4cc9f0';
+      const line = Math.max(2, 2 * dpr);
+
+      ctx.save();
+      ctx.strokeStyle = toRgba(accent, 0.95);
+      ctx.lineWidth = line;
+      ctx.lineCap = 'round';
+
+      // 코너 브래킷
+      const corner = Math.min(26 * dpr, (x2 - x1) / 3, (y2 - y1) / 3);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1 + corner); ctx.lineTo(x1, y1); ctx.lineTo(x1 + corner, y1);
+      ctx.moveTo(x2 - corner, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2, y1 + corner);
+      ctx.moveTo(x2, y2 - corner); ctx.lineTo(x2, y2); ctx.lineTo(x2 - corner, y2);
+      ctx.moveTo(x1 + corner, y2); ctx.lineTo(x1, y2); ctx.lineTo(x1, y2 - corner);
+      ctx.stroke();
+
+      // 무게중심
+      const cx = projectX(analysis.centerX / maskWidth);
+      const cy = projectY(analysis.centerY / maskHeight);
+      const arm = 9 * dpr;
+
+      ctx.strokeStyle = toRgba(accent, 0.75);
+      ctx.beginPath();
+      ctx.moveTo(cx - arm, cy); ctx.lineTo(cx + arm, cy);
+      ctx.moveTo(cx, cy - arm); ctx.lineTo(cx, cy + arm);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+
+      // 라벨
+      const label = `사람 ${(analysis.coverage * 100).toFixed(1)}%`;
+      ctx.font = `600 ${12 * dpr}px -apple-system, "Apple SD Gothic Neo", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+
+      const paddingX = 9 * dpr;
+      const badgeHeight = 24 * dpr;
+      const badgeWidth = ctx.measureText(label).width + paddingX * 2;
+      const badgeX = Math.max(6 * dpr, Math.min(x1, els.scene.width - badgeWidth - 6 * dpr));
+      const badgeY = Math.max(6 * dpr, y1 - badgeHeight - 8 * dpr);
+
+      roundedRect(ctx, badgeX, badgeY, badgeWidth, badgeHeight, badgeHeight / 2);
+      ctx.fillStyle = 'rgba(8, 13, 20, 0.78)';
+      ctx.fill();
+      ctx.strokeStyle = toRgba(accent, 0.7);
+      ctx.lineWidth = 1 * dpr;
+      ctx.stroke();
+
+      ctx.fillStyle = '#e6edf3';
+      ctx.fillText(label, badgeX + paddingX, badgeY + badgeHeight / 2 + 0.5);
+      ctx.restore();
+    }
+
+    /* ================================================================
+       9. 패널 업데이트
+       ================================================================ */
+
+    function motionDescriptor(motion) {
+      if (motion < 1.2) return { text: '정지', tone: 'idle' };
+      if (motion < 4.5) return { text: '미세한 움직임', tone: 'low' };
+      if (motion < 12) return { text: '움직이는 중', tone: 'mid' };
+      return { text: '활발한 움직임', tone: 'high' };
+    }
+
+    function buildPartRows() {
+      for (const part of PART_INFO) {
+        if (part.skip) continue;
+
+        const row = document.createElement('div');
+        row.className = 'part';
+
+        const swatch = document.createElement('span');
+        swatch.className = 'swatch';
+        swatch.style.background = part.color;
+
+        const label = document.createElement('span');
+        label.textContent = part.label;
+
+        const bar = document.createElement('span');
+        bar.className = 'pbar';
+        const fill = document.createElement('i');
+        fill.style.background = part.color;
+        bar.appendChild(fill);
+
+        const value = document.createElement('span');
+        value.className = 'pval';
+        value.textContent = '0%';
+
+        row.append(swatch, label, bar, value);
+        els.partList.appendChild(row);
+
+        partRows.set(part.id, { fill, value });
+      }
+    }
+
+    function resetPanel() {
+      els.motionLabel.textContent = '–';
+      els.motionLabel.dataset.tone = 'idle';
+      els.motionMeta.textContent = '카메라를 시작해 주세요';
+      els.motionMeter.style.width = '0%';
+      els.statMotion.textContent = '0.0%';
+      els.statSplit.textContent = '– / –';
+      els.statCenter.textContent = '–';
+      els.statCoverage.textContent = '–';
+      els.statFps.textContent = '–';
+      els.statInfer.textContent = '–';
+      els.statRes.textContent = '–';
+      partRows.forEach(({ fill, value }) => {
+        fill.style.width = '0%';
+        value.textContent = '0%';
+      });
+    }
+
+    function updatePanel(analysis, now) {
+      if (now - state.lastPanelAt < 120) return;
+      state.lastPanelAt = now;
+
+      state.hasPerson = analysis.hasPerson;
+
+      if (!analysis.hasPerson) {
+        els.motionLabel.textContent = '사람 없음';
+        els.motionLabel.dataset.tone = 'idle';
+        els.motionMeta.textContent = '카메라 앞에 서 주세요';
+        els.motionMeter.style.width = '0%';
+        els.statMotion.textContent = '0.0%';
+        els.statSplit.textContent = '– / –';
+        els.statCenter.textContent = '–';
+        els.statCoverage.textContent = '0.0%';
+        partRows.forEach(({ fill, value }) => {
+          fill.style.width = '0%';
+          value.textContent = '0%';
+        });
+        return;
+      }
+
+      const descriptor = motionDescriptor(analysis.motion);
+      els.motionLabel.textContent = descriptor.text;
+      els.motionLabel.dataset.tone = descriptor.tone;
+
+      const changed = analysis.topChanged + analysis.bottomChanged;
+      const topPct = changed ? Math.round((analysis.topChanged / changed) * 100) : 0;
+      const bottomPct = changed ? 100 - topPct : 0;
+
+      els.motionMeta.textContent =
+        changed > 0
+          ? `${topPct >= bottomPct ? '상체' : '하체'} 위주 · 상체 ${topPct}% / 하체 ${bottomPct}%`
+          : '움직임이 거의 없습니다';
+
+      els.motionMeter.style.width = `${Math.min(100, analysis.motion * 5)}%`;
+      els.statMotion.textContent = `${analysis.motion.toFixed(1)}%`;
+      els.statSplit.textContent = `${topPct}% / ${bottomPct}%`;
+      els.statCenter.textContent = `${Math.round(
+        (analysis.centerX / analysis.maskWidth) * 100,
+      )}% / ${Math.round((analysis.centerY / analysis.maskHeight) * 100)}%`;
+      els.statCoverage.textContent = `${(analysis.coverage * 100).toFixed(1)}%`;
+      els.statRes.textContent = `${analysis.maskWidth} × ${analysis.maskHeight}`;
+
+      const personPixels = analysis.personPixels || 1;
+      for (let category = 1; category < PART_INFO.length; category++) {
+        const part = PART_INFO[category];
+        const row = partRows.get(part.id);
+        if (!row) continue;
+        const pct = (analysis.counts[category] / personPixels) * 100;
+        row.fill.style.width = `${Math.min(100, pct)}%`;
+        row.value.textContent = `${Math.round(pct)}%`;
+      }
+    }
+
+    function updateStats(now) {
+      state.detectCount += 1;
+      const elapsed = now - state.lastFpsTime;
+
+      if (elapsed >= 500) {
+        state.fps = Math.round((state.detectCount * 1000) / elapsed);
+        state.detectCount = 0;
+        state.lastFpsTime = now;
+      }
+
+      els.statFps.textContent = state.fps || '–';
+      els.statInfer.textContent = `${state.inferMs.toFixed(1)} ms`;
+    }
+
+    /* ================================================================
+       10. Image Segmenter 래퍼
+       ================================================================ */
+
+    class BodySegmenter {
+      #segmenter = null;
+
+      async init() {
+        if (this.#segmenter) return;
+
+        const { FilesetResolver, ImageSegmenter } = await import(TASKS_VISION_URL);
+        const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+
+        const create = (delegate) =>
+          ImageSegmenter.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: MODEL_URL, delegate },
+            runningMode: 'VIDEO',
+            outputCategoryMask: true,
+            outputConfidenceMasks: true,
+          });
+
+        try {
+          this.#segmenter = await create('GPU');
+        } catch (error) {
+          console.warn('GPU delegate 실패, CPU로 재시도합니다.', error);
+          this.#segmenter = await create('CPU');
+        }
+      }
+
+      segment(video, timestampMs) {
+        if (!this.#segmenter) return null;
+        return this.#segmenter.segmentForVideo(video, timestampMs);
+      }
+
+      close() {
+        this.#segmenter?.close();
+        this.#segmenter = null;
+      }
+    }
+
+    /* ================================================================
+       10. Pose Landmarker 래퍼 (코스튬 배치용)
+       ================================================================ */
+
+    class PoseDetector {
+      #detector = null;
+
+      async init() {
+        if (this.#detector) return;
+
+        const { FilesetResolver, PoseLandmarker } = await import(TASKS_VISION_URL);
+        const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+
+        const create = (delegate) =>
+          PoseLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: POSE_MODEL_URL, delegate },
+            runningMode: 'VIDEO',
+            numPoses: 1,
+            minPoseDetectionConfidence: 0.5,
+            minPosePresenceConfidence: 0.5,
+            minTrackingConfidence: 0.5,
+          });
+
+        try {
+          this.#detector = await create('GPU');
+        } catch (error) {
+          console.warn('포즈 GPU delegate 실패, CPU로 재시도합니다.', error);
+          this.#detector = await create('CPU');
+        }
+      }
+
+      detect(video, timestampMs) {
+        if (!this.#detector) return null;
+        const result = this.#detector.detectForVideo(video, timestampMs);
+        return result?.landmarks?.[0] ?? null;
+      }
+
+      close() {
+        this.#detector?.close();
+        this.#detector = null;
+      }
+    }
+
+    /** 코스튬 모드가 처음 켜질 때만 포즈 모델을 지연 로딩합니다. */
+    async function ensurePose() {
+      if (state.poseDetector) return state.poseDetector;
+      if (state.poseBusy) return null;
+
+      state.poseBusy = true;
+      setStatus('동물 코스튬 모델 로딩 중… (약 6MB)', 'loading');
+
+      try {
+        const detector = new PoseDetector();
+        await detector.init();
+        state.poseDetector = detector;
+        setStatus(state.running ? '분석 중' : '동물 코스튬 준비 완료', state.running ? 'ok' : 'idle');
+      } catch (error) {
+        console.error(error);
+        setStatus('포즈 모델을 불러오지 못했습니다. 네트워크를 확인해 주세요.', 'error');
+      } finally {
+        state.poseBusy = false;
+      }
+
+      return state.poseDetector;
+    }
+
+    /* ================================================================
+       12. 배경음 (절차적 사바나 오케스트라)
+       ================================================================ */
+
+    const MUSIC_CHORDS = [
+      { bass: 73.42, notes: [146.83, 174.61, 220.0] },   // Dm
+      { bass: 58.27, notes: [116.54, 146.83, 174.61] },  // Bb
+      { bass: 87.31, notes: [130.81, 174.61, 220.0] },   // F
+      { bass: 65.41, notes: [130.81, 164.81, 196.0] },   // C
+    ];
+
+    // D 마이너 펜타토닉 (부족 음악 느낌의 선율)
+    const MUSIC_SCALE = [587.33, 698.46, 783.99, 880.0, 1046.5];
+    const MUSIC_RHYTHM = [
+      [0, 2, 4, 6, 8, 10, 12, 14],
+      [1, 3, 6, 9, 12, 14],
+      [0, 4, 6, 8, 11, 14],
+      [2, 4, 7, 9, 12, 15],
+    ];
+    const MUSIC_MELODY = [
+      [0, 2, 4, 3, 2, 4, 1, 0],
+      [2, 4, 3, 1, 2, 0],
+      [4, 3, 2, 4, 1, 2],
+      [3, 1, 2, 4, 3, 0],
+    ];
+
+    /**
+     * 외부 음원 없이 Web Audio로 실시간 연주하는 사바나 배경음.
+     * 낮은 드럼, 셰이커, 베이스, 마림바, 웅장한 패드/호른을 4마디 루프로 쌓습니다.
+     */
+    class SavannaMusic {
+      #ctx = null;
+      #master = null;
+      #reverb = null;
+      #noise = null;
+      #timer = 0;
+      #steps = 0;
+      #nextTime = 0;
+      #playing = false;
+      #bpm = 86;
+
+      get playing() {
+        return this.#playing;
+      }
+
+      get #stepDur() {
+        return 60 / this.#bpm / 4;
+      }
+
+      #ensureContext() {
+        if (this.#ctx) return;
+
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        const ac = new AudioCtor();
+        this.#ctx = ac;
+
+        const master = ac.createGain();
+        master.gain.value = 0.0001;
+
+        const compressor = ac.createDynamicsCompressor();
+        compressor.threshold.value = -18;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 3;
+        compressor.attack.value = 0.01;
+        compressor.release.value = 0.32;
+
+        master.connect(compressor);
+        compressor.connect(ac.destination);
+
+        const reverb = ac.createConvolver();
+        reverb.buffer = this.#impulse(2.8, 2.1);
+        const wet = ac.createGain();
+        wet.gain.value = 0.34;
+        reverb.connect(wet);
+        wet.connect(master);
+
+        // 드럼/셰이커용 노이즈 버퍼
+        const noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+        const data = noise.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+        this.#master = master;
+        this.#reverb = reverb;
+        this.#noise = noise;
+      }
+
+      #impulse(duration, decay) {
+        const ac = this.#ctx;
+        const length = Math.floor(ac.sampleRate * duration);
+        const buffer = ac.createBuffer(2, length, ac.sampleRate);
+        for (let channel = 0; channel < 2; channel++) {
+          const data = buffer.getChannelData(channel);
+          for (let i = 0; i < length; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+          }
+        }
+        return buffer;
+      }
+
+      /** 소리를 마스터와 리버브에 동시에 보냅니다. */
+      #route(node, wet = 0.2) {
+        node.connect(this.#master);
+        if (wet > 0) {
+          const send = this.#ctx.createGain();
+          send.gain.value = wet;
+          node.connect(send);
+          send.connect(this.#reverb);
+        }
+      }
+
+      async start() {
+        this.#ensureContext();
+        if (this.#ctx.state === 'suspended') await this.#ctx.resume();
+        if (this.#playing) return;
+
+        this.#playing = true;
+        this.#steps = 0;
+        const now = this.#ctx.currentTime;
+        this.#nextTime = now + 0.12;
+
+        const gain = this.#master.gain;
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(Math.max(0.0001, gain.value), now);
+        gain.exponentialRampToValueAtTime(0.85, now + 1.6);
+
+        this.#timer = setInterval(() => this.#tick(), 25);
+        this.#tick();
+      }
+
+      stop() {
+        if (!this.#playing) return;
+        this.#playing = false;
+        clearInterval(this.#timer);
+
+        const now = this.#ctx.currentTime;
+        const gain = this.#master.gain;
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(Math.max(0.0001, gain.value), now);
+        gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+      }
+
+      dispose() {
+        this.stop();
+        this.#ctx?.close?.();
+        this.#ctx = null;
+      }
+
+      #tick() {
+        if (!this.#playing) return;
+        const now = this.#ctx.currentTime;
+        while (this.#nextTime < now + 0.22) {
+          this.#scheduleStep(this.#steps, this.#nextTime);
+          this.#steps = (this.#steps + 1) % 64;
+          this.#nextTime += this.#stepDur;
+        }
+      }
+
+      #scheduleStep(step, time) {
+        const bar = Math.floor(step / 16);
+        const beat = step % 16;
+        const chord = MUSIC_CHORDS[bar];
+        const stepDur = this.#stepDur;
+
+        // 웅장한 패드 + 호른 (마디 시작)
+        if (beat === 0) {
+          this.#pad(time, chord.notes, stepDur * 16);
+          this.#horn(time, chord.bass * 2, stepDur * 13, 0.045);
+
+          // 멀리서 울리는 종
+          this.#bell(time, chord.bass * 4, 0.05);
+        }
+
+        // 베이스
+        if (beat === 0 || beat === 8) {
+          this.#bass(time, chord.bass, stepDur * 4, 0.22);
+        }
+        if (beat === 6 || beat === 14) {
+          this.#bass(time, chord.bass * 1.5, stepDur * 2.2, 0.13);
+        }
+
+        // 부족 드럼
+        if ([0, 3, 6, 8, 11, 14].includes(beat)) {
+          this.#drum(time, beat % 8 === 0 ? 118 : 152, beat === 0 ? 0.46 : 0.3, 0.32);
+        }
+        if ([4, 7, 12, 15].includes(beat)) {
+          this.#slap(time, beat === 4 || beat === 12 ? 0.16 : 0.1);
+        }
+        if ([2, 6, 10, 14].includes(beat)) {
+          this.#shaker(time, 0.07);
+        }
+
+        // 마림바 선율
+        const rhythm = MUSIC_RHYTHM[bar];
+        const melody = MUSIC_MELODY[bar];
+        const index = rhythm.indexOf(beat);
+        if (index >= 0) {
+          const note = MUSIC_SCALE[melody[index] % MUSIC_SCALE.length];
+          this.#mallet(time, note, 0.07);
+        }
+      }
+
+      #drum(time, freq, gain, decay) {
+        const ac = this.#ctx;
+        const osc = ac.createOscillator();
+        const env = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, time);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.42, time + decay * 0.85);
+
+        env.gain.setValueAtTime(0.0001, time);
+        env.gain.exponentialRampToValueAtTime(gain, time + 0.008);
+        env.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+
+        osc.connect(env);
+        this.#route(env, 0.14);
+        osc.start(time);
+        osc.stop(time + decay + 0.05);
+      }
+
+      #slap(time, gain) {
+        const ac = this.#ctx;
+        const source = ac.createBufferSource();
+        source.buffer = this.#noise;
+
+        const filter = ac.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1900;
+        filter.Q.value = 1.1;
+
+        const env = ac.createGain();
+        env.gain.setValueAtTime(gain, time);
+        env.gain.exponentialRampToValueAtTime(0.0001, time + 0.13);
+
+        source.connect(filter);
+        filter.connect(env);
+        this.#route(env, 0.2);
+        source.start(time);
+        source.stop(time + 0.15);
+      }
+
+      #shaker(time, gain) {
+        const ac = this.#ctx;
+        const source = ac.createBufferSource();
+        source.buffer = this.#noise;
+
+        const filter = ac.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 5200;
+
+        const env = ac.createGain();
+        env.gain.setValueAtTime(gain, time);
+        env.gain.exponentialRampToValueAtTime(0.0001, time + 0.09);
+
+        source.connect(filter);
+        filter.connect(env);
+        this.#route(env, 0.16);
+        source.start(time);
+        source.stop(time + 0.11);
+      }
+
+      #bass(time, freq, duration, gain) {
+        const ac = this.#ctx;
+        const osc = ac.createOscillator();
+        const filter = ac.createBiquadFilter();
+        const env = ac.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        filter.type = 'lowpass';
+        filter.frequency.value = 420;
+
+        env.gain.setValueAtTime(0.0001, time);
+        env.gain.exponentialRampToValueAtTime(gain, time + 0.03);
+        env.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+        osc.connect(filter);
+        filter.connect(env);
+        this.#route(env, 0.1);
+        osc.start(time);
+        osc.stop(time + duration + 0.05);
+      }
+
+      #pad(time, notes, duration) {
+        const ac = this.#ctx;
+        const filter = ac.createBiquadFilter();
+        const env = ac.createGain();
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1500, time);
+        filter.frequency.linearRampToValueAtTime(760, time + duration);
+
+        env.gain.setValueAtTime(0.0001, time);
+        env.gain.linearRampToValueAtTime(0.075, time + Math.min(1.2, duration * 0.32));
+        env.gain.setValueAtTime(0.075, time + duration * 0.68);
+        env.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+        for (const freq of notes) {
+          for (const detune of [-7, 7]) {
+            const osc = ac.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.value = freq;
+            osc.detune.value = detune;
+            osc.connect(filter);
+            osc.start(time);
+            osc.stop(time + duration + 0.1);
+          }
+        }
+
+        filter.connect(env);
+        this.#route(env, 0.55);
+      }
+
+      #horn(time, freq, duration, gain) {
+        const ac = this.#ctx;
+        const osc = ac.createOscillator();
+        const filter = ac.createBiquadFilter();
+        const env = ac.createGain();
+
+        osc.type = 'sawtooth';
+        osc.frequency.value = freq;
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(300, time);
+        filter.frequency.linearRampToValueAtTime(1100, time + duration * 0.35);
+        filter.frequency.linearRampToValueAtTime(420, time + duration);
+
+        env.gain.setValueAtTime(0.0001, time);
+        env.gain.linearRampToValueAtTime(gain, time + duration * 0.3);
+        env.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+
+        osc.connect(filter);
+        filter.connect(env);
+        this.#route(env, 0.5);
+        osc.start(time);
+        osc.stop(time + duration + 0.1);
+      }
+
+      #mallet(time, freq, gain) {
+        const ac = this.#ctx;
+        const osc = ac.createOscillator();
+        const overtone = ac.createOscillator();
+        const env = ac.createGain();
+        const overtoneGain = ac.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        overtone.type = 'sine';
+        overtone.frequency.value = freq * 2.01;
+        overtoneGain.gain.value = 0.22;
+
+        env.gain.setValueAtTime(0.0001, time);
+        env.gain.exponentialRampToValueAtTime(gain, time + 0.01);
+        env.gain.exponentialRampToValueAtTime(0.0001, time + 0.55);
+
+        osc.connect(env);
+        overtone.connect(overtoneGain);
+        overtoneGain.connect(env);
+        this.#route(env, 0.38);
+
+        osc.start(time);
+        overtone.start(time);
+        osc.stop(time + 0.6);
+        overtone.stop(time + 0.6);
+      }
+
+      #bell(time, freq, gain) {
+        const ac = this.#ctx;
+        const osc = ac.createOscillator();
+        const env = ac.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        env.gain.setValueAtTime(0.0001, time);
+        env.gain.exponentialRampToValueAtTime(gain, time + 0.02);
+        env.gain.exponentialRampToValueAtTime(0.0001, time + 1.8);
+
+        osc.connect(env);
+        this.#route(env, 0.6);
+        osc.start(time);
+        osc.stop(time + 1.9);
+      }
+    }
+
+    const savannaMusic = new SavannaMusic();
+
+    /* ================================================================
+       13. 메인 루프
+       ================================================================ */
+
+    function loop() {
+      if (!state.running) return;
+      state.raf = requestAnimationFrame(loop);
+
+      const video = els.video;
+      if (video.readyState < 2 || !video.videoWidth) return;
+      if (video.currentTime === state.lastVideoTime) return;
+      state.lastVideoTime = video.currentTime;
+
+      const now = performance.now();
+      const startedAt = now;
+      const result = state.segmenter.segment(video, now);
+      state.inferMs = performance.now() - startedAt;
+
+      if (!result?.categoryMask) return;
+
+      const mask = result.categoryMask;
+      const maskWidth = mask.width;
+      const maskHeight = mask.height;
+      const data = mask.getAsUint8Array();
+
+      // 0번 신뢰도 마스크 = 배경. 사람 경계의 부드러운 알파로 사용
+      const backgroundMask = result.confidenceMasks?.[0] ?? null;
+      const backgroundConfidence =
+        backgroundMask?.getAsFloat32Array?.() ?? null;
+
+      mask.close?.();
+      backgroundMask?.close?.();
+
+      ensureSceneSize();
+
+      const rect = coverRect(
+        video.videoWidth,
+        video.videoHeight,
+        els.scene.width,
+        els.scene.height,
+      );
+      const mirror = els.mirror.checked;
+
+      const analysis = analyzeMask(data, maskWidth, maskHeight);
+      paintMask(data, backgroundConfidence, maskWidth, maskHeight);
+
+      const mode = els.mode.value;
+      let pose = null;
+
+      // 코스튬 모드에서만 포즈 추론 (세그멘테이션 비용 절약)
+      if (mode === 'costume' && state.poseDetector) {
+        try {
+          pose = state.poseDetector.detect(video, now);
+        } catch (error) {
+          console.warn('포즈 추론에 실패했습니다.', error);
+        }
+      }
+
+      buildPersonFrame(rect, mirror, video);
+      buildPartFrame(rect, mirror);
+      composeScene(mode, video, rect, mirror, analysis, pose, now);
+
+      if (els.box.checked && mode !== 'costume') drawOverlays(analysis, rect, mirror);
+
+      updateStats(now);
+      updatePanel(analysis, now);
+    }
+
+    /* ================================================================
+       14. 카메라 / 상태
+       ================================================================ */
+
+    function setStatus(text, kind = 'idle') {
+      els.status.textContent = text;
+      els.status.dataset.kind = kind;
+    }
+
+    function stopStream() {
+      state.stream?.getTracks().forEach((track) => track.stop());
+      state.stream = null;
+      els.video.srcObject = null;
+    }
+
+    function cameraErrorMessage(error) {
+      switch (error?.name) {
+        case 'NotAllowedError':
+        case 'SecurityError':
+          return '카메라 권한이 거부되었습니다. 주소창의 카메라 아이콘에서 허용해 주세요.';
+        case 'NotFoundError':
+        case 'OverconstrainedError':
+          return '사용 가능한 카메라를 찾지 못했습니다.';
+        case 'NotReadableError':
+          return '카메라가 다른 앱에서 사용 중입니다.';
+        case 'AbortError':
+          return '카메라 시작이 중단되었습니다.';
+        default:
+          return error?.message ?? '알 수 없는 오류가 발생했습니다.';
+      }
+    }
+
+    async function start() {
+      els.btnStart.disabled = true;
+      setStatus('모델 로딩 중… (약 16MB)', 'loading');
+
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error(
+            '이 브라우저에서는 카메라를 사용할 수 없습니다. HTTPS 또는 localhost로 열어주세요.',
+          );
+        }
+
+        if (!state.segmenter) {
+          state.segmenter = new BodySegmenter();
+          await state.segmenter.init();
+        }
+
+        if (els.mode.value === 'costume' && !state.poseDetector) {
+          setStatus('동물 코스튬 모델 로딩 중… (약 6MB)', 'loading');
+          await ensurePose();
+        }
+
+        setStatus('카메라 연결 중…', 'loading');
+        state.stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            facingMode: 'user',
+          },
+          audio: false,
+        });
+        els.video.srcObject = state.stream;
+        await els.video.play();
+        await new Promise((resolve) => {
+          if (els.video.readyState >= 2) resolve();
+          else els.video.addEventListener('loadeddata', resolve, { once: true });
+        });
+
+        state.running = true;
+        state.lastVideoTime = -1;
+        state.lastFpsTime = performance.now();
+        state.detectCount = 0;
+        state.fps = 0;
+        state.motionEma = 0;
+        state.prevGrid.fill(0);
+
+        ensureSceneSize();
+
+        els.btnStop.disabled = false;
+        els.btnSnapshot.disabled = false;
+        els.hint.hidden = true;
+        setStatus('분석 중', 'ok');
+        loop();
+      } catch (error) {
+        console.error(error);
+        stopStream();
+        setStatus(cameraErrorMessage(error), 'error');
+        els.btnStart.disabled = false;
+      }
+    }
+
+    function stop() {
+      state.running = false;
+      cancelAnimationFrame(state.raf);
+      stopStream();
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, els.scene.width, els.scene.height);
+
+      els.btnStart.disabled = false;
+      els.btnStop.disabled = true;
+      els.btnSnapshot.disabled = true;
+      els.hint.hidden = false;
+      state.motionEma = 0;
+      state.prevGrid.fill(0);
+      resetPanel();
+      setStatus('대기', 'idle');
+    }
+
+    function snapshot() {
+      if (!state.running) return;
+
+      els.scene.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `body-segmentation-${new Date()
+          .toISOString()
+          .replace(/[:.]/g, '-')}.png`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, 'image/png');
+    }
+
+    /* ================================================================
+       15. 이벤트 / 초기화
+       ================================================================ */
+
+    buildPartRows();
+
+    els.btnStart.addEventListener('click', start);
+    els.btnStop.addEventListener('click', stop);
+    els.btnSnapshot.addEventListener('click', snapshot);
+
+    function syncMusicButton() {
+      const on = savannaMusic.playing;
+      els.btnMusic.setAttribute('aria-pressed', on ? 'true' : 'false');
+      els.btnMusic.textContent = on ? '🔊 배경음 켜짐' : '🔇 배경음';
+    }
+
+    els.btnMusic.addEventListener('click', async () => {
+      if (savannaMusic.playing) {
+        savannaMusic.stop();
+        syncMusicButton();
+        return;
+      }
+
+      els.btnMusic.disabled = true;
+      try {
+        await savannaMusic.start();
+        syncMusicButton();
+      } catch (error) {
+        console.error(error);
+        setStatus('배경음을 시작하지 못했습니다. 브라우저 오디오 설정을 확인해 주세요.', 'error');
+      } finally {
+        els.btnMusic.disabled = false;
+      }
+    });
+
+    syncMusicButton();
+
+    els.maskAlpha.addEventListener('input', () => {
+      els.maskAlphaOut.textContent = `${els.maskAlpha.value}%`;
+    });
+
+    function selectAnimal(animal) {
+      state.animal = animal;
+      for (const button of els.animalBtns) {
+        button.classList.toggle('active', button.dataset.animal === animal);
+      }
+
+      if (els.mode.value !== 'costume') els.mode.value = 'costume';
+
+      if (!state.poseDetector) {
+        ensurePose();
+      } else if (!state.running) {
+        setStatus(animal === 'giraffe' ? '🦒 기린 코스튬 준비 완료' : '🦁 사자 코스튬 준비 완료', 'idle');
+      }
+    }
+
+    for (const button of els.animalBtns) {
+      button.addEventListener('click', () => selectAnimal(button.dataset.animal));
+    }
+
+    els.mode.addEventListener('change', () => {
+      if (els.mode.value === 'costume' && !state.poseDetector) ensurePose();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      state.segmenter?.close();
+      state.poseDetector?.close();
+      savannaMusic.dispose();
+      stopStream();
+    });
+
+    new ResizeObserver(() => {
+      ensureSceneSize();
+    }).observe(els.viewport);
+
+    if (!window.isSecureContext) {
+      setStatus('HTTPS 또는 localhost에서 카메라를 사용할 수 있습니다', 'error');
+    }
+  </script>
+</body>
+</html>

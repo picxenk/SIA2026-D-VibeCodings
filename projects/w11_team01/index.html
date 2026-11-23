@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HandPose Keypoints (Web Only)</title>
+  <style>
+    /* ================================================================
+       스타일
+       ================================================================ */
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f16;
+      --panel: #121a24;
+      --panel-2: #161f2b;
+      --line: #253141;
+      --text: #e6edf3;
+      --muted: #8b98a9;
+      --accent: #4cc9f0;
+      --accent-2: #f72585;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --error: #f85149;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; min-height: 100%; }
+
+    body {
+      background:
+        radial-gradient(1200px 600px at 15% -10%, rgba(76, 201, 240, 0.12), transparent 60%),
+        radial-gradient(900px 500px at 0% 0%, rgba(247, 37, 133, 0.1), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+        "Segoe UI", "Noto Sans KR", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 28px 24px 20px;
+    }
+
+    .app-header h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .status-badge {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(18, 26, 36, 0.8);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status-badge[data-kind="ok"] {
+      color: var(--ok);
+      border-color: rgba(63, 185, 80, 0.4);
+    }
+
+    .status-badge[data-kind="loading"] {
+      color: var(--warn);
+      border-color: rgba(210, 153, 34, 0.4);
+    }
+
+    .status-badge[data-kind="recording"] {
+      color: var(--accent-2);
+      border-color: rgba(247, 37, 133, 0.45);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    .status-badge[data-kind="error"] {
+      color: var(--error);
+      border-color: rgba(248, 81, 73, 0.45);
+      max-width: 60vw;
+      white-space: normal;
+      text-align: right;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 18px;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 24px 16px;
+      align-items: start;
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: calc(100svh - 250px);
+      min-height: 260px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, #0a1018, #0e1722);
+      box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+    }
+
+    .viewport video,
+    .viewport canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .viewport video { object-fit: cover; }
+    .viewport canvas { pointer-events: none; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #1c2836;
+      border-color: #33475e;
+    }
+
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    button.primary {
+      background: linear-gradient(180deg, #22b6de, #1592b8);
+      border-color: transparent;
+      color: #04141a;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #33c4e9, #1a9fc4);
+    }
+
+    button.active {
+      background: rgba(247, 37, 133, 0.16);
+      border-color: rgba(247, 37, 133, 0.6);
+      color: #ff8ac0;
+    }
+
+    .divider {
+      width: 1px;
+      align-self: stretch;
+      background: var(--line);
+      margin: 2px 4px;
+    }
+
+    .check,
+    .select {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    .check input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+    }
+
+    select {
+      appearance: none;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .card h2 small {
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      color: #5d6b7d;
+    }
+
+    .card.grow {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .gesture {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--accent);
+      min-height: 36px;
+    }
+
+    .gesture-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    .fingers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      list-style: none;
+      padding: 0;
+      margin: 16px 0 0;
+    }
+
+    .finger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      font-size: 12px;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+
+    .finger .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3a4759;
+      transition: background 0.15s ease;
+    }
+
+    .finger.extended {
+      color: #b8f0ff;
+      border-color: rgba(76, 201, 240, 0.55);
+      background: rgba(76, 201, 240, 0.12);
+    }
+
+    .finger.extended .dot {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .stat {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(37, 49, 65, 0.7);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .stat:last-child { border-bottom: none; }
+
+    .stat b {
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .log {
+      flex: 1;
+      max-height: 340px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      padding-right: 4px;
+    }
+
+    .lm {
+      display: grid;
+      grid-template-columns: 22px 1fr auto;
+      gap: 8px;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(37, 49, 65, 0.45);
+    }
+
+    .lm .idx { color: #4b5b6e; }
+
+    .lm .nm {
+      color: #9fb0c3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .lm .val {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-footer {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 6px 24px 32px;
+      font-size: 12px;
+      color: #5d6b7d;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+
+      .panel {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        align-items: start;
+      }
+
+      .log { max-height: 220px; }
+    }
+
+    @media (max-width: 620px) {
+      .app-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 20px 16px 14px;
+      }
+
+      .layout { padding: 0 16px 16px; }
+      .controls { gap: 8px; }
+      .divider { display: none; }
+      .status-badge[data-kind="error"] { max-width: 100%; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <h1>HandPose Keypoints</h1>
+      <p class="subtitle">Web Only · MediaPipe Hand Landmarker · 21 keypoints</p>
+    </div>
+    <div class="status-badge" id="status" data-kind="idle">대기</div>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <div class="viewport" id="viewport">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+      </div>
+
+      <div class="controls">
+        <button id="btn-start" class="primary">카메라 시작</button>
+        <button id="btn-stop" disabled>정지</button>
+
+        <span class="divider"></span>
+
+        <label class="check"><input type="checkbox" id="chk-skeleton" checked /> 스켈레톤</label>
+        <label class="check"><input type="checkbox" id="chk-labels" /> 인덱스</label>
+        <label class="check"><input type="checkbox" id="chk-mirror" checked /> 좌우 반전</label>
+
+        <label class="select">
+          최대 손
+          <select id="sel-hands">
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+          </select>
+        </label>
+
+        <span class="divider"></span>
+
+        <button id="btn-record">키포인트 기록</button>
+        <button id="btn-download" disabled>JSON 내려받기</button>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="card">
+        <h2>제스처</h2>
+        <div class="gesture" id="gesture-name">–</div>
+        <div class="gesture-meta" id="gesture-meta">손을 카메라에 보여주세요</div>
+        <ul class="fingers" id="finger-list"></ul>
+      </div>
+
+      <div class="card">
+        <h2>상태</h2>
+        <div class="stat"><span>FPS</span><b id="stat-fps">–</b></div>
+        <div class="stat"><span>추론 시간</span><b id="stat-infer">–</b></div>
+        <div class="stat"><span>검출된 손</span><b id="stat-hands">0</b></div>
+        <div class="stat"><span>기록 프레임</span><b id="stat-frames">0</b></div>
+      </div>
+
+      <div class="card grow">
+        <h2>키포인트 <small>정규화 좌표</small></h2>
+        <div class="log" id="landmark-list">–</div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    이 앱은 서버·설치·빌드 없이 브라우저에서만 실행됩니다. 모델과 WASM은 CDN에서 로드되므로 최초 실행 시 인터넷 연결이 필요합니다.<br />
+    카메라는 HTTPS 또는 localhost(보안 컨텍스트)에서만 허용됩니다 · <a href="body-segmentation.html">Body Segmentation 앱 열기 →</a>
+  </footer>
+
+  <script type="module">
+    /* ================================================================
+       1. 설정 · MediaPipe Hands 표준 21개 키포인트
+       ================================================================ */
+
+    const TASKS_VISION_URL =
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+    const WASM_URL =
+      'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+    const MODEL_URL =
+      'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+    const DETECTOR_OPTIONS = {
+      runningMode: 'VIDEO',
+      numHands: 2,
+      minHandDetectionConfidence: 0.5,
+      minHandPresenceConfidence: 0.5,
+      minTrackingConfidence: 0.5,
+    };
+
+    const LANDMARK_NAMES = [
+      'wrist',
+      'thumb_cmc', 'thumb_mcp', 'thumb_ip', 'thumb_tip',
+      'index_mcp', 'index_pip', 'index_dip', 'index_tip',
+      'middle_mcp', 'middle_pip', 'middle_dip', 'middle_tip',
+      'ring_mcp', 'ring_pip', 'ring_dip', 'ring_tip',
+      'pinky_mcp', 'pinky_pip', 'pinky_dip', 'pinky_tip',
+    ];
+
+    const HAND_CONNECTIONS = [
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      [0, 5], [5, 6], [6, 7], [7, 8],
+      [5, 9], [9, 10], [10, 11], [11, 12],
+      [9, 13], [13, 14], [14, 15], [15, 16],
+      [13, 17], [17, 18], [18, 19], [19, 20],
+      [0, 17],
+    ];
+
+    const PALM_LOOP = [0, 1, 5, 9, 13, 17];
+
+    const FINGERS = [
+      { id: 'thumb',  label: '엄지', joints: [1, 2, 3, 4],   thresholds: [150, 140], thumbSeparation: 0.55 },
+      { id: 'index',  label: '검지', joints: [5, 6, 7, 8],   thresholds: [160, 150] },
+      { id: 'middle', label: '중지', joints: [9, 10, 11, 12], thresholds: [160, 150] },
+      { id: 'ring',   label: '약지', joints: [13, 14, 15, 16], thresholds: [160, 150] },
+      { id: 'pinky',  label: '새끼', joints: [17, 18, 19, 20], thresholds: [160, 150] },
+    ];
+
+    const HAND_COLORS = ['#4cc9f0', '#f72585'];
+
+    /* ================================================================
+       2. 키포인트 → 특징 변환
+       ================================================================ */
+
+    const EPS = 1e-6;
+
+    const round = (value, digits = 2) => {
+      const f = 10 ** digits;
+      return Math.round(value * f) / f;
+    };
+
+    const distance2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+    /** 점 b에서 점 a, c가 이루는 각도(도) */
+    function angleDeg(a, b, c) {
+      const v1x = a.x - b.x;
+      const v1y = a.y - b.y;
+      const v2x = c.x - b.x;
+      const v2y = c.y - b.y;
+      const norm = Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y);
+      if (norm < EPS) return 180;
+      const cos = Math.min(1, Math.max(-1, (v1x * v2x + v1y * v2y) / norm));
+      return (Math.acos(cos) * 180) / Math.PI;
+    }
+
+    /** 손목 원점 이동 + 손바닥 길이 스케일 → 위치/크기 변화에 강인한 좌표 */
+    function normalizeLandmarks(landmarks) {
+      const wrist = landmarks[0];
+      const palmLength = distance2(landmarks[0], landmarks[9]) || EPS;
+      return landmarks.map((p) => ({
+        x: (p.x - wrist.x) / palmLength,
+        y: (p.y - wrist.y) / palmLength,
+        z: ((p.z ?? 0) - (wrist.z ?? 0)) / palmLength,
+      }));
+    }
+
+    /** 63차원 특징 벡터 (21 keypoints × xyz) */
+    function toFeatureVector(landmarks, { normalized = true } = {}) {
+      const source = normalized ? normalizeLandmarks(landmarks) : landmarks;
+      const vector = new Array(source.length * 3);
+      source.forEach((p, i) => {
+        vector[i * 3 + 0] = p.x;
+        vector[i * 3 + 1] = p.y;
+        vector[i * 3 + 2] = p.z ?? 0;
+      });
+      return vector;
+    }
+
+    /** 손가락별 펴짐/굽힘 상태 */
+    function extractFingers(landmarks) {
+      const palmWidth = distance2(landmarks[5], landmarks[17]) || EPS;
+      const result = {};
+
+      for (const finger of FINGERS) {
+        const [mcp, pip, dip, tip] = finger.joints.map((i) => landmarks[i]);
+        const angle1 = angleDeg(mcp, pip, dip);
+        const angle2 = angleDeg(pip, dip, tip);
+
+        let extended =
+          angle1 >= finger.thresholds[0] && angle2 >= finger.thresholds[1];
+        let separation = null;
+
+        if (finger.id === 'thumb') {
+          separation = distance2(tip, landmarks[5]) / palmWidth;
+          extended = extended && separation >= finger.thumbSeparation;
+        }
+
+        result[finger.id] = {
+          extended,
+          angles: [round(angle1), round(angle2)],
+          curl: round(1 - Math.min((angle1 + angle2) / 2, 180) / 180),
+          ...(separation !== null ? { separation: round(separation) } : {}),
+        };
+      }
+
+      return result;
+    }
+
+    /* ================================================================
+       3. 규칙 기반 제스처 분류기
+       (ML 모델로 교체할 때 classifyGesture만 같은 시그니처로 바꾸면 됨)
+       ================================================================ */
+
+    const GESTURES = {
+      open_palm: { label: '보자기', en: 'Open Palm' },
+      fist: { label: '주먹', en: 'Fist' },
+      four: { label: '넷', en: 'Four' },
+      three: { label: '셋', en: 'Three' },
+      peace: { label: '브이', en: 'Peace' },
+      point: { label: '검지', en: 'Point' },
+      thumbs_up: { label: '엄지 위', en: 'Thumbs Up' },
+      thumbs_down: { label: '엄지 아래', en: 'Thumbs Down' },
+      rock: { label: '락', en: 'Rock' },
+      call_me: { label: '전화', en: 'Call Me' },
+      gun: { label: '건', en: 'Gun' },
+      ok: { label: '오케이', en: 'OK' },
+      unknown: { label: '–', en: 'Unknown' },
+    };
+
+    function classifyGesture(fingers, landmarks = null) {
+      const on = (id) => Boolean(fingers?.[id]?.extended);
+      const thumb = on('thumb');
+      const index = on('index');
+      const middle = on('middle');
+      const ring = on('ring');
+      const pinky = on('pinky');
+      const extendedCount = [thumb, index, middle, ring, pinky].filter(Boolean).length;
+
+      let id = 'unknown';
+
+      // OK: 엄지 끝과 검지 끝이 붙고 나머지 세 손가락이 펴진 상태
+      if (middle && ring && pinky && landmarks) {
+        const palmWidth = Math.hypot(
+          landmarks[5].x - landmarks[17].x,
+          landmarks[5].y - landmarks[17].y,
+        );
+        const gap = Math.hypot(
+          landmarks[4].x - landmarks[8].x,
+          landmarks[4].y - landmarks[8].y,
+        );
+        if (palmWidth > 0 && gap / palmWidth < 0.35) id = 'ok';
+      }
+
+      if (id === 'unknown') {
+        if (extendedCount === 5) id = 'open_palm';
+        else if (extendedCount === 0) id = 'fist';
+        else if (thumb && index && middle && ring && !pinky) id = 'four';
+        else if (!thumb && index && middle && ring && !pinky) id = 'three';
+        else if (!thumb && index && middle && !ring && !pinky) id = 'peace';
+        else if (!thumb && index && !middle && !ring && !pinky) id = 'point';
+        else if (thumb && !index && !middle && !ring && !pinky) {
+          const pointingUp = landmarks ? landmarks[4].y < landmarks[0].y : true;
+          id = pointingUp ? 'thumbs_up' : 'thumbs_down';
+        } else if (!thumb && index && !middle && !ring && pinky) id = 'rock';
+        else if (thumb && !index && !middle && !ring && pinky) id = 'call_me';
+        else if (thumb && index && !middle && !ring && !pinky) id = 'gun';
+      }
+
+      return {
+        id,
+        label: GESTURES[id].label,
+        en: GESTURES[id].en,
+        extendedCount,
+      };
+    }
+
+    /* ================================================================
+       4. Hand Landmarker 래퍼
+       ================================================================ */
+
+    class HandDetector {
+      #landmarker = null;
+      #options;
+
+      constructor(options = {}) {
+        this.#options = { ...DETECTOR_OPTIONS, ...options };
+      }
+
+      async init() {
+        if (this.#landmarker) return;
+
+        const { FilesetResolver, HandLandmarker } = await import(TASKS_VISION_URL);
+        const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+
+        const create = (delegate) =>
+          HandLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: MODEL_URL, delegate },
+            ...this.#options,
+          });
+
+        try {
+          this.#landmarker = await create('GPU');
+        } catch (error) {
+          console.warn('GPU delegate 실패, CPU로 재시도합니다.', error);
+          this.#landmarker = await create('CPU');
+        }
+      }
+
+      setNumHands(numHands) {
+        this.#options.numHands = numHands;
+        this.#landmarker?.setOptions({ numHands });
+      }
+
+      detect(video, timestampMs) {
+        if (!this.#landmarker) return null;
+        return this.#landmarker.detectForVideo(video, timestampMs);
+      }
+
+      close() {
+        this.#landmarker?.close();
+        this.#landmarker = null;
+      }
+    }
+
+    /* ================================================================
+       5. 캔버스 렌더러
+       ================================================================ */
+
+    const TIP_INDICES = new Set([4, 8, 12, 16, 20]);
+
+    class HandRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.width = 0;
+        this.height = 0;
+      }
+
+      resize() {
+        const rect = this.canvas.getBoundingClientRect();
+        const width = Math.max(1, Math.round(rect.width));
+        const height = Math.max(1, Math.round(rect.height));
+        if (width === this.width && height === this.height) return;
+
+        this.width = width;
+        this.height = height;
+        this.canvas.width = Math.round(width * this.dpr);
+        this.canvas.height = Math.round(height * this.dpr);
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      }
+
+      clear() {
+        this.ctx.clearRect(0, 0, this.width, this.height);
+      }
+
+      /** video를 cover 방식으로 채웠을 때의 투영 정보 */
+      #projection(videoWidth, videoHeight) {
+        const scale = Math.max(this.width / videoWidth, this.height / videoHeight);
+        const drawWidth = videoWidth * scale;
+        const drawHeight = videoHeight * scale;
+        return {
+          offsetX: (this.width - drawWidth) / 2,
+          offsetY: (this.height - drawHeight) / 2,
+          drawWidth,
+          drawHeight,
+        };
+      }
+
+      draw(detections, { videoWidth, videoHeight, mirror, showSkeleton, showLabels }) {
+        const ctx = this.ctx;
+        const proj = this.#projection(videoWidth || 16, videoHeight || 9);
+
+        const project = (p) => [
+          proj.offsetX + (mirror ? 1 - p.x : p.x) * proj.drawWidth,
+          proj.offsetY + p.y * proj.drawHeight,
+        ];
+
+        detections.forEach((detection, handIdx) => {
+          const points = detection.landmarks.map(project);
+          const color = detection.color || HAND_COLORS[handIdx % HAND_COLORS.length];
+
+          // 손바닥 영역
+          ctx.save();
+          ctx.beginPath();
+          PALM_LOOP.forEach((index, i) => {
+            const [x, y] = points[index];
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+          ctx.fillStyle = toRgba(color, 0.14);
+          ctx.fill();
+          ctx.restore();
+
+          // 스켈레톤
+          if (showSkeleton) {
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = toRgba(color, 0.9);
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            for (const [a, b] of HAND_CONNECTIONS) {
+              const [x1, y1] = points[a];
+              const [x2, y2] = points[b];
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 키포인트
+          ctx.save();
+          points.forEach(([x, y], index) => {
+            const isTip = TIP_INDICES.has(index);
+            ctx.beginPath();
+            ctx.arc(x, y, isTip ? 6 : 4.2, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = color;
+            ctx.stroke();
+
+            if (showLabels) {
+              ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              ctx.lineWidth = 3;
+              ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
+              ctx.strokeText(String(index), x + 9, y - 7);
+              ctx.fillStyle = '#ffffff';
+              ctx.fillText(String(index), x + 9, y - 7);
+            }
+          });
+          ctx.restore();
+
+          // 손 라벨
+          if (detection.label) {
+            const [wx, wy] = points[0];
+            drawBadge(ctx, wx, wy + 22, detection.label, color);
+          }
+        });
+      }
+    }
+
+    function drawBadge(ctx, x, y, text, color) {
+      ctx.save();
+      ctx.font = '600 12px -apple-system, "Apple SD Gothic Neo", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const width = ctx.measureText(text).width + 20;
+      const height = 28;
+      const left = x - width / 2;
+      const top = y - height / 2;
+
+      ctx.fillStyle = 'rgba(13, 17, 23, 0.78)';
+      ctx.strokeStyle = toRgba(color, 0.8);
+      ctx.lineWidth = 1;
+      roundedRect(ctx, left, top, width, height, height / 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    function roundedRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + width, y, x + width, y + height, radius);
+      ctx.arcTo(x + width, y + height, x, y + height, radius);
+      ctx.arcTo(x, y + height, x, y, radius);
+      ctx.arcTo(x, y, x + width, y, radius);
+      ctx.closePath();
+    }
+
+    function toRgba(hex, alpha) {
+      const raw = hex.replace('#', '');
+      const normalized =
+        raw.length === 3 ? raw.split('').map((c) => c + c).join('') : raw;
+      const value = Number.parseInt(normalized, 16);
+      return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
+    }
+
+    /* ================================================================
+       6. 앱
+       ================================================================ */
+
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      video: $('video'),
+      overlay: $('overlay'),
+      viewport: $('viewport'),
+      status: $('status'),
+      btnStart: $('btn-start'),
+      btnStop: $('btn-stop'),
+      skeleton: $('chk-skeleton'),
+      labels: $('chk-labels'),
+      mirror: $('chk-mirror'),
+      hands: $('sel-hands'),
+      btnRecord: $('btn-record'),
+      btnDownload: $('btn-download'),
+      gestureName: $('gesture-name'),
+      gestureMeta: $('gesture-meta'),
+      fingerList: $('finger-list'),
+      fps: $('stat-fps'),
+      infer: $('stat-infer'),
+      handCount: $('stat-hands'),
+      frameCount: $('stat-frames'),
+      landmarkList: $('landmark-list'),
+    };
+
+    const state = {
+      detector: null,
+      renderer: new HandRenderer(els.overlay),
+      stream: null,
+      running: false,
+      raf: 0,
+      lastVideoTime: -1,
+      lastFpsTime: 0,
+      lastPanelUpdate: 0,
+      detectCount: 0,
+      fps: 0,
+      inferMs: 0,
+      gestureHistory: [],
+      recording: false,
+      recordStart: 0,
+      frames: [],
+    };
+
+    const fingerEls = new Map();
+
+    /* ---------------- UI ---------------- */
+
+    function buildFingerChips() {
+      for (const finger of FINGERS) {
+        const li = document.createElement('li');
+        li.className = 'finger';
+        li.innerHTML = `<span class="dot"></span><span class="name">${finger.label}</span>`;
+        els.fingerList.appendChild(li);
+        fingerEls.set(finger.id, li);
+      }
+    }
+
+    function setStatus(text, kind = 'idle') {
+      els.status.textContent = text;
+      els.status.dataset.kind = kind;
+    }
+
+    function resetPanel() {
+      els.gestureName.textContent = '–';
+      els.gestureMeta.textContent = '손을 카메라에 보여주세요';
+      fingerEls.forEach((el) => el.classList.remove('extended'));
+      els.landmarkList.textContent = '–';
+      els.handCount.textContent = '0';
+      els.fps.textContent = '–';
+      els.infer.textContent = '–';
+      state.gestureHistory = [];
+    }
+
+    /* ---------------- 파이프라인 ---------------- */
+
+    function buildDetections(result) {
+      if (!result?.landmarks?.length) return [];
+
+      return result.landmarks.map((landmarks, index) => {
+        const handedCategory =
+          result.handednesses?.[index]?.[0] ?? result.handedness?.[index]?.[0];
+
+        const fingers = extractFingers(landmarks);
+        const gesture = classifyGesture(fingers, landmarks);
+        const handedness = handedCategory?.categoryName ?? 'Unknown';
+
+        return {
+          index,
+          landmarks,
+          handedness,
+          handednessKo:
+            handedness === 'Left' ? '왼손' : handedness === 'Right' ? '오른손' : '손',
+          handednessScore: handedCategory?.score ?? null,
+          fingers,
+          gesture,
+          color: HAND_COLORS[index % HAND_COLORS.length],
+        };
+      });
+    }
+
+    function loop() {
+      if (!state.running) return;
+      state.raf = requestAnimationFrame(loop);
+
+      const video = els.video;
+      if (video.readyState < 2 || video.videoWidth === 0) return;
+      if (video.currentTime === state.lastVideoTime) return;
+      state.lastVideoTime = video.currentTime;
+
+      const startedAt = performance.now();
+      const result = state.detector.detect(video, startedAt);
+      state.inferMs = performance.now() - startedAt;
+
+      const detections = buildDetections(result);
+
+      state.renderer.resize();
+      state.renderer.clear();
+      state.renderer.draw(detections, {
+        videoWidth: video.videoWidth,
+        videoHeight: video.videoHeight,
+        mirror: els.mirror.checked,
+        showSkeleton: els.skeleton.checked,
+        showLabels: els.labels.checked,
+      });
+
+      updateStats(detections, startedAt);
+      updatePanel(detections, startedAt);
+
+      if (state.recording) recordFrame(detections);
+    }
+
+    function updateStats(detections, now) {
+      state.detectCount += 1;
+      const elapsed = now - state.lastFpsTime;
+
+      if (elapsed >= 500) {
+        state.fps = Math.round((state.detectCount * 1000) / elapsed);
+        state.detectCount = 0;
+        state.lastFpsTime = now;
+      }
+
+      els.fps.textContent = state.fps || '–';
+      els.infer.textContent = `${state.inferMs.toFixed(1)} ms`;
+      els.handCount.textContent = String(detections.length);
+    }
+
+    function updatePanel(detections, now) {
+      if (now - state.lastPanelUpdate < 100) return;
+      state.lastPanelUpdate = now;
+
+      const primary = detections[0];
+
+      if (!primary) {
+        els.gestureName.textContent = '–';
+        els.gestureMeta.textContent = '손이 감지되지 않았습니다';
+        fingerEls.forEach((el) => el.classList.remove('extended'));
+        els.landmarkList.textContent = '–';
+        state.gestureHistory = [];
+        return;
+      }
+
+      // 최근 프레임 다수결로 안정성 계산
+      state.gestureHistory.push(primary.gesture.id);
+      if (state.gestureHistory.length > 9) state.gestureHistory.shift();
+      const support =
+        state.gestureHistory.filter((id) => id === primary.gesture.id).length /
+        state.gestureHistory.length;
+
+      els.gestureName.textContent = primary.gesture.label;
+      els.gestureMeta.textContent = [
+        primary.handednessKo,
+        primary.gesture.en !== 'Unknown' ? primary.gesture.en : null,
+        `안정성 ${Math.round(support * 100)}%`,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      fingerEls.forEach((el, id) => {
+        const finger = primary.fingers[id];
+        el.classList.toggle('extended', Boolean(finger?.extended));
+        el.title = finger
+          ? `각도 ${finger.angles.join('° / ')}° · 굽힘 ${finger.curl}`
+          : '';
+      });
+
+      const normalized = normalizeLandmarks(primary.landmarks);
+      let html = '';
+      normalized.forEach((point, i) => {
+        html +=
+          `<div class="lm"><span class="idx">${String(i).padStart(2, '0')}</span>` +
+          `<span class="nm">${LANDMARK_NAMES[i] ?? 'landmark'}</span>` +
+          `<span class="val">${point.x.toFixed(2)} ${point.y.toFixed(2)} ${point.z.toFixed(2)}</span></div>`;
+      });
+      els.landmarkList.innerHTML = html;
+    }
+
+    /* ---------------- 기록 ---------------- */
+
+    function recordFrame(detections) {
+      const timestamp = Math.round(performance.now() - state.recordStart);
+
+      state.frames.push({
+        t: timestamp,
+        hands: detections.map((detection) => ({
+          handedness: detection.handedness,
+          handednessScore: detection.handednessScore,
+          gesture: detection.gesture.id,
+          landmarks: detection.landmarks.map((p) => ({
+            x: Number(p.x.toFixed(5)),
+            y: Number(p.y.toFixed(5)),
+            z: Number((p.z ?? 0).toFixed(5)),
+          })),
+          features: toFeatureVector(detection.landmarks).map((v) =>
+            Number(v.toFixed(5)),
+          ),
+        })),
+      });
+
+      els.frameCount.textContent = String(state.frames.length);
+    }
+
+    function toggleRecord() {
+      state.recording = !state.recording;
+
+      if (state.recording) {
+        state.frames = [];
+        state.recordStart = performance.now();
+        els.btnRecord.textContent = '기록 중지';
+        els.btnRecord.classList.add('active');
+        els.btnDownload.disabled = true;
+        els.frameCount.textContent = '0';
+        setStatus('키포인트 기록 중', 'recording');
+      } else {
+        els.btnRecord.textContent = '키포인트 기록';
+        els.btnRecord.classList.remove('active');
+        els.btnDownload.disabled = state.frames.length === 0;
+        setStatus(state.running ? '추적 중' : '대기', state.running ? 'ok' : 'idle');
+      }
+    }
+
+    function download() {
+      if (!state.frames.length) return;
+
+      const payload = {
+        version: 1,
+        createdAt: new Date().toISOString(),
+        source: 'MediaPipe HandLandmarker',
+        keypointCount: 21,
+        coordinateSpace:
+          'landmarks: image-normalized(0~1), features: wrist-centered + palm-scaled xyz',
+        frames: state.frames,
+      };
+
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `handpose-keypoints-${new Date()
+        .toISOString()
+        .replace(/[:.]/g, '-')}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /* ---------------- 카메라 ---------------- */
+
+    function stopStream() {
+      state.stream?.getTracks().forEach((track) => track.stop());
+      state.stream = null;
+      els.video.srcObject = null;
+    }
+
+    function cameraErrorMessage(error) {
+      switch (error?.name) {
+        case 'NotAllowedError':
+        case 'SecurityError':
+          return '카메라 권한이 거부되었습니다. 주소창의 카메라 아이콘에서 허용해 주세요.';
+        case 'NotFoundError':
+        case 'OverconstrainedError':
+          return '사용 가능한 카메라를 찾지 못했습니다.';
+        case 'NotReadableError':
+          return '카메라가 다른 앱에서 사용 중입니다.';
+        case 'AbortError':
+          return '카메라 시작이 중단되었습니다.';
+        default:
+          return error?.message ?? '알 수 없는 오류가 발생했습니다.';
+      }
+    }
+
+    async function start() {
+      els.btnStart.disabled = true;
+      setStatus('모델 로딩 중…', 'loading');
+
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error(
+            '이 브라우저에서는 카메라를 사용할 수 없습니다. HTTPS 또는 localhost로 열어주세요.',
+          );
+        }
+
+        if (!state.detector) {
+          state.detector = new HandDetector({ numHands: Number(els.hands.value) });
+          await state.detector.init();
+        }
+
+        setStatus('카메라 연결 중…', 'loading');
+        state.stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            facingMode: 'user',
+          },
+          audio: false,
+        });
+        els.video.srcObject = state.stream;
+        await els.video.play();
+        await new Promise((resolve) => {
+          if (els.video.readyState >= 2) resolve();
+          else els.video.addEventListener('loadeddata', resolve, { once: true });
+        });
+
+        state.running = true;
+        state.lastVideoTime = -1;
+        state.lastFpsTime = performance.now();
+        state.detectCount = 0;
+        state.fps = 0;
+
+        els.btnStop.disabled = false;
+        els.hands.disabled = true;
+        setStatus('추적 중', 'ok');
+        loop();
+      } catch (error) {
+        console.error(error);
+        stopStream();
+        setStatus(cameraErrorMessage(error), 'error');
+        els.btnStart.disabled = false;
+      }
+    }
+
+    function stop() {
+      state.running = false;
+      cancelAnimationFrame(state.raf);
+      if (state.recording) toggleRecord();
+
+      stopStream();
+      state.renderer.clear();
+      resetPanel();
+
+      els.btnStart.disabled = false;
+      els.btnStop.disabled = true;
+      els.hands.disabled = false;
+      els.btnDownload.disabled = state.frames.length === 0;
+      setStatus('대기', 'idle');
+    }
+
+    /* ---------------- 이벤트 ---------------- */
+
+    buildFingerChips();
+
+    els.btnStart.addEventListener('click', start);
+    els.btnStop.addEventListener('click', stop);
+    els.btnRecord.addEventListener('click', toggleRecord);
+    els.btnDownload.addEventListener('click', download);
+
+    els.hands.addEventListener('change', () => {
+      state.detector?.setNumHands(Number(els.hands.value));
+    });
+
+    window.addEventListener('beforeunload', () => {
+      state.detector?.close();
+      stopStream();
+    });
+
+    new ResizeObserver(() => {
+      state.renderer.resize();
+    }).observe(els.viewport);
+
+    // 최초 로드 시 환경 안내 (보안 컨텍스트가 아니면 카메라가 차단됨)
+    if (!window.isSecureContext) {
+      setStatus('HTTPS 또는 localhost에서 카메라를 사용할 수 있습니다', 'error');
+    }
+  </script>
+</body>
+</html>

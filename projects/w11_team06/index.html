@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>발음 챌린지 · 말로 하는 5단계 단어 게임</title>
+
+    <!-- 검색/공유 미리보기 -->
+    <meta name="description" content="학용품·도시·음식 단어를 소리 내어 말하며 통과하는 5단계 발음 게임. 마이크만 있으면 바로 시작할 수 있어요." />
+    <meta name="theme-color" content="#FF8A5B" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="발음 챌린지 · 말로 하는 5단계 단어 게임" />
+    <meta property="og:description" content="학용품·도시·음식 단어를 소리 내어 말하며 통과하는 5단계 발음 게임." />
+    <meta property="og:locale" content="ko_KR" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="발음 챌린지" />
+    <meta name="twitter:description" content="말로 하는 5단계 단어 게임" />
+
+    <!-- 홈 화면에 추가 / 아이콘 -->
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="발음 챌린지" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+    <style>
+      :root { --bg: #fffaf4; --accent: #ff8a5b; --ink: #2f2a3f; }
+      * { -webkit-tap-highlight-color: transparent; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+          "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+      }
+      canvas { display: block; touch-action: manipulation; }
+
+      /* 처음 불러오는 동안 보이는 화면 */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: var(--bg);
+        transition: opacity .35s ease;
+      }
+      #boot.hide { opacity: 0; pointer-events: none; }
+      #boot .emoji { font-size: 54px; animation: bob 1.4s ease-in-out infinite; }
+      #boot .txt { font-size: 15px; color: #8a8199; }
+      #boot .err { max-width: 420px; padding: 0 24px; text-align: center; font-size: 14px; line-height: 1.6; color: #e0524b; }
+      #boot .err code { background: #fff0ec; padding: 2px 6px; border-radius: 6px; }
+      @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+      @media (prefers-reduced-motion: reduce) { #boot .emoji { animation: none; } }
+
+      noscript .ns {
+        position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+        padding: 24px; text-align: center; font-size: 16px; line-height: 1.6; background: var(--bg);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 로딩 화면: p5가 시작되면 사라집니다 -->
+    <div id="boot">
+      <div class="emoji">🎤</div>
+      <div class="txt">발음 챌린지를 준비하고 있어요…</div>
+    </div>
+
+    <noscript>
+      <div class="ns">이 게임은 자바스크립트가 필요해요.<br />브라우저 설정에서 자바스크립트를 켜 주세요.</div>
+    </noscript>
+
+    <!-- p5.js: 같은 폴더의 파일을 먼저 쓰고, 없으면 CDN에서 받아옵니다 -->
+    <script src="p5.min.js"></script>
+    <script>
+      if (!window.p5) {
+        document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"><\/script>');
+      }
+    </script>
+    <script>
+      // 로딩 실패를 알려주는 안내
+      window.addEventListener('error', function (e) {
+        var boot = document.getElementById('boot');
+        if (!boot || boot.classList.contains('hide')) return;
+        var src = (e.target && e.target.src) || '';
+        if (/p5(\.min)?\.js/.test(src) || /sketch\.js/.test(src)) {
+          boot.innerHTML =
+            '<div class="emoji">😵</div>' +
+            '<div class="err">게임 파일을 불러오지 못했어요.<br />' +
+            '<code>index.html</code>, <code>sketch.js</code>, <code>p5.min.js</code>가 ' +
+            '같은 폴더에 있는지 확인해 주세요.</div>';
+        }
+      }, true);
+    </script>
+    <script src="sketch.js"></script>
+  </body>
+</html>

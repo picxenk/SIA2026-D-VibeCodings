@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" role="img" aria-label="ASL letter L hand sign">
+  <rect width="240" height="280" fill="#ffffff"/>
+  <g fill="#ffffff" stroke="#242424" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- palm + wrist -->
+    <path d="M76 272 L75 238 C66 226 63 204 66 182 L72 134 C75 119 89 112 102 118 L111 123 L146 123 C160 123 166 135 164 150 L158 236 L156 272 Z"/>
+    <!-- extended index -->
+    <rect x="82" y="38" width="27" height="120" rx="13.5"/>
+    <!-- curled middle / ring / pinky knuckles -->
+    <rect x="110" y="98" width="23" height="54" rx="11.5"/>
+    <rect x="133" y="95" width="23" height="57" rx="11.5"/>
+    <rect x="155" y="99" width="21" height="53" rx="10.5"/>
+    <!-- thumb extended out to the right -->
+    <rect x="148" y="156" width="72" height="29" rx="14.5" transform="rotate(-31 148 170)"/>
+  </g>
+  <g stroke="#242424" stroke-width="3.4" stroke-linecap="round" fill="none">
+    <path d="M116 120 q6 5 10 0"/>
+    <path d="M139 117 q6 5 10 0"/>
+    <path d="M160 121 q5 4 9 0"/>
+    <path d="M158 178 q13 -6 25 -14"/>
+    <path d="M75 250 q20 6 38 6 q18 0 30 -6"/>
+  </g>
+</svg>

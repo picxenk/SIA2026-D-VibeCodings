@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" role="img" aria-label="ASL letter I hand sign">
+  <rect width="240" height="280" fill="#ffffff"/>
+  <g fill="#ffffff" stroke="#242424" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- palm + wrist -->
+    <path d="M88 272 L86 238 C76 226 72 204 74 182 L78 134 C80 119 94 111 107 117 L116 122 L150 122 C164 122 170 134 168 149 L162 236 L160 272 Z"/>
+    <!-- extended pinky -->
+    <rect x="66" y="46" width="25" height="112" rx="12.5"/>
+    <!-- curled index / middle / ring knuckles -->
+    <rect x="96" y="94" width="25" height="56" rx="12.5"/>
+    <rect x="121" y="91" width="25" height="59" rx="12.5"/>
+    <rect x="146" y="95" width="24" height="55" rx="12"/>
+    <!-- thumb folded across -->
+    <path d="M151 190 C170 196 187 187 188 172 C189 158 175 152 164 160 C156 166 152 176 151 190 Z"/>
+  </g>
+  <!-- creases -->
+  <g stroke="#242424" stroke-width="3.4" stroke-linecap="round" fill="none">
+    <path d="M103 116 q7 6 12 0"/>
+    <path d="M128 114 q7 6 12 0"/>
+    <path d="M152 117 q6 5 11 0"/>
+    <path d="M160 174 q7 4 12 -2"/>
+    <path d="M87 250 q20 6 40 6 q20 0 32 -6"/>
+  </g>
+</svg>

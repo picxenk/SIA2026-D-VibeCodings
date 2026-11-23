@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>RING DODGE · 복싱 리액션</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <section class="stage" id="stage">
+      <canvas id="game" width="960" height="640" aria-label="복싱 게임 화면"></canvas>
+
+      <div class="overlay" id="overlay">
+        <div class="panel">
+          <p class="eyebrow" id="ovEyebrow">REACTION BOXING</p>
+          <h1 class="title" id="ovTitle">RING DODGE</h1>
+          <p class="desc" id="ovDesc">
+            상대의 공격을 <b>2초</b> 안에 읽고 피하세요.<br />
+            피하는 순간 자동으로 카운터가 들어갑니다.<br />
+            <span class="facehint">웹캠이 있으면 <b>고개를 좌우로</b> 움직여 피할 수 있어요.</span>
+          </p>
+          <ul class="rules" id="ovRules">
+            <li><span class="k">왼쪽 훅</span><span class="arrow">→</span><span>오른쪽으로 회피</span></li>
+            <li><span class="k">오른쪽 훅</span><span class="arrow">←</span><span>왼쪽으로 회피</span></li>
+            <li><span class="k">어퍼컷</span><span class="arrow">↓</span><span>뒤로 회피</span></li>
+          </ul>
+          <button id="ovButton" type="button">게임 시작</button>
+          <p class="keys">Space · Enter 로도 시작</p>
+        </div>
+      </div>
+
+      <div class="facecard" id="facecard">
+        <div class="facecard-head">
+          <span class="face-dot" id="faceDot"></span>
+          <b>FACE CONTROL</b>
+          <button type="button" id="faceToggle" title="C 키로 켜기/끄기">ON</button>
+        </div>
+        <div class="facecard-view" id="faceView">
+          <video id="faceVideo" playsinline muted autoplay></video>
+          <img id="facePhoto" alt="샘플 얼굴" />
+          <canvas id="faceCanvas"></canvas>
+        </div>
+        <div class="facecard-dirs" id="faceDirs">
+          <span data-dir="left">←</span>
+          <span data-dir="back">↓</span>
+          <span data-dir="right">→</span>
+        </div>
+        <p class="facecard-foot" id="faceStatus">얼굴 모델을 불러오는 중...</p>
+        <button type="button" class="face-retry" id="faceRetry" hidden>카메라 다시 켜기</button>
+      </div>
+    </section>
+
+    <div class="pads" id="pads">
+      <button type="button" data-dodge="left"><span>←</span><small>왼쪽 회피</small></button>
+      <button type="button" data-dodge="back"><span>↓</span><small>뒤로 회피</small></button>
+      <button type="button" data-dodge="right"><span>→</span><small>오른쪽 회피</small></button>
+    </div>
+
+    <p class="helper">
+      <b>←</b>/<b>A</b> 왼쪽 · <b>↓</b>/<b>S</b> 뒤로 · <b>→</b>/<b>D</b> 오른쪽
+      <span class="sep">|</span>
+      왼쪽 훅 → 오른쪽, 오른쪽 훅 → 왼쪽, 어퍼컷 → 뒤로
+      <span class="sep">|</span>
+      <b>C</b> 얼굴 제어
+    </p>
+  </main>
+
+  <script
+    src="https://cdn.jsdelivr.net/npm/ml5@1/dist/ml5.min.js"
+    onerror="this.onerror=null;this.src='https://unpkg.com/ml5@1/dist/ml5.min.js'"
+  ></script>
+  <script src="game.js"></script>
+  <script src="face.js"></script>
+</body>
+</html>

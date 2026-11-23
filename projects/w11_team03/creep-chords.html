@@ -1,0 +1,2500 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>ml5 HandPose · Creep Chords</title>
+    <style>
+:root {
+  --bg: #06090f;
+  --panel: rgba(17, 24, 37, 0.72);
+  --panel-solid: #111827;
+  --line: rgba(125, 160, 210, 0.16);
+  --line-strong: rgba(125, 160, 210, 0.28);
+  --text: #e9effa;
+  --muted: #8ea0bb;
+  --mint: #5ef2c4;
+  --blue: #7db4ff;
+  --amber: #ffcf70;
+  --danger: #ff7d8d;
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --font: "Inter", "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --mono: "SFMono-Regular", ui-monospace, "Cascadia Code", Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  padding: 28px 20px 20px;
+  font-family: var(--font);
+  color: var(--text);
+  background:
+    radial-gradient(900px 520px at 12% -10%, rgba(94, 242, 196, 0.12), transparent 60%),
+    radial-gradient(760px 460px at 92% 0%, rgba(125, 180, 255, 0.12), transparent 62%),
+    radial-gradient(600px 400px at 50% 115%, rgba(125, 180, 255, 0.08), transparent 70%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ---------- 상단 ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand__mark {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  border-radius: 14px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(160deg, rgba(94, 242, 196, 0.16), rgba(125, 180, 255, 0.1));
+  box-shadow: 0 10px 30px -12px rgba(94, 242, 196, 0.55);
+}
+
+.brand__text h1 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  font-weight: 650;
+}
+
+.brand__text h1 span {
+  color: var(--mint);
+}
+
+.brand__text p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  backdrop-filter: blur(12px);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 0 rgba(142, 160, 187, 0.4);
+}
+
+.status[data-state="loading"] .status__dot {
+  background: var(--amber);
+  animation: pulse 1.4s infinite;
+}
+
+.status[data-state="live"] .status__dot {
+  background: var(--mint);
+  box-shadow: 0 0 12px 1px rgba(94, 242, 196, 0.8);
+}
+
+.status[data-state="live"] .status__text {
+  color: var(--text);
+}
+
+.status[data-state="error"] {
+  border-color: rgba(255, 125, 141, 0.4);
+}
+
+.status[data-state="error"] .status__dot {
+  background: var(--danger);
+}
+
+.status__fps {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding-left: 9px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 207, 112, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(255, 207, 112, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 207, 112, 0);
+  }
+}
+
+/* ---------- 스테이지 ---------- */
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+
+.canvas-wrap {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #070b12;
+  box-shadow:
+    0 30px 80px -40px rgba(0, 0, 0, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+.stage-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(5, 8, 13, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.notice__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(440px, 100%);
+  padding: 24px 26px;
+  text-align: center;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 125, 141, 0.3);
+  background: rgba(16, 21, 32, 0.94);
+  box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.9);
+}
+
+.notice strong {
+  font-size: 15px;
+}
+
+.notice p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.notice code {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--mint);
+  word-break: break-all;
+}
+
+.notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ---------- 버튼 ---------- */
+
+.btn {
+  appearance: none;
+  padding: 8px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.btn:hover {
+  border-color: rgba(94, 242, 196, 0.5);
+  background: rgba(94, 242, 196, 0.1);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn--primary {
+  border-color: transparent;
+  background: linear-gradient(160deg, var(--mint), #48d6ae);
+  color: #04130e;
+  font-weight: 650;
+}
+
+.btn--primary:hover {
+  background: linear-gradient(160deg, #7df7d4, var(--mint));
+}
+
+.btn--ghost {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.panel__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.panel__actions .btn {
+  flex: 1;
+}
+
+/* ---------- 사이드 패널 ---------- */
+
+.panel {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 24px 60px -40px rgba(0, 0, 0, 0.9);
+}
+
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel__head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.panel__badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+/* ---------- 코드 표시 ---------- */
+
+.chord {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: linear-gradient(150deg, rgba(94, 242, 196, 0.07), rgba(125, 180, 255, 0.04));
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.chord[data-active="true"] {
+  border-color: rgba(94, 242, 196, 0.45);
+  box-shadow: 0 0 26px -10px rgba(94, 242, 196, 0.65),
+    inset 0 0 24px -18px rgba(94, 242, 196, 0.9);
+}
+
+.chord__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.chord__fingers {
+  font-family: var(--mono);
+  letter-spacing: 0;
+  color: rgba(142, 160, 187, 0.8);
+}
+
+.chord__body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.chord__symbol {
+  min-width: 62px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--mint);
+  transition: color 0.2s ease;
+}
+
+.chord[data-active="false"] .chord__symbol {
+  color: rgba(142, 160, 187, 0.35);
+}
+
+.chord__info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.chord__name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.chord__notes {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: rgba(142, 160, 187, 0.75);
+  word-break: keep-all;
+}
+
+/* ---------- 원근 피치 벤드 ---------- */
+
+.bend {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: rgba(142, 160, 187, 0.7);
+}
+
+.bend__label {
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.bend__track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(142, 160, 187, 0.14);
+  overflow: hidden;
+}
+
+.bend__track::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: 50%;
+  width: 1px;
+  background: rgba(233, 239, 250, 0.22);
+}
+
+.bend__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--mint);
+  box-shadow: 0 0 10px -1px rgba(94, 242, 196, 0.7);
+  transition: left 0.08s linear, width 0.08s linear;
+}
+
+.bend[data-direction="down"] .bend__fill {
+  background: var(--blue);
+  box-shadow: 0 0 10px -1px rgba(125, 180, 255, 0.7);
+}
+
+.bend[data-active="false"] .bend__fill {
+  opacity: 0.25;
+  box-shadow: none;
+}
+
+.bend__value {
+  min-width: 52px;
+  text-align: right;
+  color: rgba(142, 160, 187, 0.85);
+}
+
+.bend[data-active="true"] .bend__value {
+  color: var(--text);
+}
+
+.btn--sound {
+  width: 100%;
+}
+
+.btn--sound.is-on {
+  box-shadow: 0 0 22px -6px rgba(94, 242, 196, 0.6);
+}
+
+.hands {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.empty {
+  margin: 4px 0 2px;
+  padding: 22px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--line-strong);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.hand-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.008));
+  overflow: hidden;
+}
+
+.hand-card::before {
+  content: "";
+  position: absolute;
+  inset: 10px auto 10px 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--hand-color, var(--mint));
+  box-shadow: 0 0 12px var(--hand-color, var(--mint));
+}
+
+.hand-card__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.hand-card__title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hand-card__side {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.hand-card__conf {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--hand-color, var(--mint));
+}
+
+.hand-card__gesture {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.hand-card__gesture strong {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.hand-card__gesture span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.hand-card__fingers {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.finger-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 10.5px;
+  color: rgba(142, 160, 187, 0.65);
+  background: rgba(255, 255, 255, 0.015);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.finger-chip.is-on {
+  color: #05130f;
+  border-color: transparent;
+  background: var(--hand-color, var(--mint));
+  font-weight: 600;
+}
+
+.hand-card__meta {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: rgba(142, 160, 187, 0.75);
+}
+
+/* ---------- 키포인트 목록 ---------- */
+
+.ref {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.ref summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ref summary::-webkit-details-marker {
+  display: none;
+}
+
+.ref summary::before {
+  content: "›";
+  display: inline-block;
+  font-size: 14px;
+  transition: transform 0.15s ease;
+}
+
+.ref[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.ref ol {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 10px;
+  max-height: 190px;
+  overflow: auto;
+}
+
+.ref li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  padding: 2px 0;
+}
+
+.ref li span {
+  min-width: 17px;
+  text-align: right;
+  color: rgba(94, 242, 196, 0.75);
+}
+
+/* ---------- 하단 ---------- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 2px 4px 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text);
+}
+
+@media (max-width: 900px) {
+  body {
+    padding: 18px 14px;
+  }
+
+  .stage {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    position: static;
+  }
+}
+
+</style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand__mark">✋</div>
+          <div class="brand__text">
+            <h1>HandPose <span>Chords</span></h1>
+            <p>ml5.js 손 키포인트로 연주하는 Radiohead — Creep (G · B · C · Cm)</p>
+          </div>
+        </div>
+
+        <div class="status" id="status" data-state="loading">
+          <span class="status__dot"></span>
+          <span class="status__text">시작하는 중…</span>
+          <span class="status__fps" id="fps">0 fps</span>
+        </div>
+      </header>
+
+      <main class="stage">
+        <div class="canvas-wrap" id="canvas-wrap">
+          <div class="notice" id="notice" hidden>
+            <div class="notice__card">
+              <strong>카메라를 사용할 수 없어요</strong>
+              <p id="notice-text"></p>
+              <div class="notice__actions">
+                <button class="btn btn--primary" id="notice-demo" type="button">
+                  데모 이미지로 보기
+                </button>
+                <button class="btn" id="notice-upload" type="button">
+                  내 이미지 선택
+                </button>
+              </div>
+              <p class="notice__hint">
+                카메라로 연주하려면 폴더의
+                <code>카메라로_실행.command</code>를 더블클릭하세요.
+                지금은 아래 데모 이미지로도 바로 확인할 수 있어요.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel">
+          <div class="panel__head">
+            <h2>감지된 손</h2>
+            <span class="panel__badge" id="hand-count">0 / 2</span>
+          </div>
+
+          <section class="chord" id="chord" data-active="false">
+            <div class="chord__head">
+              <span class="chord__label">Creep · 코드</span>
+              <span class="chord__fingers" id="chord-fingers">0 손가락</span>
+            </div>
+            <div class="chord__body">
+              <strong class="chord__symbol" id="chord-symbol">—</strong>
+              <div class="chord__info">
+                <span class="chord__name" id="chord-name">1 G · 2 B · 3 C · 4 Cm</span>
+                <span class="chord__notes" id="chord-notes">
+                  손가락을 펼치면 코드가 바뀝니다
+                </span>
+              </div>
+            </div>
+            <div class="bend" id="bend" data-active="false"
+              title="손을 앞으로 당기면 음이 올라가고, 뒤로 밀면 내려갑니다. R 키로 기준점을 다시 잡습니다.">
+              <span class="bend__label">원근</span>
+              <span class="bend__track" aria-hidden="true">
+                <span class="bend__fill" id="bend-fill"></span>
+              </span>
+              <span class="bend__value" id="bend-value">0 ¢</span>
+            </div>
+          </section>
+
+          <div class="hands" id="hands"></div>
+          <p class="empty" id="hands-empty">
+            손을 카메라 앞에 보여주세요.
+          </p>
+
+          <div class="panel__actions">
+            <button class="btn btn--ghost" id="demo-button" type="button">
+              데모 이미지
+            </button>
+            <button class="btn btn--ghost" id="upload-button" type="button">
+              내 이미지
+            </button>
+          </div>
+
+          <button class="btn btn--primary btn--sound" id="sound-button" type="button">
+            🔊 사운드 켜기
+          </button>
+
+          <details class="ref">
+            <summary>키포인트 21개 목록</summary>
+            <ol id="keypoint-list"></ol>
+          </details>
+        </aside>
+      </main>
+
+      <footer class="legend">
+        <span><kbd>S</kbd> 스켈레톤</span>
+        <span><kbd>K</kbd> 키포인트</span>
+        <span><kbd>L</kbd> 이름</span>
+        <span><kbd>B</kbd> 박스</span>
+        <span><kbd>G</kbd> 제스처</span>
+        <span><kbd>M</kbd> 사운드</span>
+        <span><kbd>R</kbd> 원근 기준점</span>
+      </footer>
+    </div>
+
+    <input id="demo-file" type="file" accept="image/*" hidden />
+
+    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.2/lib/p5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ml5@1.4.0/dist/ml5.min.js"></script>
+    <script>
+/**
+ * 앱 전체 설정.
+ * 손 모양/크기/그리기 스타일을 한 곳에서 바꿀 수 있게 모아둡니다.
+ */
+(function (App) {
+  "use strict";
+
+  App.CONFIG = {
+    // 캔버스 내부 해상도 (CSS로 반응형 확대/축소됨)
+    canvas: { width: 640, height: 480 },
+
+    // 거울 모드: 웹캠을 좌우 반전해서 보여주고, 키포인트도 같은 방향으로 매핑
+    mirror: true,
+
+    // 키포인트 스무딩 강도 (0 = 끔, 0.9 = 아주 부드러움)
+    smoothing: 0.55,
+
+    camera: {
+      facingMode: "user",
+    },
+
+    // ml5.handPose() 옵션
+    handPose: {
+      maxHands: 2,
+      modelType: "lite", // "lite" | "full" — full이 조금 더 정확하지만 느림
+      runtime: "tfjs", // "tfjs" | "mediapipe"
+    },
+
+    // 손 원근(카메라와의 거리) → 피치 벤드
+    expression: {
+      range: 0.35, // 손바닥 크기가 기준점 대비 ±35% 변하면 최대 벤드
+      semitones: 2, // 최대 ±2반음
+      smoothingMs: 90, // 반응 속도 (작을수록 즉각적)
+      deadzone: 0.04, // 이 이하의 미세한 변화는 무시
+      calibrationMs: 320, // 손을 처음 잡았을 때 기준점을 잡는 시간
+    },
+
+    theme: {
+      handColors: [
+        [94, 242, 196], // 민트
+        [125, 180, 255], // 블루
+      ],
+      lineWidth: 3,
+      pointRadius: 3.5,
+      tipRadius: 6.5,
+    },
+
+    // 처음 화면에 표시할 레이어 (키보드로 토글)
+    render: {
+      skeleton: true, // 뼈대 연결선
+      points: true, // 키포인트 점
+      labels: false, // 키포인트 이름
+      box: true, // 바운딩 박스
+      gesture: true, // 손 위 제스처 라벨
+    },
+  };
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+    <script>
+/**
+ * 데모 손 이미지를 data URI로 내장합니다.
+ * file:// 로 열어도 이미지가 로드되도록(로컬 fetch 차단 회피) base64로 넣었습니다.
+ * 원본: assets/hand.jpg
+ */
+(function (App) {
+  "use strict";
+
+  App.DEMO_IMAGE =
+    "data:image/jpeg;base64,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";
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+    <script>
+/**
+ * 라디오헤드 "Creep" 코드 진행과 손가락 개수 → 코드 매핑.
+ *
+ * Creep의 반복 진행은 G → B → C → Cm 입니다.
+ * 손가락을 1개, 2개, 3개, 4개 펴면 이 순서대로 코드가 바뀝니다.
+ */
+(function (App) {
+  "use strict";
+
+  const A4 = 440;
+  const SEMITONES = {
+    C: 0, "C#": 1, Db: 1,
+    D: 2, "D#": 3, Eb: 3,
+    E: 4, F: 5, "F#": 6, Gb: 6,
+    G: 7, "G#": 8, Ab: 8,
+    A: 9, "A#": 10, Bb: 10,
+    B: 11,
+  };
+
+  /** "G2", "D#3" 같은 음이름을 주파수(Hz)로 변환 */
+  function frequency(note) {
+    const match = /^([A-G](?:#|b)?)(-?\d)$/.exec(note);
+    if (!match) return 0;
+    const semitone = SEMITONES[match[1]];
+    const octave = Number(match[2]);
+    if (semitone === undefined) return 0;
+    const distance = (octave - 4) * 12 + (semitone - 9);
+    return A4 * Math.pow(2, distance / 12);
+  }
+
+  /**
+   * 코드별 구성음. 기타 코드처럼 낮은 근음 + 높은 구성음을 섞었습니다.
+   * notes 배열 순서대로 살짝씩 늦게(스트럼) 연주됩니다.
+   */
+  const CHORDS = {
+    G: { symbol: "G", name: "G Major", notes: ["G2", "B2", "D3", "G3", "B3"] },
+    B: { symbol: "B", name: "B Major", notes: ["B2", "D#3", "F#3", "B3", "D#4"] },
+    C: { symbol: "C", name: "C Major", notes: ["C3", "E3", "G3", "C4", "E4"] },
+    Cm: { symbol: "Cm", name: "C Minor", notes: ["C3", "D#3", "G3", "C4", "D#4"] },
+    // 손가락 5개(보자기)는 G를 한 음 더 넓게
+    G5: { symbol: "G", name: "G Major (Full)", notes: ["G2", "B2", "D3", "G3", "B3", "D4"] },
+  };
+
+  /** 손가락 개수 → 코드 (Creep 진행 순서) */
+  const FINGER_MAP = {
+    1: "G",
+    2: "B",
+    3: "C",
+    4: "Cm",
+    5: "G5",
+  };
+
+  const PROGRESSION = ["G", "B", "C", "Cm"];
+
+  /** @returns {{symbol: string, name: string, notes: string[]} | null} */
+  function forFingers(count) {
+    const key = FINGER_MAP[count];
+    return key ? CHORDS[key] : null;
+  }
+
+  App.chords = {
+    CHORDS,
+    FINGER_MAP,
+    PROGRESSION,
+    frequency,
+    forFingers,
+  };
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+    <script>
+/**
+ * ml5 handPose(MediaPipe Hands) 키포인트 정의와 기하 유틸리티.
+ *
+ * 키포인트는 손당 21개이며, 배열 인덱스는 항상 아래 순서를 따릅니다.
+ * (모델 결과의 keypoints[i].name 도 같은 이름을 가집니다.)
+ */
+(function (App) {
+  "use strict";
+
+  const KEYPOINT_NAMES = Object.freeze([
+    "wrist",
+    "thumb_cmc",
+    "thumb_mcp",
+    "thumb_ip",
+    "thumb_tip",
+    "index_finger_mcp",
+    "index_finger_pip",
+    "index_finger_dip",
+    "index_finger_tip",
+    "middle_finger_mcp",
+    "middle_finger_pip",
+    "middle_finger_dip",
+    "middle_finger_tip",
+    "ring_finger_mcp",
+    "ring_finger_pip",
+    "ring_finger_dip",
+    "ring_finger_tip",
+    "pinky_finger_mcp",
+    "pinky_finger_pip",
+    "pinky_finger_dip",
+    "pinky_finger_tip",
+  ]);
+
+  /** 손가락별 관절 인덱스 (엄지 → 새끼) */
+  const FINGERS = Object.freeze([
+    { id: "thumb", label: "엄지", base: 1, mcp: 2, pip: 3, dip: 3, tip: 4 },
+    { id: "index", label: "검지", base: 5, mcp: 5, pip: 6, dip: 7, tip: 8 },
+    { id: "middle", label: "중지", base: 9, mcp: 9, pip: 10, dip: 11, tip: 12 },
+    { id: "ring", label: "약지", base: 13, mcp: 13, pip: 14, dip: 15, tip: 16 },
+    { id: "pinky", label: "새끼", base: 17, mcp: 17, pip: 18, dip: 19, tip: 20 },
+  ]);
+
+  /** 뼈대 연결선 (ml5의 handPose.getConnections()와 동일) */
+  const HAND_CONNECTIONS = Object.freeze([
+    [0, 1], [1, 2], [2, 3], [3, 4],
+    [0, 5], [5, 6], [6, 7], [7, 8],
+    [5, 9], [9, 10], [10, 11], [11, 12],
+    [9, 13], [13, 14], [14, 15], [15, 16],
+    [13, 17], [17, 18], [18, 19], [19, 20],
+    [0, 17],
+  ]);
+
+  /** 손바닥을 구성하는 키포인트 인덱스 */
+  const PALM_INDICES = Object.freeze([0, 5, 9, 13, 17]);
+
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+  function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  /** b를 꼭짓점으로 하는 a-b-c 각도(도, 0~180) */
+  function angleAt(a, b, c) {
+    const v1x = a.x - b.x;
+    const v1y = a.y - b.y;
+    const v2x = c.x - b.x;
+    const v2y = c.y - b.y;
+    const len1 = Math.hypot(v1x, v1y);
+    const len2 = Math.hypot(v2x, v2y);
+    if (len1 === 0 || len2 === 0) return 0;
+    const cos = clamp((v1x * v2x + v1y * v2y) / (len1 * len2), -1, 1);
+    return (Math.acos(cos) * 180) / Math.PI;
+  }
+
+  /** keypoints 배열을 { 이름: {x, y, ...} } 형태로 변환 */
+  function keypointMap(keypoints) {
+    return Object.fromEntries(keypoints.map((kp) => [kp.name, kp]));
+  }
+
+  function findKeypoint(keypoints, name) {
+    return keypoints.find((kp) => kp.name === name) ?? null;
+  }
+
+  /** 손바닥 중심 (손목 + 손가락 뿌리 4개의 평균) */
+  function palmCenter(keypoints) {
+    const points = PALM_INDICES.map((i) => keypoints[i]).filter(Boolean);
+    if (points.length === 0) return { x: 0, y: 0 };
+    return {
+      x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+      y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
+    };
+  }
+
+  /**
+   * 손바닥 길이 (손목 → 중지 뿌리).
+   * 손 크기와 카메라 거리에 상관없는 비율 계산의 기준값으로 씁니다.
+   */
+  function palmLength(keypoints) {
+    const wrist = keypoints[0];
+    const middleMcp = keypoints[9];
+    if (!wrist || !middleMcp) return 1;
+    return Math.max(1, distance(wrist, middleMcp));
+  }
+
+  function boundingBox(points) {
+    const xs = points.map((p) => p.x);
+    const ys = points.map((p) => p.y);
+    return {
+      x: Math.min(...xs),
+      y: Math.min(...ys),
+      maxX: Math.max(...xs),
+      maxY: Math.max(...ys),
+      width: Math.max(...xs) - Math.min(...xs),
+      height: Math.max(...ys) - Math.min(...ys),
+    };
+  }
+
+  /** 모델 좌표(비디오 픽셀) → 캔버스 좌표 (거울 모드/해상도 차이 반영) */
+  function toCanvasPoint(keypoint, view) {
+    const scaleX = view.sourceWidth ? view.width / view.sourceWidth : 1;
+    const scaleY = view.sourceHeight ? view.height / view.sourceHeight : 1;
+    const x = keypoint.x * scaleX;
+    return {
+      x: view.mirror ? view.width - x : x,
+      y: keypoint.y * scaleY,
+    };
+  }
+
+  function handednessLabel(hand) {
+    if (hand.handedness === "Left") return "왼손";
+    if (hand.handedness === "Right") return "오른손";
+    return "손";
+  }
+
+  App.keypoints = {
+    KEYPOINT_NAMES,
+    FINGERS,
+    HAND_CONNECTIONS,
+    PALM_INDICES,
+    clamp,
+    distance,
+    angleAt,
+    keypointMap,
+    findKeypoint,
+    palmCenter,
+    palmLength,
+    boundingBox,
+    toCanvasPoint,
+    handednessLabel,
+  };
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+    <script>
+/**
+ * 손가락 펴짐/접힘 판정과 간단한 제스처 분류.
+ *
+ * 완벽한 분류기가 아니라 "키포인트를 어떻게 조합하는지" 보여주는 예제입니다.
+ * 임계값은 손 크기(손바닥 길이)로 나눈 비율을 사용해서 카메라 거리에 덜 민감합니다.
+ */
+(function (App) {
+  "use strict";
+
+  const { FINGERS, KEYPOINT_NAMES, angleAt, distance, keypointMap, palmLength } =
+    App.keypoints;
+
+  const THRESHOLDS = {
+    // 관절이 이 각도보다 펴져 있으면 "곧은 손가락"
+    straightAngle: 150,
+    // 손끝이 손목에서 이만큼 멀어야 "편 손가락" (손바닥 길이 대비)
+    reach: {
+      thumb: 0.85,
+      index: 1.45,
+      middle: 1.55,
+      ring: 1.45,
+      pinky: 1.3,
+    },
+  };
+
+  /** 손가락 5개 패턴(엄지→새끼)에 대한 제스처 이름 */
+  const GESTURES = [
+    { pattern: "11111", label: "보자기", en: "Open Palm" },
+    { pattern: "00000", label: "주먹", en: "Fist" },
+    { pattern: "11000", label: "총", en: "Gun" },
+    { pattern: "01100", label: "브이", en: "Peace" },
+    { pattern: "01000", label: "검지", en: "Point" },
+    { pattern: "10001", label: "전화", en: "Call Me" },
+    { pattern: "10000", label: "엄지", en: "Thumb Up" },
+  ];
+
+  /**
+   * @param {{keypoints: Array<{x:number,y:number,name:string}>}} hand
+   * @returns {{fingers: Object<string, boolean>, count: number, gesture: {label: string, en: string, matched: boolean}}}
+   */
+  function analyzeHand(hand) {
+    const kp = keypointMap(hand.keypoints);
+    const wrist = kp.wrist;
+    const palm = palmLength(hand.keypoints);
+    const fingers = {};
+
+    for (const finger of FINGERS) {
+      const tip = kp[KEYPOINT_NAMES[finger.tip]];
+      const pip = kp[KEYPOINT_NAMES[finger.pip]];
+      const mcp = kp[KEYPOINT_NAMES[finger.mcp]];
+
+      if (!wrist || !tip || !pip || !mcp) {
+        fingers[finger.id] = false;
+        continue;
+      }
+
+      const straight = angleAt(mcp, pip, tip) > THRESHOLDS.straightAngle;
+      const reach = distance(wrist, tip) / palm > THRESHOLDS.reach[finger.id];
+      fingers[finger.id] = straight && reach;
+    }
+
+    const pattern = FINGERS.map((f) => (fingers[f.id] ? "1" : "0")).join("");
+    const count = pattern.split("").filter((bit) => bit === "1").length;
+    const matched = GESTURES.find((g) => g.pattern === pattern);
+
+    return {
+      fingers,
+      count,
+      gesture: matched
+        ? { label: matched.label, en: matched.en, matched: true }
+        : { label: `${count}개 손가락`, en: "Unknown", matched: false },
+    };
+  }
+
+  App.gestures = { THRESHOLDS, GESTURES, analyzeHand };
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+    <script>
+/**
+ * 키포인트 지터(jitter)를 줄이는 지수 스무딩.
+ * detectStart 콜백 결과를 그대로 그리면 손끝이 떨리므로, 이전 프레임과 섞습니다.
+ */
+(function (App) {
+  "use strict";
+
+  function createSmoother(factor = 0.5) {
+    const strength = Math.min(0.95, Math.max(0, factor));
+    const follow = 1 - strength;
+    let previous = [];
+
+    return function smooth(hands) {
+      if (!hands || hands.length === 0) {
+        previous = [];
+        return [];
+      }
+
+      // 손 개수가 바뀌면 이전 좌표가 엉뚱한 손에 붙지 않도록 초기화
+      if (previous.length !== hands.length) {
+        previous = hands;
+        return hands;
+      }
+
+      previous = hands.map((hand, index) => {
+        const before = previous[index];
+        if (!before || before.keypoints.length !== hand.keypoints.length) {
+          return hand;
+        }
+
+        const keypoints = hand.keypoints.map((kp, j) => {
+          const prev = before.keypoints[j];
+          return {
+            ...kp,
+            x: prev.x + (kp.x - prev.x) * follow,
+            y: prev.y + (kp.y - prev.y) * follow,
+          };
+        });
+
+        return { ...hand, keypoints };
+      });
+
+      return previous;
+    };
+  }
+
+  App.createSmoother = createSmoother;
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+    <script>
+/**
+ * 손의 원근(카메라와의 거리)을 추정합니다.
+ *
+ * MediaPipe의 keypoints3D z는 손목 기준 상대 깊이라 절대 거리로 쓰기 어렵습니다.
+ * 대신 손바닥 길이(손목 → 중지 뿌리)가 화면 높이에서 차지하는 비율을 씁니다.
+ * 손이 가까워지면 커지고, 멀어지면 작아지는 성질을 이용합니다.
+ *
+ * 처음 손이 안정적으로 잡히면 그 크기를 기준점(baseline)으로 삼고,
+ * 그 이후의 상대 변화를 -1 ~ +1 깊이 값으로 돌려줍니다.
+ *  - 뒤로(작아짐) → 음수
+ *  - 앞으로(커짐)  → 양수
+ */
+(function (App) {
+  "use strict";
+
+  const { clamp, palmLength } = App.keypoints;
+
+  class DepthTracker {
+    constructor(options) {
+      this.range = options.range ?? 0.35; // 손바닥 크기가 ±35% 변하면 최대
+      this.semitones = options.semitones ?? 2; // 최대 ±2반음
+      this.smoothingMs = options.smoothingMs ?? 90;
+      this.deadzone = options.deadzone ?? 0.04;
+      this.calibrationMs = options.calibrationMs ?? 320;
+
+      this.side = null;
+      this.samples = [];
+      this.sampleStart = 0;
+      this.baseline = 0;
+      this.ratio = 0;
+      this.depth = 0;
+      this.cents = 0;
+      this.idleSince = 0;
+    }
+
+    get calibrated() {
+      return this.baseline > 0;
+    }
+
+    /** 기준점을 다시 잡습니다. (R 키 / 손이 바뀌었을 때) */
+    reset() {
+      this.samples = [];
+      this.sampleStart = 0;
+      this.baseline = 0;
+      this.depth = 0;
+      this.cents = 0;
+      this.side = null;
+      this.idleSince = 0;
+    }
+
+    idle(now) {
+      if (!this.idleSince) this.idleSince = now;
+      // 손이 1.2초 이상 사라지면 다음에 다시 기준점을 잡습니다.
+      if (now - this.idleSince > 1200) this.reset();
+    }
+
+    /**
+     * @param {{keypoints: Array<{x:number,y:number}>, handedness?: string}} hand
+     * @param {number} sourceHeight 모델 입력(비디오/이미지)의 세로 픽셀
+     * @param {number} now performance.now()
+     * @param {number} dt 프레임 간격(ms)
+     */
+    update(hand, sourceHeight, now, dt) {
+      this.idleSince = 0;
+
+      if (this.side && hand.handedness && hand.handedness !== this.side) {
+        this.reset();
+      }
+      this.side = hand.handedness ?? this.side;
+
+      const ratio = palmLength(hand.keypoints) / Math.max(1, sourceHeight);
+      this.ratio = ratio;
+
+      // 처음 몇 프레임은 중앙값으로 기준점을 잡아 흔들림을 줄입니다.
+      // (performance.now()가 0으로 시작하는 환경도 있어 샘플 개수도 함께 봅니다.)
+      if (!this.calibrated) {
+        if (!this.sampleStart && now > 0) this.sampleStart = now;
+        this.samples.push(ratio);
+
+        const enoughTime =
+          this.sampleStart > 0 && now - this.sampleStart >= this.calibrationMs;
+        const enoughSamples = this.samples.length >= 8;
+
+        if ((enoughTime || enoughSamples) && this.samples.length) {
+          const sorted = [...this.samples].sort((a, b) => a - b);
+          this.baseline = sorted[Math.floor(sorted.length / 2)] || ratio;
+        }
+        return { depth: 0, cents: 0, ratio, calibrated: false };
+      }
+
+      const target = clamp(
+        (ratio - this.baseline) / (this.baseline * this.range),
+        -1,
+        1
+      );
+
+      // 아주 작은 떨림은 0으로 (손을 멈췄을 때 음이 흔들리지 않게)
+      const shaped = Math.abs(target) < this.deadzone ? 0 : target;
+
+      // 지수 스무딩: 프레임레이트와 무관하게 같은 반응 속도
+      const alpha = 1 - Math.exp(-Math.max(0, dt) / this.smoothingMs);
+      this.depth += (shaped - this.depth) * alpha;
+      this.ratio = ratio;
+      this.cents = this.depth * this.semitones * 100;
+
+      return {
+        depth: this.depth,
+        cents: this.cents,
+        ratio,
+        calibrated: true,
+      };
+    }
+  }
+
+  App.DepthTracker = DepthTracker;
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+    <script>
+/**
+ * Web Audio 기반 코드 신디사이저.
+ *
+ * 오디오 파일 없이 오실레이터로 기타 비슷한 "스트럼 + 서스테인"을 만듭니다.
+ * 브라우저 정책상 사용자 제스처(버튼 클릭) 이후에만 소리가 납니다.
+ */
+(function (App) {
+  "use strict";
+
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+  class ChordSynth {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.delay = null;
+      this.voices = [];
+      this.current = null;
+      this.enabled = false;
+      this.volume = 0.3;
+      this.bend = 0; // 손 원근에 따른 피치 벤드 (cents)
+    }
+
+    get supported() {
+      return Boolean(AudioContextClass);
+    }
+
+    get state() {
+      return this.ctx ? this.ctx.state : "none";
+    }
+
+    build() {
+      const ctx = new AudioContextClass();
+      this.ctx = ctx;
+
+      const master = ctx.createGain();
+      master.gain.value = this.volume;
+      master.connect(ctx.destination);
+
+      // 살짝 공간감을 주는 짧은 딜레이
+      const delay = ctx.createDelay(1);
+      delay.delayTime.value = 0.27;
+
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.2;
+
+      const wet = ctx.createGain();
+      wet.gain.value = 0.14;
+
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(wet);
+      wet.connect(master);
+
+      this.master = master;
+      this.delay = delay;
+    }
+
+    /** 오디오를 켭니다. (반드시 클릭/키 입력 같은 사용자 제스처 안에서 호출) */
+    async enable() {
+      if (!this.supported) return false;
+      if (!this.ctx) this.build();
+      if (this.ctx.state !== "running") {
+        try {
+          await this.ctx.resume();
+        } catch {
+          return false;
+        }
+      }
+      this.enabled = this.ctx.state === "running";
+      return this.enabled;
+    }
+
+    /** 끄기: 울리던 코드를 바로 정리 */
+    disable() {
+      this.enabled = false;
+      this.mute();
+    }
+
+    async toggle() {
+      if (this.enabled) {
+        this.disable();
+        return false;
+      }
+      return this.enable();
+    }
+
+    /** 같은 코드가 계속 유지되면 다시 트리거하지 않습니다. */
+    play(chord) {
+      if (!this.enabled || !chord) return;
+      if (this.current === chord) return;
+
+      this.current = chord;
+      this.releaseVoices(0.22);
+
+      const notes = chord.notes;
+      const perNote = 0.42 / Math.sqrt(notes.length);
+
+      notes.forEach((note, index) => {
+        const freq = App.chords.frequency(note);
+        if (!freq) return;
+        this.startVoice(freq, index * 0.035, perNote);
+      });
+    }
+
+    /** 손이 사라졌거나 주먹을 쥐었을 때 */
+    mute() {
+      if (this.current === null) return;
+      this.current = null;
+      this.releaseVoices(0.45);
+    }
+
+    /**
+     * 손 원근에서 계산한 피치 벤드를 모든 발성에 적용합니다.
+     * @param {number} cents -200 ~ +200 같은 센트 단위
+     */
+    setBend(cents) {
+      const next = Number.isFinite(cents) ? cents : 0;
+      if (Math.abs(next - this.bend) < 0.5) return;
+
+      this.bend = next;
+      if (!this.ctx || this.voices.length === 0) return;
+
+      const now = this.ctx.currentTime;
+      for (const voice of this.voices) {
+        for (const osc of voice.oscs) {
+          osc.detune.setTargetAtTime(
+            osc.__baseDetune + this.bend,
+            now,
+            0.03
+          );
+        }
+      }
+    }
+
+    startVoice(freq, offset, peak) {
+      const ctx = this.ctx;
+      const startAt = ctx.currentTime + offset;
+
+      // 음량 엔벨로프: 빠른 어택 → 살짝 줄어든 서스테인
+      const out = ctx.createGain();
+      out.gain.setValueAtTime(0.0001, startAt);
+      out.gain.linearRampToValueAtTime(peak, startAt + 0.012);
+      out.gain.exponentialRampToValueAtTime(peak * 0.55, startAt + 0.45);
+
+      // 시간이 지날수록 어두워지는 로우패스 (기타 느낌)
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(3400, startAt);
+      filter.frequency.exponentialRampToValueAtTime(1100, startAt + 0.9);
+      filter.Q.value = 0.5;
+
+      out.connect(filter);
+      filter.connect(this.master);
+      filter.connect(this.delay);
+
+      const oscA = ctx.createOscillator();
+      oscA.type = "triangle";
+      oscA.frequency.value = freq;
+      oscA.__baseDetune = -4;
+      oscA.detune.value = oscA.__baseDetune + this.bend;
+
+      const oscB = ctx.createOscillator();
+      oscB.type = "sawtooth";
+      oscB.frequency.value = freq;
+      oscB.__baseDetune = 5;
+      oscB.detune.value = oscB.__baseDetune + this.bend;
+
+      const bGain = ctx.createGain();
+      bGain.gain.value = 0.16;
+
+      oscA.connect(out);
+      oscB.connect(bGain);
+      bGain.connect(out);
+
+      oscA.start(startAt);
+      oscB.start(startAt);
+
+      this.voices.push({ oscs: [oscA, oscB], gain: out });
+    }
+
+    releaseVoices(seconds) {
+      if (!this.ctx || this.voices.length === 0) return;
+
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      const stopAt = now + seconds + 0.08;
+
+      for (const voice of this.voices) {
+        const gain = voice.gain.gain;
+        gain.cancelScheduledValues(now);
+        gain.setValueAtTime(Math.max(gain.value, 0.0001), now);
+        gain.exponentialRampToValueAtTime(0.0001, now + seconds);
+
+        for (const osc of voice.oscs) {
+          try {
+            osc.stop(stopAt);
+          } catch {
+            /* 이미 정지된 경우 무시 */
+          }
+        }
+      }
+
+      this.voices = [];
+    }
+  }
+
+  App.ChordSynth = ChordSynth;
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+    <script>
+/**
+ * 캔버스 렌더링: 웹캠(거울 모드) + 손 스켈레톤/키포인트/라벨.
+ * p5 인스턴스를 주입받아 그리기만 담당합니다.
+ */
+(function (App) {
+  "use strict";
+
+  const {
+    HAND_CONNECTIONS,
+    boundingBox,
+    clamp,
+    handednessLabel,
+    toCanvasPoint,
+  } = App.keypoints;
+
+  const TIP_INDICES = new Set([4, 8, 12, 16, 20]);
+
+  class HandRenderer {
+    constructor(p, config) {
+      this.p = p;
+      this.theme = config.theme;
+    }
+
+    /** 매 프레임 배경 + 손 전체를 그립니다. */
+    drawScene(media, hands, analyses, view, show) {
+      const p = this.p;
+
+      p.background(8, 12, 19);
+
+      if (media) {
+        p.push();
+        if (view.mirror) {
+          p.translate(p.width, 0);
+          p.scale(-1, 1);
+        }
+        p.image(media, 0, 0, p.width, p.height);
+        p.pop();
+
+        // 영상 위에 살짝 어두운 막을 깔아 오버레이 가독성 확보
+        p.noStroke();
+        p.fill(6, 10, 18, 45);
+        p.rect(0, 0, p.width, p.height);
+      }
+
+      hands.forEach((hand, index) => {
+        this.drawHand(hand, analyses[index], view, index, show);
+      });
+    }
+
+    drawHand(hand, analysis, view, index, show) {
+      const palette = this.theme.handColors;
+      const color = palette[index % palette.length];
+      const points = hand.keypoints.map((kp) => toCanvasPoint(kp, view));
+
+      if (show.box) this.drawBox(points, color);
+      if (show.skeleton) this.drawSkeleton(points, color);
+      if (show.points) this.drawPoints(points, color);
+      if (show.labels) this.drawLabels(points, hand.keypoints, color);
+      if (show.gesture) this.drawGesturePill(hand, analysis, points, color, view);
+    }
+
+    drawSkeleton(points, color) {
+      const p = this.p;
+      const ctx = p.drawingContext;
+
+      ctx.save();
+      ctx.shadowColor = `rgba(${color[0]}, ${color[1]}, ${color[2]}, 0.9)`;
+      ctx.shadowBlur = 14;
+
+      p.stroke(...color, 210);
+      p.strokeWeight(this.theme.lineWidth);
+      p.strokeCap(p.ROUND);
+      p.noFill();
+
+      for (const [a, b] of HAND_CONNECTIONS) {
+        const from = points[a];
+        const to = points[b];
+        if (!from || !to) continue;
+        p.line(from.x, from.y, to.x, to.y);
+      }
+
+      ctx.restore();
+    }
+
+    drawPoints(points, color) {
+      const p = this.p;
+
+      points.forEach((point, index) => {
+        const isTip = TIP_INDICES.has(index);
+        const radius = isTip ? this.theme.tipRadius : this.theme.pointRadius;
+
+        p.noStroke();
+        p.fill(255, 255, 255, isTip ? 245 : 205);
+        p.circle(point.x, point.y, radius * 2);
+
+        if (isTip || index === 0) {
+          p.noFill();
+          p.stroke(...color, 220);
+          p.strokeWeight(1.5);
+          p.circle(point.x, point.y, radius * 2 + 8);
+        }
+      });
+    }
+
+    drawLabels(points, keypoints, color) {
+      const p = this.p;
+
+      p.push();
+      p.noStroke();
+      p.textSize(8);
+      p.textAlign(p.LEFT, p.CENTER);
+
+      points.forEach((point, index) => {
+        const name = keypoints[index]?.name ?? String(index);
+        const isTip = TIP_INDICES.has(index);
+
+        p.fill(...color, isTip ? 255 : 160);
+        p.text(name, point.x + 9, point.y - 9);
+      });
+
+      p.pop();
+    }
+
+    drawBox(points, color) {
+      const p = this.p;
+      const box = boundingBox(points);
+      const pad = 16;
+
+      p.push();
+      p.noFill();
+      p.stroke(...color, 70);
+      p.strokeWeight(1);
+      p.drawingContext.setLineDash([5, 6]);
+      p.rect(
+        box.x - pad,
+        box.y - pad,
+        box.width + pad * 2,
+        box.height + pad * 2,
+        14
+      );
+      p.drawingContext.setLineDash([]);
+      p.pop();
+    }
+
+    drawGesturePill(hand, analysis, points, color, view) {
+      const p = this.p;
+      const box = boundingBox(points);
+      const label = analysis?.gesture?.label ?? "—";
+      const text = `${handednessLabel(hand)} · ${label}`;
+
+      p.push();
+      p.textSize(11);
+      const width = p.textWidth(text) + 24;
+      const height = 24;
+
+      const x = clamp(box.x - 6, 8, view.width - width - 8);
+      const y = clamp(box.y - height - 14, 8, view.height - height - 8);
+
+      p.stroke(...color, 140);
+      p.strokeWeight(1);
+      p.fill(8, 12, 20, 205);
+      p.rect(x, y, width, height, 12);
+
+      p.noStroke();
+      p.fill(...color, 255);
+      p.textAlign(p.CENTER, p.CENTER);
+      p.text(text, x + width / 2, y + height / 2 + 0.5);
+      p.pop();
+    }
+  }
+
+  App.HandRenderer = HandRenderer;
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+    <script>
+/**
+ * HTML 오버레이(상태 pill, 손 카드) 업데이트.
+ * 캔버스와 분리해서 UI 텍스트는 DOM으로 관리합니다.
+ */
+(function (App) {
+  "use strict";
+
+  const { FINGERS, handednessLabel, palmLength } = App.keypoints;
+
+  class Hud {
+    constructor({
+      maxHands,
+      statusEl,
+      fpsEl,
+      handsEl,
+      emptyEl,
+      countEl,
+      noticeEl,
+      noticeTextEl,
+      chordEl,
+      chordSymbolEl,
+      chordNameEl,
+      chordNotesEl,
+      chordFingersEl,
+      bendEl,
+      bendFillEl,
+      bendValueEl,
+    }) {
+      this.maxHands = maxHands;
+      this.statusEl = statusEl;
+      this.statusTextEl = statusEl.querySelector(".status__text");
+      this.fpsEl = fpsEl;
+      this.handsEl = handsEl;
+      this.emptyEl = emptyEl;
+      this.countEl = countEl;
+      this.noticeEl = noticeEl;
+      this.noticeTextEl = noticeTextEl;
+      this.chordEl = chordEl;
+      this.chordSymbolEl = chordSymbolEl;
+      this.chordNameEl = chordNameEl;
+      this.chordNotesEl = chordNotesEl;
+      this.chordFingersEl = chordFingersEl;
+      this.bendEl = bendEl;
+      this.bendFillEl = bendFillEl;
+      this.bendValueEl = bendValueEl;
+      this.cards = [];
+    }
+
+    setChord(chord, fingers = 0) {
+      const active = Boolean(chord);
+      this.chordEl.dataset.active = active ? "true" : "false";
+      this.chordSymbolEl.textContent = active ? chord.symbol : "—";
+      this.chordNameEl.textContent = active
+        ? chord.name
+        : "1 G · 2 B · 3 C · 4 Cm";
+      this.chordNotesEl.textContent = active
+        ? chord.notes.join(" · ")
+        : "손가락을 펼치면 코드가 바뀝니다";
+      this.chordFingersEl.textContent = `${fingers} 손가락`;
+    }
+
+    setStatus(text, state = "loading") {
+      this.statusEl.dataset.state = state;
+      this.statusTextEl.textContent = text;
+    }
+
+    setFps(fps) {
+      this.fpsEl.textContent = `${fps} fps`;
+    }
+
+    /**
+     * 원근 피치 벤드 표시.
+     * @param {number} cents -200 ~ +200
+     * @param {number} depth -1(뒤) ~ +1(앞)
+     * @param {boolean} calibrated 기준점이 잡혔는지
+     */
+    setExpression(cents = 0, depth = 0, calibrated = true) {
+      const value = Math.max(-1, Math.min(1, depth));
+      const half = Math.abs(value) * 50;
+
+      this.bendFillEl.style.left = value >= 0 ? "50%" : `${50 - half}%`;
+      this.bendFillEl.style.width = `${half}%`;
+      this.bendEl.dataset.direction = value < 0 ? "down" : "up";
+      this.bendEl.dataset.active =
+        calibrated && Math.abs(value) > 0.03 ? "true" : "false";
+
+      if (!calibrated) {
+        this.bendValueEl.textContent = "기준점…";
+        return;
+      }
+
+      const rounded = Math.round(cents);
+      const sign = rounded > 0 ? "+" : "";
+      this.bendValueEl.textContent = `${sign}${rounded} ¢`;
+    }
+
+    showNotice(message) {
+      this.noticeTextEl.textContent = message;
+      this.noticeEl.hidden = false;
+    }
+
+    hideNotice() {
+      this.noticeEl.hidden = true;
+    }
+
+    ensureCards(count) {
+      while (this.cards.length < count) {
+        this.cards.push(this.createCard(this.cards.length));
+      }
+    }
+
+    setHands(hands, analyses) {
+      const count = hands.length;
+      this.countEl.textContent = `${count} / ${this.maxHands}`;
+      this.emptyEl.hidden = count > 0;
+
+      this.ensureCards(this.maxHands);
+
+      this.cards.forEach((card, index) => {
+        const hand = hands[index];
+        card.root.hidden = !hand;
+        if (!hand) return;
+
+        const analysis = analyses[index];
+        const confidence = Math.round(
+          (hand.confidence ?? hand.score ?? 0) * 100
+        );
+
+        card.title.textContent = `손 ${index + 1}`;
+        card.side.textContent = handednessLabel(hand);
+        card.conf.textContent = `${confidence}%`;
+        card.gesture.textContent = analysis?.gesture?.label ?? "—";
+        card.gestureEn.textContent = analysis?.gesture?.en ?? "";
+
+        card.fingers.forEach((chip, fingerIndex) => {
+          const finger = FINGERS[fingerIndex];
+          chip.classList.toggle("is-on", Boolean(analysis?.fingers[finger.id]));
+        });
+
+        card.meta.textContent = `${hand.keypoints.length} keypoints · palm ${Math.round(
+          palmLength(hand.keypoints)
+        )}px`;
+      });
+    }
+
+    createCard(index) {
+      const root = document.createElement("article");
+      root.className = "hand-card";
+      root.style.setProperty("--hand-color", index === 0 ? "#5ef2c4" : "#7db4ff");
+      root.hidden = true;
+
+      const head = document.createElement("div");
+      head.className = "hand-card__head";
+
+      const title = document.createElement("span");
+      title.className = "hand-card__title";
+
+      const side = document.createElement("span");
+      side.className = "hand-card__side";
+
+      const conf = document.createElement("span");
+      conf.className = "hand-card__conf";
+
+      head.append(title, side, conf);
+
+      const gestureWrap = document.createElement("div");
+      gestureWrap.className = "hand-card__gesture";
+
+      const gesture = document.createElement("strong");
+      const gestureEn = document.createElement("span");
+
+      gestureWrap.append(gesture, gestureEn);
+
+      const fingers = document.createElement("div");
+      fingers.className = "hand-card__fingers";
+
+      const chips = FINGERS.map((finger) => {
+        const chip = document.createElement("span");
+        chip.className = "finger-chip";
+        chip.textContent = finger.label;
+        fingers.append(chip);
+        return chip;
+      });
+
+      const meta = document.createElement("div");
+      meta.className = "hand-card__meta";
+
+      root.append(head, gestureWrap, fingers, meta);
+      this.handsEl.append(root);
+
+      return { root, title, side, conf, gesture, gestureEn, fingers: chips, meta };
+    }
+  }
+
+  App.Hud = Hud;
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+    <script>
+/**
+ * ml5.js handPose 키포인트 스타터 — 메인 스케치.
+ *
+ * 흐름
+ *  1) 웹캠 + 모델을 병렬로 준비
+ *  2) handPose.detectStart(video, callback)으로 연속 추론
+ *  3) draw()에서 스무딩 → 제스처 분석 → 캔버스/HUD 렌더링
+ *
+ * 카메라를 쓸 수 없는 환경(예: file:// 로 연 경우)에서는
+ * 데모 이미지로 같은 키포인트/제스처 파이프라인을 확인할 수 있습니다.
+ */
+(function (App) {
+  "use strict";
+
+  const { CONFIG, Hud, HandRenderer, createSmoother } = App;
+  const { analyzeHand } = App.gestures;
+  const { KEYPOINT_NAMES } = App.keypoints;
+  const SIZE = CONFIG.canvas;
+
+  // file:// 로 더블클릭해서 연 경우: 카메라는 브라우저 정책상 막히므로
+  // 모델을 불러온 뒤 데모 이미지로 바로 시작합니다.
+  const isFileProtocol = window.location.protocol === "file:";
+
+  const state = {
+    video: null,
+    handPose: null,
+    hands: [],
+    tracking: false,
+    error: null,
+    mode: "camera", // "camera" | "image"
+    media: null, // 캔버스에 그릴 대상 (비디오 엘리먼트 또는 p5.Image)
+    mediaWidth: SIZE.width,
+    mediaHeight: SIZE.height,
+    mirror: CONFIG.mirror,
+  };
+
+  const show = { ...CONFIG.render };
+  const smoothHands = createSmoother(CONFIG.smoothing);
+  const synth = new App.ChordSynth();
+  const depthTracker = new App.DepthTracker(CONFIG.expression);
+
+  let lastFrameTime = 0;
+
+  const hud = new Hud({
+    maxHands: CONFIG.handPose.maxHands,
+    statusEl: document.querySelector("#status"),
+    fpsEl: document.querySelector("#fps"),
+    handsEl: document.querySelector("#hands"),
+    emptyEl: document.querySelector("#hands-empty"),
+    countEl: document.querySelector("#hand-count"),
+    noticeEl: document.querySelector("#notice"),
+    noticeTextEl: document.querySelector("#notice-text"),
+    chordEl: document.querySelector("#chord"),
+    chordSymbolEl: document.querySelector("#chord-symbol"),
+    chordNameEl: document.querySelector("#chord-name"),
+    chordNotesEl: document.querySelector("#chord-notes"),
+    chordFingersEl: document.querySelector("#chord-fingers"),
+    bendEl: document.querySelector("#bend"),
+    bendFillEl: document.querySelector("#bend-fill"),
+    bendValueEl: document.querySelector("#bend-value"),
+  });
+
+  // ---------- 코드 연주 ----------
+
+  const chordState = { active: -1, candidate: -1, since: 0 };
+
+  /**
+   * 손가락 개수가 잠깐 유지될 때만 코드를 바꿉니다.
+   * 관절 판정이 프레임마다 흔들려서 코드가 깜빡이는 것을 막습니다.
+   */
+  function updateChord(hands, analyses) {
+    const now = performance.now();
+    const count = hands.length > 0 ? analyses[0]?.count ?? 0 : 0;
+
+    if (count !== chordState.candidate) {
+      chordState.candidate = count;
+      chordState.since = now;
+    }
+
+    if (now - chordState.since < 140 || chordState.active === count) return;
+    chordState.active = count;
+
+    const chord = count > 0 ? App.chords.forFingers(count) : null;
+    hud.setChord(chord, count);
+
+    if (chord) synth.play(chord);
+    else synth.mute();
+  }
+
+  const soundButton = document.querySelector("#sound-button");
+
+  function refreshSoundButton() {
+    soundButton.textContent = synth.enabled
+      ? "🔊 사운드 켜짐"
+      : "🔇 사운드 켜기";
+    soundButton.classList.toggle("is-on", synth.enabled);
+  }
+
+  async function toggleSound() {
+    const wasEnabled = synth.enabled;
+    const enabled = await synth.toggle();
+    refreshSoundButton();
+
+    // 켠 직후 현재 손가락 상태의 코드를 바로 한 번 울리도록 재평가
+    if (!wasEnabled && enabled) {
+      chordState.active = -1;
+      chordState.since = 0;
+    }
+  }
+
+  if (!synth.supported) {
+    soundButton.disabled = true;
+    soundButton.textContent = "🔇 이 브라우저는 오디오를 지원하지 않습니다";
+  } else {
+    soundButton.addEventListener("click", toggleSound);
+  }
+
+  // 참고용 키포인트 인덱스 목록 (details 안)
+  document.querySelector("#keypoint-list").innerHTML = KEYPOINT_NAMES.map(
+    (name, index) => `<li><span>${index}</span>${name}</li>`
+  ).join("");
+
+  let sketch = null;
+  let renderer = null;
+  let modelPromise = null;
+  let lastHudUpdate = 0;
+
+  function currentView() {
+    return {
+      width: SIZE.width,
+      height: SIZE.height,
+      sourceWidth: state.mediaWidth,
+      sourceHeight: state.mediaHeight,
+      mirror: state.mirror,
+    };
+  }
+
+  function fail(error) {
+    if (state.error) return;
+    state.error = error;
+    console.error(error);
+    if (state.mode === "image") return; // 데모를 보는 중에는 방해하지 않음
+
+    hud.setStatus("카메라 오류", "error");
+    hud.showNotice(
+      error?.message ||
+        "웹캠을 시작하지 못했습니다. 브라우저의 카메라 권한을 확인해 주세요."
+    );
+  }
+
+  /** 권한이 이미 차단된 경우 사용자 제스처를 기다리지 않고 바로 안내 */
+  async function isCameraBlocked() {
+    try {
+      if (!navigator.permissions?.query) return false;
+      const status = await navigator.permissions.query({ name: "camera" });
+      return status.state === "denied";
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * p5 2.x 환경에서는 ml5 메서드가 Promise를 반환하고,
+   * p5 1.x 환경에서는 인스턴스(.ready)를 반환합니다. 둘 다 지원합니다.
+   */
+  async function loadHandPose() {
+    const created = ml5.handPose(CONFIG.handPose);
+    if (created && typeof created.then === "function") return created;
+    if (created?.ready) await created.ready;
+    return created;
+  }
+
+  function ensureModel() {
+    if (state.handPose) return Promise.resolve(state.handPose);
+    if (!modelPromise) {
+      modelPromise = Promise.resolve(loadHandPose()).then((model) => {
+        state.handPose = model;
+        return model;
+      });
+    }
+    return modelPromise;
+  }
+
+  /**
+   * 이미지 로더.
+   * p5.loadImage는 file:// 에서 로컬 경로를 fetch로 읽다 실패할 수 있어,
+   * 실패하면 네이티브 Image로 한 번 더 시도합니다. (data URI / blob 대응)
+   */
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+
+      function finish(img) {
+        if (settled) return;
+        settled = true;
+        if (img) resolve(img);
+        else reject(new Error("이미지를 불러오지 못했습니다."));
+      }
+
+      function nativeLoad() {
+        const img = new Image();
+        img.onload = () => finish(img);
+        img.onerror = () => finish(null);
+        img.src = src;
+      }
+
+      try {
+        const result = sketch.loadImage(
+          src,
+          (img) => finish(img),
+          () => {
+            if (!settled) nativeLoad();
+          }
+        );
+        if (result && typeof result.then === "function") {
+          result.then((img) => finish(img)).catch(() => {
+            if (!settled) nativeLoad();
+          });
+        }
+      } catch (error) {
+        nativeLoad();
+      }
+
+      // 응답이 아예 없을 때를 대비한 안전장치
+      setTimeout(() => {
+        if (!settled) nativeLoad();
+      }, 10000);
+
+      setTimeout(() => {
+        if (!settled) finish(null);
+      }, 20000);
+    });
+  }
+
+  /** 웹캠의 첫 프레임이 준비될 때까지 대기 (권한 거부/장치 없음 감지) */
+  function waitForVideo(videoEl, timeout = 8000) {
+    return new Promise((resolve) => {
+      if (!videoEl) return resolve(false);
+
+      const startedAt = performance.now();
+      const check = () => {
+        if (videoEl.readyState >= 2 && videoEl.videoWidth > 0) return resolve(true);
+        if (performance.now() - startedAt > timeout) return resolve(false);
+        window.setTimeout(check, 120);
+      };
+
+      check();
+    });
+  }
+
+  async function createCamera(p) {
+    if (!window.isSecureContext) {
+      fail(new Error("카메라는 HTTPS 또는 localhost에서만 사용할 수 있습니다."));
+      return false;
+    }
+
+    if (await isCameraBlocked()) {
+      fail(
+        new Error(
+          "브라우저에서 카메라 권한이 차단되어 있습니다. 주소창의 카메라 아이콘에서 허용으로 바꾸거나, 아래 데모 이미지를 사용해 보세요."
+        )
+      );
+      return false;
+    }
+
+    try {
+      state.video = p.createCapture({
+        video: {
+          width: SIZE.width,
+          height: SIZE.height,
+          facingMode: CONFIG.camera.facingMode,
+        },
+        audio: false,
+      });
+      state.video.size(SIZE.width, SIZE.height);
+      state.video.hide();
+      return true;
+    } catch (error) {
+      fail(error);
+      state.video = null;
+      return false;
+    }
+  }
+
+  function startTracking() {
+    if (!state.video || !state.handPose || state.error || state.tracking) return;
+
+    state.mode = "camera";
+    state.media = state.video;
+    state.mediaWidth = SIZE.width;
+    state.mediaHeight = SIZE.height;
+    state.mirror = CONFIG.mirror;
+
+    hud.setStatus("손을 찾는 중…", "loading");
+    hud.hideNotice();
+
+    state.handPose.detectStart(state.video, (results) => {
+      state.hands = results;
+      // 첫 콜백이 오면 추론 루프가 정상 동작 중이라는 뜻
+      if (!state.tracking) {
+        state.tracking = true;
+        hud.setStatus("손을 추적하는 중", "live");
+      }
+    });
+  }
+
+  /** 카메라/연속 추론을 멈추고 장치도 해제 (데모 모드로 전환할 때) */
+  function stopLiveInput() {
+    if (state.handPose && state.tracking) {
+      state.handPose.detectStop();
+      state.tracking = false;
+    }
+
+    const element = state.video?.elt;
+    if (element?.srcObject) {
+      element.srcObject.getTracks().forEach((track) => track.stop());
+      element.srcObject = null;
+    }
+    state.video = null;
+  }
+
+  /** 이미지 한 장으로 키포인트/제스처 파이프라인 확인 */
+  async function showImageDemo(src) {
+    hud.setStatus("모델을 불러오는 중…", "loading");
+
+    try {
+      await ensureModel();
+    } catch (error) {
+      fail(new Error("모델을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요."));
+      return;
+    }
+
+    hud.setStatus("이미지 분석 중…", "loading");
+
+    let image;
+    try {
+      image = await loadImage(src);
+    } catch (error) {
+      fail(error);
+      return;
+    }
+
+    stopLiveInput();
+
+    state.mode = "image";
+    state.media = image;
+    state.mediaWidth = image.width;
+    state.mediaHeight = image.height;
+    state.mirror = false;
+
+    try {
+      state.hands = await state.handPose.detect(image);
+    } catch (error) {
+      fail(error);
+      return;
+    }
+
+    hud.hideNotice();
+    hud.setStatus(
+      state.hands.length
+        ? `이미지 데모 · 손 ${state.hands.length}개`
+        : "이미지 데모 · 손을 찾지 못함",
+      "live"
+    );
+  }
+
+  // ---------- 데모 이미지 UI ----------
+
+  const demoButton = document.querySelector("#demo-button");
+  const noticeDemoButton = document.querySelector("#notice-demo");
+  const uploadButton = document.querySelector("#upload-button");
+  const noticeUploadButton = document.querySelector("#notice-upload");
+  const fileInput = document.querySelector("#demo-file");
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error("이미지 파일을 읽지 못했습니다."));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  const runDemo = () =>
+    showImageDemo(App.DEMO_IMAGE || "assets/hand.jpg");
+  demoButton?.addEventListener("click", runDemo);
+  noticeDemoButton?.addEventListener("click", runDemo);
+
+  const pickFile = () => fileInput?.click();
+  uploadButton?.addEventListener("click", pickFile);
+  noticeUploadButton?.addEventListener("click", pickFile);
+  fileInput?.addEventListener("change", async () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = "";
+    if (!file) return;
+
+    // file:// 환경에서도 안전하도록 blob 대신 data URI로 읽습니다.
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      showImageDemo(dataUrl);
+    } catch (error) {
+      fail(error);
+    }
+  });
+
+  // ---------- p5 스케치 ----------
+
+  new p5((p) => {
+    sketch = p;
+
+    p.setup = async () => {
+      const canvas = p.createCanvas(SIZE.width, SIZE.height);
+      canvas.parent(document.querySelector("#canvas-wrap"));
+      canvas.addClass("stage-canvas");
+      p.frameRate(60);
+
+      renderer = new HandRenderer(p, CONFIG);
+
+      // 카메라 준비와 모델 로딩은 서로 기다리지 않고 병렬로 진행
+      const setLoading = (text) => {
+        if (!state.error) hud.setStatus(text, "loading");
+      };
+
+      // file:// 로 열면 카메라 권한이 없으므로 데모 이미지로 바로 시작
+      if (isFileProtocol) {
+        setLoading("모델을 불러오는 중…");
+        try {
+          await ensureModel();
+        } catch (error) {
+          fail(
+            new Error(
+              "모델을 불러오지 못했습니다. 인터넷 연결을 확인하거나 로컬 서버로 실행해 주세요."
+            )
+          );
+          return;
+        }
+        showImageDemo(App.DEMO_IMAGE || "assets/hand.jpg");
+        return;
+      }
+
+      const camera = createCamera(p);
+      const cameraReady = camera.then(async (started) => {
+        if (!started || state.mode === "image") return false;
+        return waitForVideo(state.video.elt).then((ok) => {
+          if (!ok && !state.error) {
+            fail(
+              new Error(
+                "카메라 영상을 받을 수 없습니다. 권한과 장치 연결을 확인해 주세요."
+              )
+            );
+          }
+          return ok;
+        });
+      });
+
+      setLoading("모델을 불러오는 중…");
+
+      try {
+        await ensureModel();
+      } catch (error) {
+        fail(error);
+        return;
+      }
+
+      setLoading("카메라를 기다리는 중…");
+
+      if ((await cameraReady) && !state.error) startTracking();
+    };
+
+    p.draw = () => {
+      const now = performance.now();
+      const dt = lastFrameTime ? Math.min(80, now - lastFrameTime) : 16.7;
+      lastFrameTime = now;
+
+      const hands = smoothHands(state.hands);
+      const analyses = hands.map(analyzeHand);
+
+      // 첫 번째 손의 원근을 피치 벤드로 사용
+      let expression = { depth: 0, cents: 0, calibrated: false };
+      if (hands.length > 0) {
+        expression = depthTracker.update(
+          hands[0],
+          state.mediaHeight,
+          now,
+          dt
+        );
+      } else {
+        depthTracker.idle(now);
+      }
+      synth.setBend(expression.cents);
+
+      renderer.drawScene(state.media, hands, analyses, currentView(), show);
+      updateChord(hands, analyses);
+
+      if (now - lastHudUpdate > 120) {
+        lastHudUpdate = now;
+        hud.setHands(hands, analyses);
+        hud.setExpression(
+          expression.cents,
+          expression.depth,
+          expression.calibrated
+        );
+        hud.setFps(Math.round(p.frameRate()));
+      }
+    };
+
+    // 레이어 토글 단축키
+    const TOGGLES = {
+      s: "skeleton",
+      k: "points",
+      l: "labels",
+      b: "box",
+      g: "gesture",
+    };
+
+    p.keyPressed = () => {
+      const key = (p.key || "").toLowerCase();
+
+      if (key === "m") {
+        toggleSound();
+        return false;
+      }
+
+      if (key === "r") {
+        depthTracker.reset();
+        hud.setExpression(0, 0, false);
+        return false;
+      }
+
+      const target = TOGGLES[key];
+      if (!target) return true;
+      show[target] = !show[target];
+      return false;
+    };
+  });
+})(window.HandPoseApp = window.HandPoseApp || {});
+
+</script>
+  </body>
+</html>

@@ -1,0 +1,4317 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HandPose Shooter · ml5.js</title>
+    <style>
+/* ==================================================================
+   HandPose Starter · 스타일
+   - 다크 테마 + 유리 패널
+   - 캔버스는 웹캠 비율(4:3)을 유지하며 반응형으로 축소
+   ================================================================== */
+
+:root {
+  --bg: #070910;
+  --panel: rgba(255, 255, 255, 0.045);
+  --panel-strong: rgba(255, 255, 255, 0.07);
+  --line: rgba(255, 255, 255, 0.09);
+  --text: #e9edf7;
+  --muted: #8b95ab;
+  --muted-strong: #c2cbdd;
+  --teal: #5eead4;
+  --violet: #a78bfa;
+  --amber: #ffd479;
+  --danger: #f87171;
+  --radius-lg: 22px;
+  --radius-md: 14px;
+  --font: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR",
+    system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(900px 600px at 12% -10%, rgba(94, 234, 212, 0.12), transparent 60%),
+    radial-gradient(900px 600px at 95% 0%, rgba(167, 139, 250, 0.14), transparent 55%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------- 레이아웃 ---------------- */
+
+.app {
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 28px 24px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100vh;
+}
+
+.app__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand__mark {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, rgba(94, 234, 212, 0.22), rgba(167, 139, 250, 0.24));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+.brand__text p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* 상태 배지 */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted-strong);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 12px var(--amber);
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+.status[data-state="live"] {
+  border-color: rgba(94, 234, 212, 0.35);
+  color: #b9f6e9;
+}
+
+.status[data-state="live"] .status__dot {
+  background: #34d399;
+  box-shadow: 0 0 14px #34d399;
+  animation: pulse 2.2s ease-out infinite;
+}
+
+.status[data-state="error"] {
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fecaca;
+}
+
+.status[data-state="error"] .status__dot {
+  background: var(--danger);
+  box-shadow: 0 0 12px var(--danger);
+  animation: none;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+  70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+/* ---------------- 캔버스 + 패널 ---------------- */
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 342px;
+  gap: 20px;
+  align-items: start;
+}
+
+.stage__canvas {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: #05070c;
+  box-shadow:
+    0 30px 70px -40px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.stage__canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 80px rgba(5, 7, 12, 0.55);
+}
+
+.stage__canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: auto !important;
+}
+
+.canvas-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--muted-strong);
+  background: linear-gradient(180deg, rgba(7, 9, 16, 0.2), rgba(7, 9, 16, 0.75));
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.canvas-hint.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.canvas-hint__icon {
+  font-size: 40px;
+  animation: wave 2.6s ease-in-out infinite;
+}
+
+.canvas-hint p {
+  margin: 0;
+  font-size: 14px;
+}
+
+@keyframes wave {
+  0%, 100% { transform: rotate(0deg); }
+  40% { transform: rotate(14deg); }
+  60% { transform: rotate(-8deg); }
+}
+
+/* 카메라 오류 안내 */
+
+.canvas-error {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(6, 8, 14, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.canvas-error[hidden] {
+  display: none;
+}
+
+.canvas-error__card {
+  width: min(430px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: 18px;
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  background: linear-gradient(180deg, rgba(30, 22, 30, 0.96), rgba(14, 16, 26, 0.98));
+  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.9);
+}
+
+.canvas-error__icon {
+  font-size: 28px;
+}
+
+.canvas-error__card h2 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+
+.canvas-error__message {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted-strong);
+}
+
+.canvas-error__steps {
+  margin: 2px 0 6px;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.canvas-error__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn {
+  appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn--primary {
+  color: #04120f;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--teal), #93f5e4);
+}
+
+.btn--primary:hover {
+  background: linear-gradient(135deg, #7cf0dc, #a9f8ec);
+}
+
+.ghost-btn {
+  appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--muted-strong);
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  background: transparent;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.ghost-btn:hover {
+  color: var(--teal);
+  border-color: rgba(94, 234, 212, 0.5);
+}
+
+.ghost-btn.is-active {
+  color: var(--amber);
+  border-style: solid;
+  border-color: rgba(255, 212, 121, 0.45);
+  background: rgba(255, 212, 121, 0.08);
+}
+
+/* 분석 패널 */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.018));
+  backdrop-filter: blur(14px);
+}
+
+.panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.panel__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.panel__badge {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted);
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+/* 손으로 하는 슈팅 게임 */
+
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(167, 139, 250, 0.28);
+  background: linear-gradient(160deg, rgba(124, 92, 255, 0.16), rgba(255, 255, 255, 0.02));
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.game[data-state="playing"] {
+  border-color: rgba(94, 234, 212, 0.34);
+  background: linear-gradient(160deg, rgba(30, 120, 120, 0.18), rgba(255, 255, 255, 0.02));
+}
+
+.game[data-state="paused"] {
+  border-color: rgba(255, 212, 121, 0.32);
+  background: linear-gradient(160deg, rgba(150, 110, 20, 0.16), rgba(255, 255, 255, 0.02));
+}
+
+.game[data-state="over"] {
+  border-color: rgba(248, 113, 113, 0.36);
+  background: linear-gradient(160deg, rgba(140, 30, 50, 0.2), rgba(255, 255, 255, 0.02));
+}
+
+.game__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.game__head h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.game__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--muted-strong);
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  white-space: nowrap;
+}
+
+.game__status::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.game[data-state="playing"] .game__status {
+  color: var(--teal);
+  border-color: rgba(94, 234, 212, 0.4);
+  background: rgba(94, 234, 212, 0.1);
+}
+
+.game[data-state="playing"] .game__status::before {
+  background: var(--teal);
+  box-shadow: 0 0 8px var(--teal);
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+
+.game[data-state="paused"] .game__status {
+  color: var(--amber);
+  border-color: rgba(255, 212, 121, 0.4);
+  background: rgba(255, 212, 121, 0.1);
+}
+
+.game[data-state="paused"] .game__status::before {
+  background: var(--amber);
+}
+
+.game[data-state="over"] .game__status {
+  color: var(--danger);
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.game[data-state="over"] .game__status::before {
+  background: var(--danger);
+}
+
+.game__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.game__stats span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+}
+
+.game__stats em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.game__stats b {
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.game__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.game__actions .btn {
+  padding: 9px 10px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.game__hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* 손 제스처 마법 */
+
+.magic {
+  --magic-a: #ffb457;
+  --magic-b: #ff4a26;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 138, 61, 0.26);
+  background: linear-gradient(160deg, rgba(255, 122, 40, 0.14), rgba(255, 255, 255, 0.02));
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.magic[data-mode="ice"] {
+  --magic-a: #9beeff;
+  --magic-b: #4f7dff;
+  border-color: rgba(104, 214, 255, 0.3);
+  background: linear-gradient(160deg, rgba(72, 140, 255, 0.16), rgba(255, 255, 255, 0.02));
+}
+
+.magic[data-mode="off"] {
+  --magic-a: #b7c0d2;
+  --magic-b: #5b6478;
+  border-color: var(--line);
+  background: var(--panel);
+}
+
+.magic__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.magic__head h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.magic__count {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--magic-a);
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--magic-a) 40%, transparent);
+  background: color-mix(in srgb, var(--magic-a) 10%, transparent);
+  white-space: nowrap;
+}
+
+.magic__modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.magic-btn {
+  appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-strong);
+  padding: 9px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+}
+
+.magic-btn:hover {
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.magic-btn:active {
+  transform: translateY(1px);
+}
+
+.magic-btn__icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.magic-btn.is-active {
+  color: #0a0d14;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--magic-a), var(--magic-b));
+  box-shadow: 0 8px 22px -12px var(--magic-b);
+}
+
+.magic[data-mode="off"] .magic-btn.is-active {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.magic__hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* 손 카드 */
+
+.hands {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hands__empty {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 26px 12px;
+  text-align: center;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+}
+
+.hands__empty[hidden] {
+  display: none;
+}
+
+.hands__empty span {
+  font-size: 26px;
+}
+
+.hands__empty p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted-strong);
+}
+
+.hands__empty small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.hand-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.hand-card[hidden] {
+  display: none;
+}
+
+.hand-card.is-pinching {
+  border-color: rgba(255, 212, 121, 0.45);
+  background: rgba(255, 212, 121, 0.06);
+}
+
+.hand-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.hand-card__name {
+  font-weight: 600;
+  color: var(--muted-strong);
+}
+
+.hand-card__confidence {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.hand-card__gesture {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hand-card__emoji {
+  font-size: 26px;
+  line-height: 1;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+}
+
+.hand-card__label {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.hand-card[data-gesture="pinch"] .hand-card__label { color: var(--amber); }
+.hand-card[data-gesture="open"] .hand-card__label { color: var(--teal); }
+.hand-card[data-gesture="fist"] .hand-card__label { color: #f0b0b0; }
+.hand-card[data-gesture="peace"] .hand-card__label { color: var(--violet); }
+.hand-card[data-gesture="point"] .hand-card__label { color: #9ec5ff; }
+
+.hand-card__hint {
+  margin: -4px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.fingers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.finger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: #707a90;
+  background: rgba(255, 255, 255, 0.015);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.finger__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.finger.is-up {
+  color: #eef3ff;
+  border-color: var(--finger-color);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.finger.is-up .finger__dot {
+  background: var(--finger-color);
+  box-shadow: 0 0 8px var(--finger-color);
+}
+
+/* 핀치 미터 */
+
+.meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meter__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.meter__value {
+  font-family: var(--mono);
+  color: var(--muted-strong);
+}
+
+.meter__track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.meter__fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--teal), var(--violet));
+  transition: width 0.12s linear;
+}
+
+.hand-card.is-pinching .meter__fill {
+  background: linear-gradient(90deg, var(--amber), #ff9f6e);
+}
+
+/* 통계 */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.stats__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.stats dt {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.stats dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--text);
+}
+
+/* 안내 */
+
+.tips {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.tips h3 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-strong);
+}
+
+.tips ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* ---------------- 하단 ---------------- */
+
+.app__footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--muted-strong);
+  padding: 3px 7px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.docs-link {
+  margin-left: auto;
+  color: var(--muted-strong);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.docs-link:hover {
+  color: var(--teal);
+  border-color: rgba(94, 234, 212, 0.5);
+}
+
+/* ---------------- 반응형 ---------------- */
+
+@media (max-width: 980px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app {
+    padding: 20px 16px 30px;
+  }
+}
+
+@media (max-width: 560px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .brand h1 {
+    font-size: 18px;
+  }
+
+  .status {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+</style>
+
+    <!-- p5.js : 캔버스 / 그리기 -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+    <!-- ml5.js : 손 인식 모델 -->
+    <script src="https://unpkg.com/ml5@1.4.0/dist/ml5.min.js"></script>
+  </head>
+
+  <body>
+    <main class="app">
+      <header class="app__header">
+        <div class="brand">
+          <span class="brand__mark">✋</span>
+          <div class="brand__text">
+            <h1>HandPose Shooter</h1>
+            <p>ml5.js × p5.js 손 제스처 슈팅 게임</p>
+          </div>
+        </div>
+
+        <div class="status" id="status" data-state="loading">
+          <span class="status__dot"></span>
+          <span class="status__text" id="status-text">모델을 불러오는 중…</span>
+        </div>
+      </header>
+
+      <section class="stage">
+        <!-- 웹캠 + 랜드마크가 그려지는 캔버스 -->
+        <div class="stage__canvas" id="canvas-holder">
+          <div class="canvas-hint" id="canvas-hint">
+            <span class="canvas-hint__icon">👋</span>
+            <p>카메라를 준비하고 있어요</p>
+          </div>
+
+          <!-- 카메라를 쓸 수 없을 때 표시되는 안내 -->
+          <div class="canvas-error" id="camera-error" hidden>
+            <div class="canvas-error__card">
+              <span class="canvas-error__icon">📷</span>
+              <h2 id="camera-error-title">카메라를 사용할 수 없어요</h2>
+              <p class="canvas-error__message" id="camera-error-message"></p>
+              <ol class="canvas-error__steps" id="camera-error-steps"></ol>
+              <div class="canvas-error__actions">
+                <button class="btn btn--primary" id="game-from-error">🎮 마우스로 게임하기</button>
+                <button class="btn" id="retry-camera">다시 시도</button>
+                <button class="btn" id="use-demo">데모 이미지로 보기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 실시간 분석 패널 -->
+        <aside class="panel">
+          <div class="panel__head">
+            <h2 class="panel__title">실시간 분석</h2>
+            <span class="panel__badge" id="model-badge">tfjs · lite · max 2</span>
+          </div>
+
+          <!-- 손으로 하는 슈팅 게임 -->
+          <section class="game" id="game-panel" data-state="ready" aria-label="슈팅 게임">
+            <div class="game__head">
+              <h3>손으로 하는 슈팅 게임</h3>
+              <span class="game__status" id="game-status">대기</span>
+            </div>
+
+            <div class="game__stats">
+              <span><em>SCORE</em><b id="game-score">0</b></span>
+              <span><em>WAVE</em><b id="game-wave">1</b></span>
+              <span><em>BEST</em><b id="game-best">0</b></span>
+            </div>
+
+            <div class="game__actions">
+              <button class="btn btn--primary" id="game-start" type="button">게임 시작</button>
+              <button class="btn" id="game-pause" type="button" disabled>일시정지</button>
+            </div>
+
+            <p class="game__hint" id="game-hint">
+              손을 움직여 조종 · 자동 연사 · 핀치로 폭탄
+            </p>
+          </section>
+
+          <!-- 손 제스처 마법 -->
+          <section class="magic" data-mode="fire" aria-label="손 마법 모드">
+            <div class="magic__head">
+              <h3>손에서 마법 쏘기</h3>
+              <span class="magic__count" id="magic-count">발사 0</span>
+            </div>
+
+            <div class="magic__modes" role="group" aria-label="마법 종류 선택">
+              <button class="magic-btn is-active" type="button" data-magic="fire">
+                <span class="magic-btn__icon">🔥</span>불꽃
+              </button>
+              <button class="magic-btn" type="button" data-magic="ice">
+                <span class="magic-btn__icon">❄️</span>얼음
+              </button>
+              <button class="magic-btn" type="button" data-magic="off">
+                <span class="magic-btn__icon">✋</span>끄기
+              </button>
+            </div>
+
+            <p class="magic__hint" id="magic-hint">
+              검지로 가리키면 연사 · 핀치로 모았다 놓으면 강력한 화염
+            </p>
+          </section>
+
+          <div class="hands" id="hands-panel">
+            <div class="hands__empty" id="hands-empty">
+              <span>🖐️</span>
+              <p>카메라 앞에 손을 보여주세요</p>
+              <small>손을 최대 2개까지 인식합니다</small>
+            </div>
+          </div>
+
+          <dl class="stats">
+            <div class="stats__item">
+              <dt>FPS</dt>
+              <dd id="stat-fps">–</dd>
+            </div>
+            <div class="stats__item">
+              <dt>인식된 손</dt>
+              <dd id="stat-hands">0</dd>
+            </div>
+            <div class="stats__item">
+              <dt>그리기 모드</dt>
+              <dd id="stat-mode">전체</dd>
+            </div>
+          </dl>
+
+          <div class="tips">
+            <h3>이렇게 사용해요</h3>
+            <ul>
+              <li>손을 카메라에서 30~60cm 정도 떨어뜨려 보세요.</li>
+              <li>밝은 곳에서 손바닥을 펴면 인식이 잘 됩니다.</li>
+              <li>엄지와 검지를 붙이면 핀치(Pinch)로 인식합니다.</li>
+            </ul>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="app__footer">
+        <span class="key"><kbd>S</kbd> 뼈대</span>
+        <span class="key"><kbd>K</kbd> 관절점</span>
+        <span class="key"><kbd>L</kbd> 손가락 이름</span>
+        <span class="key"><kbd>F</kbd> 전체 화면</span>
+        <span class="key"><kbd>1</kbd> 불꽃</span>
+        <span class="key"><kbd>2</kbd> 얼음</span>
+        <span class="key"><kbd>0</kbd> 마법 끄기</span>
+        <span class="key"><kbd>C</kbd> 이펙트 지우기</span>
+        <span class="key"><kbd>Enter</kbd> 게임 시작</span>
+        <span class="key"><kbd>Space</kbd> 폭탄</span>
+        <span class="key"><kbd>P</kbd> 일시정지</span>
+        <button class="ghost-btn" id="demo-btn" type="button">데모 이미지</button>
+        <a class="docs-link" href="https://docs.ml5js.org/#/reference/handpose" target="_blank" rel="noreferrer">
+          ml5.js handPose 문서 ↗
+        </a>
+      </footer>
+    </main>
+
+    <!-- 코드 구조: 설정 → 분석 도구 → 마법 이펙트 → 게임 → UI → p5 스케치 -->
+    <script>
+/**
+ * config.js
+ * ------------------------------------------------------------
+ * 프로젝트 전체에서 쓰는 설정값을 한 곳에 모아 둡니다.
+ * 수업/작업 중 모델 옵션이나 색을 바꾸고 싶다면 이 파일만 수정하세요.
+ */
+
+const CONFIG = {
+  /** ml5.handPose() 에 넘기는 모델 옵션 */
+  model: {
+    maxHands: 2, // 동시에 인식할 손 개수 (1 ~)
+    modelType: "lite", // "lite"(빠름) | "full"(정확)
+    runtime: "tfjs", // "tfjs" | "mediapipe"
+    flipped: true, // 거울처럼 좌우 반전된 웹캠에 맞춰 좌표를 뒤집음
+  },
+
+  /** 캔버스는 웹캠 해상도와 같게 맞춰야 좌표가 정확히 맞습니다. */
+  canvas: { width: 640, height: 480 },
+
+  /** 웹캠 요청 해상도 */
+  video: { width: 640, height: 480 },
+
+  /** 웹캠 요청 조건 (getUserMedia) */
+  camera: {
+    audio: false,
+    video: {
+      width: { ideal: 640 },
+      height: { ideal: 480 },
+      facingMode: "user",
+    },
+  },
+
+  /** 카메라 없이 모델을 확인할 수 있는 데모 이미지 */
+  demo: {
+    imageUrl:
+      "https://storage.googleapis.com/mediapipe-tasks/hand_landmarker/woman_hands.jpg",
+  },
+
+  /** 제스처 판정 임계값 */
+  gesture: {
+    pinchThreshold: 0.35, // 손 크기 대비 엄지-검지 거리. 작을수록 "꽉 집어야" 핀치
+    extendAngle: 150, // 이 각도(도)보다 펴져 있으면 "편 손가락"
+    thumbAngle: 140, // 엄지는 조금 느슨하게 판정
+    thumbSpread: 0.72, // 엄지 끝이 검지 밑동에서 이만큼 떨어져야 폈다고 판정
+  },
+
+  /** 그리기 스타일 */
+  style: {
+    background: [9, 11, 17],
+    skeletonAlpha: 190,
+    jointSize: 9,
+    tipSize: 15,
+    labelSize: 12,
+  },
+
+  /** 손 제스처 마법(불꽃/얼음) 설정 */
+  magic: {
+    speed: 900, // 일반 발사체 속도 (px/s)
+    chargedSpeed: 1350, // 핀치로 모은 강력한 발사체 속도
+    cooldown: 0.07, // 연사 간격 (초)
+    chargeTime: 0.9, // 핀치 충전이 가득 차는 시간 (초)
+    minCharge: 0.18, // 이 정도 모아야 강력한 발사체 발사
+    maxProjectiles: 48,
+    maxParticles: 320,
+    trailLength: 12,
+  },
+
+  /** 손으로 하는 슈팅 게임 설정 */
+  game: {
+    player: {
+      hp: 3, // 실드(목숨)
+      radius: 13, // 피격 판정 반지름
+      fireInterval: 0.13, // 자동 연사 간격 (초)
+      bulletSpeed: 580, // 내 탄환 속도 (px/s)
+      follow: 12, // 손을 따라가는 부드러움 (클수록 즉각적)
+      minYRatio: 0.2, // 전투기가 내려갈 수 있는 위쪽 한계
+      maxYRatio: 0.92, // 아래쪽 한계
+    },
+    bombs: {
+      start: 3,
+      max: 6,
+      damage: 12, // 화면 전체 적에게 주는 피해
+      cooldown: 0.9,
+    },
+    wave: {
+      gap: 2.4, // 웨이브 사이 대기 (초)
+      bossEvery: 5, // 5웨이브마다 보스
+    },
+    enemyBulletSpeed: 195,
+    bestKey: "handpose-shooter-best",
+  },
+
+  /** 손가락별 색상 (엄지 → 새끼) */
+  fingers: {
+    thumb: { label: "엄지", color: "#ff8a8a", tipIndex: 4, range: [1, 2, 3, 4] },
+    index: { label: "검지", color: "#ffd479", tipIndex: 8, range: [5, 6, 7, 8] },
+    middle: { label: "중지", color: "#8ef0c8", tipIndex: 12, range: [9, 10, 11, 12] },
+    ring: { label: "약지", color: "#8ab4ff", tipIndex: 16, range: [13, 14, 15, 16] },
+    pinky: { label: "새끼", color: "#d4a5ff", tipIndex: 20, range: [17, 18, 19, 20] },
+  },
+};
+
+/** HUD/분석 코드에서 반복해서 쓰는 손가락 순서 */
+const FINGER_ORDER = ["thumb", "index", "middle", "ring", "pinky"];
+
+</script>
+    <script>
+/**
+ * gestures.js
+ * ------------------------------------------------------------
+ * ml5.handPose 가 돌려주는 21개 랜드마크를 이용해
+ *  - 손가락이 펴졌는지
+ *  - 핀치(엄지 + 검지) 거리
+ *  - 간단한 제스처 이름
+ * 을 계산합니다. (그리기와 분리된 "순수 계산" 영역)
+ *
+ * ml5 결과의 keypoints 이름:
+ *  wrist,
+ *  thumb_cmc / thumb_mcp / thumb_ip / thumb_tip,
+ *  index_finger_mcp / _pip / _dip / _tip,
+ *  middle_finger_* / ring_finger_* / pinky_*
+ */
+
+const HandMath = {
+  /** 두 점 사이 거리 */
+  distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  },
+
+  /** 세 점 A-B-C 에서 B에서의 각도(도). 일직선이면 180도 */
+  angleAt(a, b, c) {
+    const v1x = a.x - b.x;
+    const v1y = a.y - b.y;
+    const v2x = c.x - b.x;
+    const v2y = c.y - b.y;
+    const len1 = Math.hypot(v1x, v1y) || 1;
+    const len2 = Math.hypot(v2x, v2y) || 1;
+    const cos = (v1x * v2x + v1y * v2y) / (len1 * len2);
+    return (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
+  },
+
+  /** 0~1 사이로 제한 */
+  clamp(value, min = 0, max = 1) {
+    return Math.max(min, Math.min(max, value));
+  },
+
+  /** 0~1 값을 선형 보간 (화면 떨림 완화용) */
+  lerp(from, to, amount) {
+    return from + (to - from) * amount;
+  },
+};
+
+const HandAnalyzer = {
+  /** 손가락별 관절 이름 (판정에 사용, 버전별 이름 차이를 모두 지원) */
+  joints: {
+    thumb: {
+      mcp: ["thumb_mcp"],
+      pip: ["thumb_ip"],
+      tip: ["thumb_tip"],
+    },
+    index: {
+      mcp: ["index_finger_mcp"],
+      pip: ["index_finger_pip"],
+      tip: ["index_finger_tip"],
+    },
+    middle: {
+      mcp: ["middle_finger_mcp"],
+      pip: ["middle_finger_pip"],
+      tip: ["middle_finger_tip"],
+    },
+    ring: {
+      mcp: ["ring_finger_mcp"],
+      pip: ["ring_finger_pip"],
+      tip: ["ring_finger_tip"],
+    },
+    pinky: {
+      mcp: ["pinky_finger_mcp", "pinky_mcp"],
+      pip: ["pinky_finger_pip", "pinky_pip"],
+      tip: ["pinky_finger_tip", "pinky_tip"],
+    },
+  },
+
+  /** 이름 후보 중 실제로 존재하는 keypoint 를 반환 */
+  point(hand, names) {
+    const list = Array.isArray(names) ? names : [names];
+    for (const name of list) {
+      if (hand[name]) return hand[name];
+    }
+    return null;
+  },
+
+  /**
+   * 손 하나를 분석합니다.
+   * @param {object} hand - ml5 가 돌려준 손 객체
+   * @returns {{fingers: object, extendedCount: number, pinch: number, isPinching: boolean, scale: number, gesture: object}}
+   */
+  analyze(hand) {
+    // 손 크기 기준값 (손마다/카메라 거리마다 다르므로 정규화에 사용)
+    const wrist = this.point(hand, "wrist");
+    const middleBase = this.point(hand, "middle_finger_mcp");
+    const scale =
+      wrist && middleBase ? HandMath.distance(wrist, middleBase) || 1 : 1;
+
+    const fingers = {};
+    for (const key of FINGER_ORDER) {
+      fingers[key] = this.isExtended(hand, key, scale);
+    }
+
+    const extendedCount = FINGER_ORDER.filter((key) => fingers[key]).length;
+
+    // 엄지 끝과 검지 끝의 거리 → 손 크기로 나눠 0~1 스케일로 사용
+    const thumbTip = this.point(hand, "thumb_tip");
+    const indexTip = this.point(hand, "index_finger_tip");
+    const pinch =
+      thumbTip && indexTip ? HandMath.distance(thumbTip, indexTip) / scale : 1;
+    const isPinching = pinch < CONFIG.gesture.pinchThreshold;
+
+    return {
+      fingers,
+      extendedCount,
+      pinch,
+      isPinching,
+      scale,
+      gesture: this.classify(fingers, extendedCount, isPinching),
+    };
+  },
+
+  /** 손가락 하나가 펴졌는지 판정 */
+  isExtended(hand, finger, scale) {
+    const { mcp, pip, tip } = this.joints[finger];
+    const mcpPoint = this.point(hand, mcp);
+    const pipPoint = this.point(hand, pip);
+    const tipPoint = this.point(hand, tip);
+
+    // 랜드마크가 일부 없더라도 앱이 멈추지 않도록 보호
+    if (!mcpPoint || !pipPoint || !tipPoint) return false;
+
+    const threshold =
+      finger === "thumb"
+        ? CONFIG.gesture.thumbAngle
+        : CONFIG.gesture.extendAngle;
+
+    // 관절이 거의 일직선이면 "편 상태"
+    const straight = HandMath.angleAt(mcpPoint, pipPoint, tipPoint) > threshold;
+
+    if (finger !== "thumb") return straight;
+
+    // 엄지는 손바닥을 가로지른 경우도 일직선으로 보일 수 있어
+    // 검지 밑동과의 거리를 추가로 확인합니다.
+    const indexBase = this.point(hand, "index_finger_mcp");
+    if (!indexBase) return straight;
+
+    const spread = HandMath.distance(tipPoint, indexBase) / scale;
+    return straight && spread > CONFIG.gesture.thumbSpread;
+  },
+
+  /** 펴진 손가락 조합으로 제스처 이름 붙이기 */
+  classify(fingers, count, isPinching) {
+    if (isPinching) return { id: "pinch", label: "핀치", emoji: "🤏" };
+    if (count === 5) return { id: "open", label: "보자기", emoji: "✋" };
+    if (count === 0) return { id: "fist", label: "주먹", emoji: "✊" };
+
+    const { thumb, index, middle, ring, pinky } = fingers;
+
+    if (index && middle && !ring && !pinky && !thumb)
+      return { id: "peace", label: "브이", emoji: "✌️" };
+
+    if (index && !middle && !ring && !pinky && !thumb)
+      return { id: "point", label: "가리키기", emoji: "☝️" };
+
+    if (thumb && !index && !middle && !ring && !pinky)
+      return { id: "thumbs-up", label: "엄지 척", emoji: "👍" };
+
+    if (thumb && index && !middle && !ring && !pinky)
+      return { id: "gun", label: "권총", emoji: "🔫" };
+
+    return { id: "partial", label: `${count}개 손가락`, emoji: "🖐️" };
+  },
+
+  /** 제스처별 안내 문구 (HUD 보조 설명) */
+  hintFor(gesture) {
+    switch (gesture.id) {
+      case "pinch":
+        return "엄지와 검지가 가까워요";
+      case "open":
+        return "손바닥이 활짝 펴졌어요";
+      case "fist":
+        return "손을 쥐고 있어요";
+      case "peace":
+        return "검지와 중지만 펴짐";
+      case "point":
+        return "검지로 가리키는 중";
+      case "thumbs-up":
+        return "엄지만 펴짐";
+      case "gun":
+        return "엄지 + 검지";
+      default:
+        return "손 모양을 조금 더 펴 보세요";
+    }
+  },
+};
+
+</script>
+    <script>
+/**
+ * magic.js
+ * ------------------------------------------------------------
+ * 손 제스처로 불꽃 / 얼음 마법을 발사하는 이펙트 모듈입니다.
+ *
+ *  - ☝️ 검지(또는 🔫 권총) 제스처  → 손끝에서 연사
+ *  - 🤏 핀치로 모았다가 놓기        → 충전된 강력한 발사체
+ *  - 🔥 / ❄️ 버튼, 1 / 2 / 0 키     → 모드 전환
+ *
+ * 좌표는 이미 캔버스 좌표로 변환된 latestHands 를 그대로 사용합니다.
+ * 그리기는 p5 전역 함수(blendMode, circle...)를 사용합니다.
+ */
+
+const Magic = (() => {
+  /** 모드별 색/문구 설정 */
+  const MODES = {
+    fire: {
+      id: "fire",
+      label: "불꽃",
+      emoji: "🔥",
+      hint: "검지로 가리키면 연사 · 핀치로 모았다 놓으면 강력한 화염",
+      core: [255, 247, 224],
+      glow: [255, 168, 64],
+      edge: [255, 66, 30],
+      particleLife: 0.55,
+    },
+    ice: {
+      id: "ice",
+      label: "얼음",
+      emoji: "❄️",
+      hint: "검지로 가리키면 연사 · 핀치로 모았다 놓으면 거대한 얼음 창",
+      core: [236, 255, 255],
+      glow: [104, 214, 255],
+      edge: [72, 112, 255],
+      particleLife: 0.7,
+    },
+  };
+
+  const MODE_ORDER = ["fire", "ice", "off"];
+
+  /* ---------------------------------------------------------------- */
+  /* 상태                                                             */
+  /* ---------------------------------------------------------------- */
+
+  let mode = "fire";
+  let initialized = false;
+
+  let projectiles = [];
+  let particles = [];
+  /** 손(handedness)별 충전 상태 */
+  let charges = {};
+  /** 손별 연사 쿨다운 (초) */
+  let cooldowns = {};
+
+  let shotsFired = 0;
+  let flash = 0;
+  let lastHint = "";
+
+  let panelEl = null;
+  let countEl = null;
+  let hintEl = null;
+
+  /* ---------------------------------------------------------------- */
+  /* 초기화 / 모드                                                    */
+  /* ---------------------------------------------------------------- */
+
+  function init() {
+    panelEl = document.querySelector(".magic");
+    countEl = document.getElementById("magic-count");
+    hintEl = document.getElementById("magic-hint");
+
+    if (!initialized) {
+      document.querySelectorAll("[data-magic]").forEach((button) => {
+        button.addEventListener("click", () => setMode(button.dataset.magic));
+      });
+      initialized = true;
+    }
+
+    setMode(mode);
+    updateCount();
+  }
+
+  function setMode(next) {
+    if (next !== "off" && !MODES[next]) return;
+    if (next === mode && panelEl?.dataset.mode === mode) return;
+
+    mode = next;
+
+    if (panelEl) panelEl.dataset.mode = mode;
+    document.querySelectorAll("[data-magic]").forEach((button) => {
+      button.classList.toggle("is-active", button.dataset.magic === mode);
+    });
+
+    if (mode === "off") {
+      // 남아 있는 충전은 버립니다(발사되지 않음).
+      Object.values(charges).forEach((charge) => {
+        charge.holding = false;
+        charge.value = 0;
+      });
+      setHint("마법을 껐어요 · 1 또는 2 키로 다시 켜기");
+    } else {
+      setHint(MODES[mode].hint);
+    }
+  }
+
+  function setHint(text) {
+    if (!hintEl || text === lastHint) return;
+    lastHint = text;
+    hintEl.textContent = text;
+  }
+
+  function updateCount() {
+    if (countEl) countEl.textContent = `발사 ${shotsFired}`;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 매 프레임 갱신                                                   */
+  /* ---------------------------------------------------------------- */
+
+  /**
+   * @param {number} dt - 초 단위 경과 시간
+   * @param {Array} hands - 캔버스 좌표로 변환된 손 목록
+   * @param {Array} analyses - HandAnalyzer.analyze() 결과 목록
+   */
+  function update(dt, hands = [], analyses = []) {
+    dt = Math.min(Math.max(dt || 0, 0), 0.05);
+
+    flash = Math.max(0, flash - dt * 2.6);
+    for (const key of Object.keys(cooldowns)) {
+      cooldowns[key] = Math.max(0, cooldowns[key] - dt);
+    }
+
+    updateProjectiles(dt);
+    updateParticles(dt);
+
+    if (mode === "off") {
+      setHint("마법을 껐어요 · 1 또는 2 키로 다시 켜기");
+      return;
+    }
+
+    const theme = MODES[mode];
+    const seen = new Set();
+    let chargingHint = "";
+
+    hands.forEach((hand, index) => {
+      const analysis = analyses[index];
+      if (!analysis) return;
+
+      const key = hand.handedness || `hand-${index}`;
+      seen.add(key);
+
+      const origin = getOrigin(hand);
+      if (!origin) return;
+      const direction = getDirection(hand, origin);
+
+      const charge = charges[key] || (charges[key] = { value: 0, holding: false, x: 0, y: 0 });
+
+      // 1) 핀치 → 충전
+      if (analysis.isPinching) {
+        charge.holding = true;
+        charge.value = Math.min(1, charge.value + dt / CONFIG.magic.chargeTime);
+        charge.x = origin.x;
+        charge.y = origin.y;
+
+        // 손끝으로 빨려 들어오는 잔불/서리
+        if (Math.random() < 0.55) {
+          spawnChargeSpark(charge, theme);
+        }
+        chargingHint = `${theme.emoji} ${theme.label} 충전 ${Math.round(charge.value * 100)}%`;
+        return;
+      }
+
+      // 2) 핀치를 놓으면 충전 발사
+      if (charge.holding) {
+        const value = charge.value;
+        charge.holding = false;
+        charge.value = 0;
+        if (value >= CONFIG.magic.minCharge) {
+          fire(origin, direction, true, theme);
+        }
+      }
+
+      // 3) 검지/권총 → 연사
+      const pointing = analysis.gesture?.id === "point" || analysis.gesture?.id === "gun";
+      if (pointing && (cooldowns[key] || 0) <= 0) {
+        fire(origin, direction, false, theme);
+        cooldowns[key] = CONFIG.magic.cooldown;
+      }
+    });
+
+    // 화면에서 사라진 손의 충전은 조용히 버립니다.
+    for (const key of Object.keys(charges)) {
+      if (!seen.has(key) && charges[key].holding) {
+        charges[key].holding = false;
+        charges[key].value = 0;
+      }
+    }
+
+    setHint(chargingHint || theme.hint);
+  }
+
+  /** 손끝(발사 위치) — 검지 끝 → 없으면 손목 */
+  function getOrigin(hand) {
+    return hand.index_finger_tip || hand.wrist || null;
+  }
+
+  /** 발사 방향 — 검지 밑동 → 검지 끝 (없으면 위쪽) */
+  function getDirection(hand, origin) {
+    const base = hand.index_finger_mcp;
+    if (base && origin) {
+      const dx = origin.x - base.x;
+      const dy = origin.y - base.y;
+      const length = Math.hypot(dx, dy);
+      if (length > 4) return { x: dx / length, y: dy / length };
+    }
+    return { x: 0, y: -1 };
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 발사체 / 파티클 생성                                             */
+  /* ---------------------------------------------------------------- */
+
+  function fire(origin, direction, charged, theme) {
+    const angle = Math.atan2(direction.y, direction.x);
+    const spread = charged ? 0 : 0.07;
+    const a = angle + (Math.random() * 2 - 1) * spread;
+    const speed = charged ? CONFIG.magic.chargedSpeed : CONFIG.magic.speed;
+
+    projectiles.push({
+      x: origin.x,
+      y: origin.y,
+      vx: Math.cos(a) * speed,
+      vy: Math.sin(a) * speed,
+      radius: charged ? 17 : 6.5,
+      life: charged ? 1.7 : 0.85,
+      maxLife: charged ? 1.7 : 0.85,
+      charged,
+      theme: theme.id,
+      trail: [],
+    });
+
+    if (projectiles.length > CONFIG.magic.maxProjectiles) projectiles.shift();
+
+    flash = Math.min(1, flash + (charged ? 0.6 : 0.08));
+    shotsFired += 1;
+    updateCount();
+
+    if (charged) burst(origin.x, origin.y, theme, 34, 260);
+  }
+
+  function updateProjectiles(dt) {
+    const margin = 160;
+    const leftovers = [];
+
+    for (const p of projectiles) {
+      p.trail.push({ x: p.x, y: p.y });
+      if (p.trail.length > CONFIG.magic.trailLength) p.trail.shift();
+
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+
+      const theme = MODES[p.theme] || MODES.fire;
+      const length = Math.hypot(p.vx, p.vy) || 1;
+      const nx = -p.vy / length;
+      const ny = p.vx / length;
+      const emit = p.charged ? 3 : 2;
+
+      for (let i = 0; i < emit; i += 1) {
+        const lateral = (Math.random() * 2 - 1) * (p.charged ? 110 : 72);
+        const back = Math.random() * (p.charged ? 90 : 55);
+        spawnParticle(
+          p.x + (Math.random() * 2 - 1) * p.radius * 0.7,
+          p.y + (Math.random() * 2 - 1) * p.radius * 0.7,
+          -p.vx * 0.08 + nx * lateral - (p.vx / length) * back,
+          -p.vy * 0.08 + ny * lateral - (p.vy / length) * back,
+          theme,
+          p.charged ? 3.4 : 2.4,
+          p.charged ? 0.75 : 0.5
+        );
+      }
+
+      const offscreen =
+        p.x < -margin || p.x > width + margin || p.y < -margin || p.y > height + margin;
+
+      if (p.life > 0 && !offscreen) leftovers.push(p);
+    }
+
+    projectiles = leftovers;
+  }
+
+  function updateParticles(dt) {
+    const leftovers = [];
+
+    for (const particle of particles) {
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
+      particle.vx *= 1 - 2.4 * dt;
+      particle.vy = particle.vy * (1 - 2.4 * dt) - 20 * dt; // 살짝 떠오르는 느낌
+      particle.life -= dt;
+
+      if (particle.life > 0) leftovers.push(particle);
+    }
+
+    particles = leftovers;
+  }
+
+  function spawnParticle(x, y, vx, vy, theme, size, life) {
+    if (particles.length >= CONFIG.magic.maxParticles) particles.shift();
+
+    particles.push({
+      x,
+      y,
+      vx,
+      vy,
+      size,
+      life,
+      maxLife: life,
+      theme: theme.id,
+    });
+  }
+
+  function burst(x, y, theme, count, speed) {
+    for (let i = 0; i < count; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const power = speed * (0.25 + Math.random() * 0.75);
+      spawnParticle(
+        x,
+        y,
+        Math.cos(angle) * power,
+        Math.sin(angle) * power,
+        theme,
+        theme.id === "ice" ? 3.4 : 3,
+        0.5 + Math.random() * 0.5
+      );
+    }
+  }
+
+  /** 핀치 충전 중 손끝으로 모여드는 작은 입자 */
+  function spawnChargeSpark(charge, theme) {
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 40 + Math.random() * 30;
+    const x = charge.x + Math.cos(angle) * distance;
+    const y = charge.y + Math.sin(angle) * distance;
+    const pull = 120 + charge.value * 180;
+
+    spawnParticle(
+      x,
+      y,
+      -Math.cos(angle) * pull,
+      -Math.sin(angle) * pull,
+      theme,
+      1.8 + charge.value * 1.8,
+      0.35 + Math.random() * 0.3
+    );
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 그리기                                                           */
+  /* ---------------------------------------------------------------- */
+
+  function draw() {
+    const hasCharge = Object.values(charges).some((charge) => charge.value > 0.01);
+    if (!projectiles.length && !particles.length && !hasCharge && flash <= 0.01) return;
+
+    if (flash > 0.01) {
+      const theme = MODES[mode] || MODES.fire;
+      push();
+      blendMode(ADD);
+      noStroke();
+      fill(theme.glow[0], theme.glow[1], theme.glow[2], flash * 34);
+      rect(0, 0, width, height);
+      pop();
+    }
+
+    push();
+    blendMode(ADD);
+    noStroke();
+
+    // 발사체 궤적
+    for (const p of projectiles) {
+      const theme = MODES[p.theme] || MODES.fire;
+      for (let i = 0; i < p.trail.length; i += 1) {
+        const t = i / p.trail.length;
+        const point = p.trail[i];
+        fill(theme.glow[0], theme.glow[1], theme.glow[2], 22 + t * 70);
+        circle(point.x, point.y, p.radius * (0.5 + t * 1.2));
+      }
+    }
+
+    // 발사체 본체 (바깥 글로우 → 중간 → 흰 코어)
+    for (const p of projectiles) {
+      const theme = MODES[p.theme] || MODES.fire;
+      const fade = Math.min(1, p.life / 0.35);
+
+      fill(theme.edge[0], theme.edge[1], theme.edge[2], 40 * fade);
+      circle(p.x, p.y, p.radius * 4.4);
+      fill(theme.glow[0], theme.glow[1], theme.glow[2], 70 * fade);
+      circle(p.x, p.y, p.radius * 2.6);
+      fill(theme.glow[0], theme.glow[1], theme.glow[2], 150 * fade);
+      circle(p.x, p.y, p.radius * 1.5);
+      fill(theme.core[0], theme.core[1], theme.core[2], 235 * fade);
+      circle(p.x, p.y, p.radius * 0.85);
+    }
+
+    // 파티클
+    for (const particle of particles) {
+      const theme = MODES[particle.theme] || MODES.fire;
+      const t = Math.max(0, particle.life / particle.maxLife);
+      fill(theme.glow[0], theme.glow[1], theme.glow[2], 26 + t * 130);
+      circle(particle.x, particle.y, particle.size * (0.6 + t * 1.6));
+      if (t > 0.6) {
+        fill(theme.core[0], theme.core[1], theme.core[2], 120 * t);
+        circle(particle.x, particle.y, particle.size * 0.7);
+      }
+    }
+
+    // 핀치 충전 오브
+    for (const charge of Object.values(charges)) {
+      if (charge.value <= 0.01) continue;
+      const theme = MODES[mode] || MODES.fire;
+      const value = charge.value;
+      const radius = 26 + value * 30;
+
+      fill(theme.edge[0], theme.edge[1], theme.edge[2], 26 * value);
+      circle(charge.x, charge.y, radius * 2.3);
+      fill(theme.glow[0], theme.glow[1], theme.glow[2], 70 * value);
+      circle(charge.x, charge.y, radius * 1.35);
+      fill(theme.core[0], theme.core[1], theme.core[2], 170 * value);
+      circle(charge.x, charge.y, radius * 0.7);
+
+      // 회전하는 충전 링
+      noFill();
+      stroke(theme.core[0], theme.core[1], theme.core[2], 210);
+      strokeWeight(2);
+      const start = (frameCount * 4) % 360;
+      arc(charge.x, charge.y, radius * 2, radius * 2, start, start + 100 + value * 220);
+
+      stroke(theme.glow[0], theme.glow[1], theme.glow[2], 140);
+      const start2 = (frameCount * -3) % 360;
+      arc(charge.x, charge.y, radius * 2 + 10, radius * 2 + 10, start2, start2 + 80);
+      noStroke();
+    }
+
+    blendMode(BLEND);
+    pop();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 정리                                                             */
+  /* ---------------------------------------------------------------- */
+
+  function reset() {
+    projectiles = [];
+    particles = [];
+    charges = {};
+    cooldowns = {};
+    shotsFired = 0;
+    flash = 0;
+    updateCount();
+  }
+
+  return {
+    init,
+    update,
+    draw,
+    setMode,
+    reset,
+    MODES,
+    MODE_ORDER,
+    /** 다른 모듈(게임 등)에서 폭발/충격 이펙트를 낼 때 사용하는 공개 API */
+    burst(x, y, count = 16, speed = 220, themeId) {
+      const theme = MODES[themeId] || MODES[mode] || MODES.fire;
+      burst(x, y, theme, count, speed);
+    },
+    /** 현재 모드의 색상 묶음 (없으면 불꽃) */
+    theme() {
+      return MODES[mode] || MODES.fire;
+    },
+    get mode() {
+      return mode;
+    },
+    get shots() {
+      return shotsFired;
+    },
+  };
+})();
+
+</script>
+    <script>
+/**
+ * game.js
+ * ------------------------------------------------------------
+ * 손으로 하는 종스크롤 슈팅 게임 (1942 / 갤러그 스타일)
+ *
+ *  - 손(손바닥 중심)을 움직이면 전투기가 따라옵니다.
+ *  - 자동 연사, 핀치(또는 Space)로 화면 전체 폭탄.
+ *  - 웨이브마다 적 편대가 내려오고, 5웨이브마다 보스 등장.
+ *  - 카메라/손이 없어도 ←↑↓→ (또는 WASD)로 플레이할 수 있습니다.
+ *
+ *  이펙트(폭발 파티클)는 magic.js 의 Magic.burst() 를 재사용합니다.
+ */
+
+const Game = (() => {
+  const STATE = {
+    READY: "ready",
+    PLAYING: "playing",
+    PAUSED: "paused",
+    OVER: "over",
+  };
+
+  /** 적 종류별 기본 능력치 (웨이브에 따라 일부 증가) */
+  const ENEMY_TYPES = {
+    scout: { hp: 1, radius: 15, score: 100, speed: 64, sway: 28, fire: 0 },
+    gunner: { hp: 3, radius: 19, score: 260, speed: 56, sway: 48, fire: 1.6 },
+    diver: { hp: 2, radius: 17, score: 160, speed: 112, sway: 66, fire: 0 },
+    boss: { hp: 34, radius: 44, score: 3200, speed: 42, sway: 0, fire: 1.25 },
+  };
+
+  /** 적 색상 (몸통 / 테두리) */
+  const ENEMY_COLORS = {
+    scout: { body: [255, 104, 112], edge: [255, 196, 170] },
+    gunner: { body: [199, 132, 255], edge: [240, 218, 255] },
+    diver: { body: [255, 164, 70], edge: [255, 232, 168] },
+    boss: { body: [255, 82, 148], edge: [255, 220, 240] },
+  };
+
+  let state = STATE.READY;
+
+  /* ---------------------------------------------------------------- */
+  /* 상태값                                                           */
+  /* ---------------------------------------------------------------- */
+
+  let player = null;
+  let bullets = [];
+  let enemyBullets = [];
+  let enemies = [];
+  let popups = [];
+  let stars = [];
+
+  let score = 0;
+  let best = 0;
+  let wave = 0;
+  let bombs = CONFIG.game.bombs.start;
+  let bombCooldown = 0;
+  let combo = 0;
+  let comboTimer = 0;
+
+  let pending = []; // 이번 웨이브에 남은 스폰 이벤트
+  let waveTime = 0;
+  let waveCleared = false;
+  let nextWaveTimer = 0;
+
+  let banner = null;
+  let shake = 0;
+  let hoverHint = 0; // 손/마우스가 안 보인 시간
+  let prevPinching = false;
+
+  /** 마우스/터치 포인터 (손이 없을 때 조종, 마지막 위치를 계속 따라감) */
+  let pointer = { x: null, y: null };
+
+  let hudTimer = 0;
+  let initialized = false;
+
+  /* ---------------------------------------------------------------- */
+  /* 초기화 / 시작                                                    */
+  /* ---------------------------------------------------------------- */
+
+  function init() {
+    if (initialized) return;
+    initialized = true;
+
+    best = readBest();
+    buildStars();
+
+    document.getElementById("game-start")?.addEventListener("click", () => start());
+    document.getElementById("game-pause")?.addEventListener("click", () => togglePause());
+
+    syncHud(true);
+  }
+
+  function start() {
+    // 카메라 오류 안내가 캔버스를 덮고 있으면 게임이 보이도록 잠시 숨깁니다.
+    const cameraErrorCard = document.getElementById("camera-error");
+    const cameraUnavailable = cameraErrorCard ? !cameraErrorCard.hidden : false;
+
+    if (typeof HUD !== "undefined") {
+      HUD.hideCameraError();
+      HUD.hideCanvasHint();
+      if (cameraUnavailable) {
+        HUD.setStatus("error", "카메라 없이 플레이 중 · 키보드로 조종");
+      }
+    }
+
+    resetGame();
+    state = STATE.PLAYING;
+    wave = 0;
+    nextWave();
+    syncHud(true);
+  }
+
+  /** 대기 상태로 되돌리기 (엔티티/점수 초기화) */
+  function reset() {
+    resetGame();
+    state = STATE.READY;
+    wave = 0;
+    banner = null;
+    syncHud(true);
+  }
+
+  function resetGame() {
+    const cfg = CONFIG.game;
+    player = {
+      x: width / 2,
+      y: height - 90,
+      targetX: width / 2,
+      targetY: height - 90,
+      hp: cfg.player.hp,
+      maxHp: cfg.player.hp,
+      radius: cfg.player.radius,
+      invuln: 1.2,
+      fireTimer: 0,
+    };
+
+    bullets = [];
+    enemyBullets = [];
+    enemies = [];
+    popups = [];
+    pending = [];
+    score = 0;
+    combo = 0;
+    comboTimer = 0;
+    bombs = cfg.bombs.start;
+    bombCooldown = 0;
+    waveTime = 0;
+    waveCleared = false;
+    nextWaveTimer = 0;
+    shake = 0;
+    hoverHint = 0;
+    prevPinching = false;
+    buildStars();
+  }
+
+  function togglePause() {
+    if (state === STATE.PLAYING) {
+      state = STATE.PAUSED;
+      syncHud(true);
+    } else if (state === STATE.PAUSED) {
+      state = STATE.PLAYING;
+      syncHud(true);
+    }
+  }
+
+  /** 마우스/터치 좌표를 전투기 목표로 지정 */
+  function setPointer(x, y) {
+    if (typeof x !== "number" || typeof y !== "number") return;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    pointer.x = x;
+    pointer.y = y;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 웨이브 구성                                                      */
+  /* ---------------------------------------------------------------- */
+
+  function nextWave() {
+    const cfg = CONFIG.game;
+    wave += 1;
+    waveTime = 0;
+    waveCleared = false;
+    nextWaveTimer = 0;
+    pending = buildWave(wave);
+
+    if (wave % cfg.wave.bossEvery === 0) {
+      banner = { text: "WARNING", sub: "BOSS APPROACHING", timer: 1.9, duration: 1.9 };
+    } else {
+      banner = { text: `WAVE ${wave}`, sub: `${5 + Math.floor(wave / 2)}척 편대 접근`, timer: 1.4, duration: 1.4 };
+    }
+
+    // 3웨이브마다 폭탄 보급
+    if (wave % 3 === 0) bombs = Math.min(cfg.bombs.max, bombs + 1);
+    syncHud(true);
+  }
+
+  /** 웨이브별 스폰 이벤트 목록 (t = 웨이브 시작 후 초) */
+  function buildWave(w) {
+    const cfg = CONFIG.game;
+    const events = [];
+
+    if (w % cfg.wave.bossEvery === 0) {
+      events.push({ t: 0.8, kind: "boss", x: width / 2 });
+      return events;
+    }
+
+    // 1) 지그재그 편대
+    const scoutCount = Math.min(5 + Math.floor(w / 2), 8);
+    for (let i = 0; i < scoutCount; i += 1) {
+      events.push({
+        t: 0.2 + i * 0.16,
+        kind: "scout",
+        x: width * 0.2 + (width * 0.6 * i) / Math.max(1, scoutCount - 1),
+      });
+    }
+
+    let t = scoutCount * 0.16 + 1;
+
+    // 2) 저격형 거너 (2웨이브부터)
+    if (w >= 2) {
+      const gunners = Math.min(1 + Math.floor(w / 3), 3);
+      for (let i = 0; i < gunners; i += 1) {
+        events.push({
+          t: t + i * 0.35,
+          kind: "gunner",
+          x: width * (0.25 + 0.5 * (gunners === 1 ? 0.5 : i / (gunners - 1))),
+        });
+      }
+      t += gunners * 0.35 + 0.9;
+    }
+
+    // 3) 돌진형 다이버
+    const divers = 2 + Math.min(4, Math.floor(w / 2));
+    for (let i = 0; i < divers; i += 1) {
+      events.push({
+        t: t + i * 0.28,
+        kind: "diver",
+        x: 70 + Math.random() * (width - 140),
+      });
+    }
+
+    return events;
+  }
+
+  function spawnFromEvent(event) {
+    const base = ENEMY_TYPES[event.kind];
+    const difficulty = 1 + Math.min(wave - 1, 12) * 0.06;
+    const x = event.x ?? width / 2;
+
+    const enemy = {
+      kind: event.kind,
+      x,
+      baseX: x,
+      y: -40,
+      radius: base.radius,
+      hp: event.kind === "boss" ? Math.round(base.hp + wave * 6) : base.hp + (wave >= 7 ? 1 : 0),
+      maxHp: 0,
+      speed: base.speed * difficulty,
+      sway: base.sway,
+      phase: Math.random() * Math.PI * 2,
+      t: 0,
+      hurt: 0,
+      dead: false,
+      score: Math.round(base.score * (1 + wave * 0.05)),
+      fireEvery: base.fire,
+      fireTimer: base.fire ? 0.8 + Math.random() * 0.8 : 0,
+      targetY: event.kind === "gunner" ? 90 + Math.random() * 70 : 110,
+    };
+    enemy.maxHp = enemy.hp;
+    enemies.push(enemy);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 매 프레임 갱신                                                   */
+  /* ---------------------------------------------------------------- */
+
+  function update(dt, hands = [], analyses = []) {
+    dt = Math.min(Math.max(dt || 0, 0), 0.05);
+
+    if (state === STATE.READY) {
+      updateStars(dt, 0.35);
+      return;
+    }
+
+    if (state === STATE.PAUSED) return;
+
+    updateStars(dt, 1);
+    if (state === STATE.OVER) return updateHudTimerOnly(dt);
+
+    /* ---- 플레이어 조종 (손 → 키보드 → 마우스 순서) ---- */
+    const cfg = CONFIG.game;
+    let controlled = false;
+
+    if (hands.length) {
+      const hand = hands[0];
+      const wrist = hand.wrist;
+      const palm = hand.middle_finger_mcp || hand.index_finger_mcp;
+      if (wrist && palm) {
+        player.targetX = (wrist.x + palm.x) / 2;
+        player.targetY = (wrist.y + palm.y) / 2;
+        controlled = true;
+        // 손으로 조종하기 시작하면 마우스 위치는 더 이상 쓰지 않습니다.
+        pointer.x = null;
+        pointer.y = null;
+      }
+    }
+
+    // 키보드는 마우스보다 우선 (방향키를 누르면 그 방향으로 이동)
+    const moveSpeed = 340 * dt;
+    let keyboardMoved = false;
+    if (keyIsDown(LEFT_ARROW) || keyIsDown(65)) {
+      player.targetX -= moveSpeed;
+      keyboardMoved = true;
+    }
+    if (keyIsDown(RIGHT_ARROW) || keyIsDown(68)) {
+      player.targetX += moveSpeed;
+      keyboardMoved = true;
+    }
+    if (keyIsDown(UP_ARROW) || keyIsDown(87)) {
+      player.targetY -= moveSpeed;
+      keyboardMoved = true;
+    }
+    if (keyIsDown(DOWN_ARROW) || keyIsDown(83)) {
+      player.targetY += moveSpeed;
+      keyboardMoved = true;
+    }
+    if (keyboardMoved) {
+      controlled = true;
+      // 키보드로 옮긴 위치를 마우스 위치로 기억해 두어 되돌아가지 않게 합니다.
+      pointer.x = player.targetX;
+      pointer.y = player.targetY;
+    }
+
+    // 손도 키보드도 없으면 마지막 마우스/터치 위치를 따라갑니다 (더블클릭 실행용)
+    if (!controlled && pointer.x !== null && pointer.y !== null) {
+      player.targetX = pointer.x;
+      player.targetY = pointer.y;
+      controlled = true;
+    }
+
+    hoverHint = controlled ? 0 : hoverHint + dt;
+
+    const minY = height * cfg.player.minYRatio;
+    const maxY = height * cfg.player.maxYRatio;
+    player.targetX = constrain(player.targetX, 34, width - 34);
+    player.targetY = constrain(player.targetY, minY, maxY);
+
+    const follow = Math.min(1, cfg.player.follow * dt);
+    player.x += (player.targetX - player.x) * follow;
+    player.y += (player.targetY - player.y) * follow;
+    player.invuln = Math.max(0, player.invuln - dt);
+
+    /* ---- 핀치 폭탄 ---- */
+    const pinching = analyses.some((analysis) => analysis?.isPinching);
+    if (pinching && !prevPinching) useBomb();
+    prevPinching = pinching;
+
+    /* ---- 자동 연사 ---- */
+    player.fireTimer -= dt;
+    if (player.fireTimer <= 0) {
+      firePlayerBullets();
+      player.fireTimer = cfg.player.fireInterval;
+    }
+
+    updateBullets(dt);
+    updateEnemies(dt);
+    updateEnemyBullets(dt);
+    updatePopups(dt);
+    resolveCollisions();
+
+    /* ---- 웨이브 진행 ---- */
+    waveTime += dt;
+    while (pending.length && pending[0].t <= waveTime) {
+      spawnFromEvent(pending.shift());
+    }
+
+    if (!waveCleared && pending.length === 0 && enemies.length === 0) {
+      waveCleared = true;
+      nextWaveTimer = cfg.wave.gap;
+      syncHud(true);
+    }
+
+    if (waveCleared) {
+      nextWaveTimer -= dt;
+      if (nextWaveTimer <= 0) nextWave();
+    }
+
+    if (banner) {
+      banner.timer -= dt;
+      if (banner.timer <= 0) banner = null;
+    }
+
+    combo = comboTimer > 0 ? combo : 0;
+    comboTimer = Math.max(0, comboTimer - dt);
+    bombCooldown = Math.max(0, bombCooldown - dt);
+    shake = Math.max(0, shake - dt * 26);
+
+    updateHudTimerOnly(dt);
+  }
+
+  function updateHudTimerOnly(dt) {
+    hudTimer -= dt;
+    if (hudTimer <= 0) {
+      hudTimer = 0.15;
+      syncHud(false);
+    }
+  }
+
+  function updateStars(dt, factor) {
+    for (const star of stars) {
+      star.y += star.speed * factor * dt;
+      if (star.y > height + 4) {
+        star.y = -4;
+        star.x = Math.random() * width;
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 탄 / 적 / 폭탄                                                   */
+  /* ---------------------------------------------------------------- */
+
+  function firePlayerBullets() {
+    const cfg = CONFIG.game;
+    const theme = themeId();
+
+    for (const offset of [-7, 7]) {
+      bullets.push({
+        x: player.x + offset,
+        y: player.y - 16,
+        vx: 0,
+        vy: -cfg.player.bulletSpeed,
+        radius: 4,
+        damage: 1,
+        theme,
+      });
+    }
+    if (bullets.length > 120) bullets.splice(0, bullets.length - 120);
+  }
+
+  function updateBullets(dt) {
+    bullets = bullets.filter((bullet) => {
+      bullet.x += bullet.vx * dt;
+      bullet.y += bullet.vy * dt;
+      return bullet.y > -20;
+    });
+  }
+
+  function updateEnemies(dt) {
+    for (const enemy of enemies) {
+      if (enemy.dead) continue;
+
+      enemy.t += dt;
+      enemy.hurt = Math.max(0, enemy.hurt - dt);
+
+      if (enemy.kind === "boss") {
+        enemy.y += (enemy.targetY - enemy.y) * Math.min(1, dt * 2.4);
+        enemy.x = width / 2 + Math.sin(enemy.t * 0.7) * width * 0.28;
+      } else if (enemy.kind === "gunner") {
+        if (enemy.y < enemy.targetY) enemy.y += enemy.speed * dt;
+        else enemy.y += Math.sin(enemy.t * 1.4) * 0.35;
+        enemy.x = enemy.baseX + Math.sin(enemy.t * 1.3 + enemy.phase) * enemy.sway;
+      } else {
+        enemy.y += enemy.speed * dt;
+        enemy.x = enemy.baseX + Math.sin(enemy.t * 2.2 + enemy.phase) * enemy.sway;
+        if (enemy.kind === "diver") {
+          enemy.x += Math.sin(enemy.t * 3.4 + enemy.phase) * 40 * dt;
+        }
+      }
+
+      // 발사
+      if (enemy.fireEvery > 0 && enemy.y > 0) {
+        enemy.fireTimer -= dt;
+        if (enemy.fireTimer <= 0) {
+          enemy.fireTimer = enemy.fireEvery * (0.75 + Math.random() * 0.7);
+          enemyShoot(enemy);
+        }
+      }
+
+      if (enemy.y > height + 70) enemy.dead = true;
+    }
+
+    enemies = enemies.filter((enemy) => !enemy.dead);
+  }
+
+  function enemyShoot(enemy) {
+    const speed = CONFIG.game.enemyBulletSpeed + Math.min(wave, 8) * 5;
+    const baseAngle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+
+    if (enemy.kind === "boss") {
+      for (let i = -1; i <= 1; i += 1) {
+        spawnEnemyBullet(enemy.x, enemy.y + 20, baseAngle + i * 0.26, speed * 0.92);
+      }
+      return;
+    }
+
+    spawnEnemyBullet(enemy.x, enemy.y + enemy.radius * 0.6, baseAngle, speed);
+  }
+
+  function spawnEnemyBullet(x, y, angle, speed) {
+    enemyBullets.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: 5,
+    });
+    if (enemyBullets.length > 160) enemyBullets.shift();
+  }
+
+  function updateEnemyBullets(dt) {
+    const margin = 40;
+    enemyBullets = enemyBullets.filter((bullet) => {
+      bullet.x += bullet.vx * dt;
+      bullet.y += bullet.vy * dt;
+      return (
+        bullet.x > -margin &&
+        bullet.x < width + margin &&
+        bullet.y > -margin &&
+        bullet.y < height + margin
+      );
+    });
+  }
+
+  function updatePopups(dt) {
+    popups = popups.filter((popup) => {
+      popup.y += popup.vy * dt;
+      popup.life -= dt;
+      return popup.life > 0;
+    });
+  }
+
+  /** 화면 전체 폭탄 */
+  function useBomb() {
+    if (state !== STATE.PLAYING || bombCooldown > 0 || bombs <= 0 || !player) return;
+
+    bombs -= 1;
+    bombCooldown = CONFIG.game.bombs.cooldown;
+    shake = 16;
+
+    Magic.burst(player.x, player.y, 46, 460, themeId());
+    for (const bullet of enemyBullets) {
+      Magic.burst(bullet.x, bullet.y, 3, 90, themeId());
+    }
+    enemyBullets = [];
+
+    for (const enemy of enemies) {
+      if (enemy.dead) continue;
+      enemy.hp -= CONFIG.game.bombs.damage;
+      enemy.hurt = 0.15;
+      if (enemy.hp <= 0) killEnemy(enemy);
+    }
+
+    popups.push({
+      x: width / 2,
+      y: height * 0.6,
+      text: "BOMB!",
+      vy: -40,
+      life: 0.9,
+      size: 26,
+    });
+    syncHud(true);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 충돌                                                             */
+  /* ---------------------------------------------------------------- */
+
+  function resolveCollisions() {
+    // 내 탄환 → 적
+    for (const bullet of bullets) {
+      if (bullet.dead) continue;
+      for (const enemy of enemies) {
+        if (enemy.dead) continue;
+        if (distance(bullet, enemy) < bullet.radius + enemy.radius) {
+          bullet.dead = true;
+          enemy.hp -= bullet.damage;
+          enemy.hurt = 0.12;
+          Magic.burst(bullet.x, bullet.y, 3, 80, bullet.theme);
+          if (enemy.hp <= 0) killEnemy(enemy);
+          break;
+        }
+      }
+    }
+    bullets = bullets.filter((bullet) => !bullet.dead);
+
+    if (!player) return;
+
+    // 적 탄환 → 플레이어
+    for (const bullet of enemyBullets) {
+      if (distance(bullet, player) < bullet.radius + player.radius) {
+        bullet.dead = true;
+        hitPlayer();
+      }
+    }
+    enemyBullets = enemyBullets.filter((bullet) => !bullet.dead);
+
+    // 적 본체 → 플레이어
+    for (const enemy of enemies) {
+      if (enemy.dead) continue;
+      if (distance(enemy, player) < enemy.radius + player.radius) {
+        if (enemy.kind === "boss") {
+          hitPlayer();
+        } else {
+          killEnemy(enemy, true);
+          hitPlayer();
+        }
+      }
+    }
+    enemies = enemies.filter((enemy) => !enemy.dead);
+  }
+
+  function distance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function hitPlayer() {
+    if (!player || player.invuln > 0 || state !== STATE.PLAYING) return;
+
+    player.hp -= 1;
+    player.invuln = 1.6;
+    shake = 12;
+    combo = 0;
+    comboTimer = 0;
+    Magic.burst(player.x, player.y, 26, 300, themeId());
+
+    if (player.hp <= 0) gameOver();
+    syncHud(true);
+  }
+
+  function killEnemy(enemy, silent = false) {
+    if (enemy.dead) return;
+    enemy.dead = true;
+
+    score += enemy.score;
+    combo += 1;
+    comboTimer = 2;
+
+    popups.push({
+      x: enemy.x,
+      y: enemy.y,
+      text: `+${enemy.score}`,
+      vy: -42,
+      life: 0.8,
+      size: 13,
+    });
+
+    if (enemy.kind === "boss") {
+      Magic.burst(enemy.x, enemy.y, 80, 520, themeId());
+      bombs = Math.min(CONFIG.game.bombs.max, bombs + 2);
+      shake = 18;
+      banner = { text: "BOSS DOWN", sub: "+ BOMB", timer: 1.6, duration: 1.6 };
+    } else if (!silent) {
+      Magic.burst(enemy.x, enemy.y, 18, 240, themeId());
+    }
+  }
+
+  function gameOver() {
+    state = STATE.OVER;
+    prevPinching = false;
+    Magic.burst(player.x, player.y, 70, 460, themeId());
+    shake = 20;
+
+    if (score > best) {
+      best = score;
+      writeBest(best);
+    }
+    syncHud(true);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 그리기                                                           */
+  /* ---------------------------------------------------------------- */
+
+  /** 웹캠 위에 깔리는 어두운 우주 배경 + 별 (게임 중에만) */
+  function drawBackdrop() {
+    if (state === STATE.READY) return;
+
+    noStroke();
+    fill(4, 6, 13, 140);
+    rect(0, 0, width, height);
+
+    push();
+    for (const star of stars) {
+      fill(190, 225, 255, star.alpha);
+      circle(star.x, star.y, star.size);
+    }
+    pop();
+
+    // 아래쪽 위험 지대
+    push();
+    noFill();
+    stroke(255, 120, 160, 26);
+    strokeWeight(1);
+    line(0, height - 8, width, height - 8);
+    pop();
+  }
+
+  function draw() {
+    if (state === STATE.READY) {
+      drawStartScreen();
+      return;
+    }
+    if (!player) return;
+
+    push();
+    if (shake > 0.2) {
+      translate(random(-shake, shake) * 0.5, random(-shake, shake) * 0.5);
+    }
+
+    drawEnemies();
+    drawEnemyBullets();
+    drawPlayerBullets();
+    drawPlayer();
+    drawPopups();
+    drawHud();
+
+    pop();
+
+    drawBanner();
+    if (state === STATE.PAUSED) drawPausedOverlay();
+    if (state === STATE.OVER) drawGameOverOverlay();
+  }
+
+  function drawPlayer() {
+    if (player.hp <= 0) return;
+    // 피격 직후에만 깜빡임 (시작 무적 시간에는 그대로 보이게)
+    if (player.invuln > 0 && player.hp < player.maxHp && Math.floor(player.invuln * 14) % 2 === 0) {
+      return;
+    }
+
+    const theme = Magic.theme();
+    const { core, glow, edge } = theme;
+
+    push();
+    translate(player.x, player.y);
+
+    // 엔진 불꽃
+    blendMode(ADD);
+    noStroke();
+    fill(glow[0], glow[1], glow[2], 60);
+    ellipse(0, 18, 30, 46);
+    fill(core[0], core[1], core[2], 110);
+    ellipse(0, 15, 12, 26);
+    blendMode(BLEND);
+
+    // 동체
+    stroke(glow[0], glow[1], glow[2], 220);
+    strokeWeight(2);
+    fill(10, 14, 24, 240);
+    triangle(0, -22, 15, 14, -15, 14);
+
+    // 날개
+    noStroke();
+    fill(edge[0], edge[1], edge[2], 150);
+    triangle(-14, 6, -26, 18, -7, 15);
+    triangle(14, 6, 26, 18, 7, 15);
+
+    // 코어
+    fill(core[0], core[1], core[2]);
+    circle(0, -2, 8);
+    fill(glow[0], glow[1], glow[2], 150);
+    circle(0, -2, 15);
+
+    pop();
+  }
+
+  function drawPlayerBullets() {
+    push();
+    blendMode(ADD);
+    noStroke();
+
+    for (const bullet of bullets) {
+      const theme = Magic.MODES[bullet.theme] || Magic.MODES.fire;
+      const { core, glow } = theme;
+      fill(glow[0], glow[1], glow[2], 70);
+      circle(bullet.x, bullet.y, bullet.radius * 5);
+      fill(glow[0], glow[1], glow[2], 160);
+      ellipse(bullet.x, bullet.y, bullet.radius * 1.6, bullet.radius * 3.4);
+      fill(core[0], core[1], core[2]);
+      ellipse(bullet.x, bullet.y - 4, bullet.radius * 0.9, bullet.radius * 4.2);
+    }
+    blendMode(BLEND);
+    pop();
+  }
+
+  function drawEnemies() {
+    for (const enemy of enemies) {
+      const palette = ENEMY_COLORS[enemy.kind] || ENEMY_COLORS.scout;
+      const flash = enemy.hurt > 0 ? 1 : 0;
+
+      push();
+      translate(enemy.x, enemy.y);
+
+      if (enemy.kind === "boss") {
+        blendMode(ADD);
+        noStroke();
+        fill(palette.body[0], palette.body[1], palette.body[2], 40);
+        circle(0, 0, enemy.radius * 3.2);
+        blendMode(BLEND);
+        rotate(Math.sin(enemy.t * 0.8) * 0.1);
+
+        noStroke();
+        fill(flash ? 255 : palette.body[0], flash ? 255 : palette.body[1], flash ? 255 : palette.body[2]);
+        drawPolygon(6, enemy.radius, Math.PI / 6);
+        fill(flash ? 255 : palette.edge[0], flash ? 255 : palette.edge[1], flash ? 255 : palette.edge[2], 220);
+        drawPolygon(6, enemy.radius * 0.62, 0);
+        fill(12, 10, 20, 235);
+        drawPolygon(6, enemy.radius * 0.42, Math.PI / 6);
+        fill(255, 220, 240);
+        circle(0, 0, enemy.radius * 0.34);
+      } else {
+        blendMode(ADD);
+        noStroke();
+        fill(palette.body[0], palette.body[1], palette.body[2], 34);
+        circle(0, 0, enemy.radius * 2.6);
+        blendMode(BLEND);
+
+        noStroke();
+        fill(flash ? 255 : palette.body[0], flash ? 255 : palette.body[1], flash ? 255 : palette.body[2]);
+
+        if (enemy.kind === "scout") {
+          quad(0, -enemy.radius, enemy.radius, 0, 0, enemy.radius, -enemy.radius, 0);
+        } else if (enemy.kind === "diver") {
+          triangle(0, enemy.radius + 4, enemy.radius, -enemy.radius, -enemy.radius, -enemy.radius);
+        } else {
+          drawPolygon(5, enemy.radius, enemy.t * 0.9);
+        }
+
+        fill(flash ? 255 : palette.edge[0], flash ? 255 : palette.edge[1], flash ? 255 : palette.edge[2], 230);
+        circle(0, 0, enemy.radius * 0.55);
+      }
+
+      pop();
+    }
+  }
+
+  function drawPolygon(sides, radius, rotation) {
+    beginShape();
+    for (let i = 0; i < sides; i += 1) {
+      const angle = rotation + (i / sides) * Math.PI * 2;
+      vertex(Math.cos(angle) * radius, Math.sin(angle) * radius);
+    }
+    endShape(CLOSE);
+  }
+
+  function drawEnemyBullets() {
+    push();
+    blendMode(ADD);
+    noStroke();
+    for (const bullet of enemyBullets) {
+      fill(255, 90, 130, 45);
+      circle(bullet.x, bullet.y, bullet.radius * 5.4);
+      fill(255, 130, 165, 130);
+      circle(bullet.x, bullet.y, bullet.radius * 2.6);
+      fill(255, 240, 245);
+      circle(bullet.x, bullet.y, bullet.radius * 1.05);
+    }
+    blendMode(BLEND);
+    pop();
+  }
+
+  function drawPopups() {
+    push();
+    textAlign(CENTER, CENTER);
+    noStroke();
+    for (const popup of popups) {
+      const alpha = Math.min(1, popup.life / 0.35) * 230;
+      fill(255, 255, 255, alpha);
+      textSize(popup.size);
+      text(popup.text, popup.x, popup.y);
+    }
+    pop();
+  }
+
+  function drawHud() {
+    push();
+
+    // 점수
+    textAlign(LEFT, TOP);
+    noStroke();
+    fill(180, 200, 225, 150);
+    textSize(10);
+    text("SCORE", 18, 14);
+    fill(255);
+    textSize(22);
+    text(score.toLocaleString("ko-KR"), 18, 27);
+
+    // 웨이브
+    textAlign(CENTER, TOP);
+    fill(180, 200, 225, 150);
+    textSize(10.5);
+    text(`WAVE ${wave}`, width / 2, 16);
+    if (combo >= 3 && comboTimer > 0) {
+      fill(255, 212, 121, 230);
+      textSize(12);
+      text(`COMBO ×${combo}`, width / 2, 32);
+    }
+
+    // 최고 점수
+    textAlign(RIGHT, TOP);
+    fill(180, 200, 225, 140);
+    textSize(10);
+    text("BEST", width - 18, 14);
+    fill(220, 230, 245, 210);
+    textSize(14);
+    text(best.toLocaleString("ko-KR"), width - 18, 27);
+
+    // 실드
+    const maxHp = player.maxHp;
+    for (let i = 0; i < maxHp; i += 1) {
+      const cx = 22 + i * 22;
+      const cy = height - 24;
+      if (i < player.hp) {
+        fill(255, 110, 150, 230);
+        circle(cx, cy, 8);
+        fill(255, 220, 235, 90);
+        circle(cx, cy, 15);
+      } else {
+        noFill();
+        stroke(255, 255, 255, 55);
+        strokeWeight(1.5);
+        circle(cx, cy, 10);
+        noStroke();
+      }
+    }
+
+    // 폭탄
+    textAlign(RIGHT, BOTTOM);
+    fill(180, 200, 225, 150);
+    textSize(10);
+    text("BOMB", width - 18, height - 36);
+    fill(255);
+    textSize(16);
+    let bombText = "";
+    for (let i = 0; i < bombs; i += 1) bombText += "◆";
+    text(bombText || "—", width - 18, height - 16);
+
+    // 보스 체력 바
+    const boss = enemies.find((enemy) => enemy.kind === "boss");
+    if (boss) {
+      const barWidth = width * 0.56;
+      const barX = (width - barWidth) / 2;
+      const barY = 52;
+      noStroke();
+      fill(10, 12, 20, 170);
+      rect(barX, barY, barWidth, 8, 4);
+      fill(255, 82, 148);
+      rect(barX, barY, barWidth * Math.max(0, boss.hp / boss.maxHp), 8, 4);
+    }
+
+    // 손이 안 보일 때 안내
+    if (hoverHint > 2 && state === STATE.PLAYING) {
+      textAlign(CENTER, BOTTOM);
+      fill(255, 255, 255, 170);
+      textSize(12);
+      text("손을 화면에 보여주세요 · 마우스나 키보드 ←↑↓→ 로도 조종할 수 있어요", width / 2, height - 58);
+    }
+
+    pop();
+  }
+
+  function drawBanner() {
+    if (!banner) return;
+
+    const t = banner.timer / banner.duration;
+    const alpha = Math.min(1, (1 - t) * 4) * Math.min(1, t * 4);
+    const isBoss = banner.text === "WARNING";
+
+    push();
+    textAlign(CENTER, CENTER);
+    noStroke();
+    fill(4, 6, 13, 150 * alpha);
+    rect(0, height * 0.34 - 44, width, 88);
+
+    if (isBoss) {
+      fill(255, 110, 160, 235 * alpha);
+    } else {
+      fill(255, 255, 255, 235 * alpha);
+    }
+    textSize(isBoss ? 30 : 34);
+    text(banner.text, width / 2, height * 0.34 - 8);
+
+    if (banner.sub) {
+      if (isBoss) {
+        fill(255, 200, 220, 200 * alpha);
+      } else {
+        fill(200, 220, 240, 200 * alpha);
+      }
+      textSize(12);
+      text(banner.sub, width / 2, height * 0.34 + 22);
+    }
+    pop();
+  }
+
+  function drawStartScreen() {
+    const theme = Magic.theme();
+    const cardWidth = Math.min(440, width - 56);
+    const cardHeight = 222;
+    const x = (width - cardWidth) / 2;
+    const y = (height - cardHeight) / 2;
+
+    push();
+
+    // 배경을 살짝 어둡게
+    noStroke();
+    fill(4, 6, 12, 95);
+    rect(0, 0, width, height);
+
+    // 카드
+    fill(8, 11, 19, 225);
+    stroke(theme.glow[0], theme.glow[1], theme.glow[2], 120);
+    strokeWeight(1.5);
+    rect(x, y, cardWidth, cardHeight, 18);
+
+    noStroke();
+    textAlign(CENTER, TOP);
+    fill(theme.core[0], theme.core[1], theme.core[2]);
+    textSize(23);
+    text("HAND POSE SHOOTER", width / 2, y + 24);
+
+    fill(190, 205, 225, 200);
+    textSize(12);
+    text("손을 움직여 전투기를 조종하고 적을 물리치세요", width / 2, y + 58);
+
+    textAlign(LEFT, TOP);
+    textSize(11.5);
+    fill(220, 230, 245, 225);
+    const lines = [
+      "☝️  손을 움직이면 전투기가 따라옵니다 · 자동 연사",
+      "🤏  핀치(또는 Space)로 화면 전체 폭탄",
+      "🖱  마우스 이동으로 조종 · 클릭 = 폭탄",
+      "⌨  ←↑↓→ / WASD 로도 조종할 수 있어요",
+    ];
+    lines.forEach((line, index) => {
+      text(line, x + 26, y + 88 + index * 21);
+    });
+
+    const alpha = 150 + Math.sin(frameCount * 0.08) * 80;
+    textAlign(CENTER, BOTTOM);
+    fill(theme.core[0], theme.core[1], theme.core[2], alpha);
+    textSize(13);
+    text("클릭 또는 Enter 로 시작", width / 2, y + cardHeight - 18);
+
+    pop();
+  }
+
+  function drawPausedOverlay() {
+    push();
+    noStroke();
+    fill(4, 6, 13, 170);
+    rect(0, 0, width, height);
+    textAlign(CENTER, CENTER);
+    fill(255);
+    textSize(30);
+    text("PAUSED", width / 2, height / 2 - 12);
+    fill(190, 200, 220, 200);
+    textSize(12.5);
+    text("P 또는 계속하기 버튼으로 재개", width / 2, height / 2 + 26);
+    pop();
+  }
+
+  function drawGameOverOverlay() {
+    push();
+    noStroke();
+    fill(4, 6, 13, 185);
+    rect(0, 0, width, height);
+
+    textAlign(CENTER, CENTER);
+    fill(255, 110, 150);
+    textSize(38);
+    text("GAME OVER", width / 2, height / 2 - 60);
+
+    fill(255);
+    textSize(20);
+    text(`SCORE ${score.toLocaleString("ko-KR")}`, width / 2, height / 2 - 6);
+
+    fill(190, 200, 220, 200);
+    textSize(13);
+    text(`BEST ${best.toLocaleString("ko-KR")} · WAVE ${wave}`, width / 2, height / 2 + 26);
+
+    fill(255, 255, 255, 180);
+    textSize(12);
+    text("Enter 키 또는 '다시 시작' 버튼으로 재도전", width / 2, height / 2 + 62);
+    pop();
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* 별 / HUD 동기화 / 저장                                           */
+  /* ---------------------------------------------------------------- */
+
+  function buildStars() {
+    stars = [];
+    const count = 70;
+    for (let i = 0; i < count; i += 1) {
+      const layer = Math.random();
+      stars.push({
+        x: Math.random() * (typeof width === "number" ? width : 640),
+        y: Math.random() * (typeof height === "number" ? height : 480),
+        speed: 14 + layer * 60,
+        size: 0.8 + layer * 1.8,
+        alpha: 60 + layer * 160,
+      });
+    }
+  }
+
+  function themeId() {
+    return Magic.mode === "ice" ? "ice" : "fire";
+  }
+
+  function readBest() {
+    try {
+      return Number(localStorage.getItem(CONFIG.game.bestKey)) || 0;
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  function writeBest(value) {
+    try {
+      localStorage.setItem(CONFIG.game.bestKey, String(value));
+    } catch (error) {
+      /* 저장소를 쓸 수 없는 환경은 무시 */
+    }
+  }
+
+  /** HTML 게임 패널 갱신 */
+  function syncHud(force) {
+    const panel = document.getElementById("game-panel");
+    if (!panel) return;
+
+    const statusText = {
+      ready: "대기",
+      playing: "진행 중",
+      paused: "일시정지",
+      over: "게임 오버",
+    }[state];
+
+    panel.dataset.state = state;
+
+    const statusEl = document.getElementById("game-status");
+    if (statusEl) statusEl.textContent = statusText;
+
+    const scoreEl = document.getElementById("game-score");
+    if (scoreEl) scoreEl.textContent = score.toLocaleString("ko-KR");
+
+    const waveEl = document.getElementById("game-wave");
+    if (waveEl) waveEl.textContent = String(Math.max(1, wave));
+
+    const bestEl = document.getElementById("game-best");
+    if (bestEl) bestEl.textContent = best.toLocaleString("ko-KR");
+
+    const startBtn = document.getElementById("game-start");
+    if (startBtn) {
+      startBtn.textContent =
+        state === STATE.OVER ? "다시 시작" : state === STATE.READY ? "게임 시작" : "재시작";
+    }
+
+    const pauseBtn = document.getElementById("game-pause");
+    if (pauseBtn) {
+      pauseBtn.textContent = state === STATE.PAUSED ? "계속하기" : "일시정지";
+      pauseBtn.disabled = state !== STATE.PLAYING && state !== STATE.PAUSED;
+    }
+
+    if (force) {
+      const hint = document.getElementById("game-hint");
+      if (hint) {
+        hint.textContent =
+          state === STATE.PLAYING
+            ? "손을 움직여 조종 · 자동 연사 · 핀치/Space로 폭탄"
+            : state === STATE.PAUSED
+              ? "일시정지 상태 · P 키로 계속"
+              : state === STATE.OVER
+                ? "게임 오버 · 다시 도전해 보세요"
+                : "손을 움직여 조종 · 자동 연사 · 핀치로 폭탄";
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+
+  return {
+    init,
+    start,
+    reset,
+    togglePause,
+    useBomb,
+    setPointer,
+    update,
+    draw,
+    drawBackdrop,
+    STATE,
+    isActive() {
+      return state !== STATE.READY;
+    },
+    isPlaying() {
+      return state === STATE.PLAYING;
+    },
+    get state() {
+      return state;
+    },
+    get score() {
+      return score;
+    },
+    get wave() {
+      return wave;
+    },
+    get enemies() {
+      return enemies.length;
+    },
+    get bombs() {
+      return bombs;
+    },
+    /** 디버깅/확장용: 현재 전투기 상태 사본 */
+    get player() {
+      return player ? { ...player } : null;
+    },
+  };
+})();
+
+</script>
+    <script>
+/**
+ * hud.js
+ * ------------------------------------------------------------
+ * 캔버스 옆 "실시간 분석" 패널(HTML)을 갱신합니다.
+ * p5 의 draw() 안에서 매 프레임 호출되므로,
+ * 카드 DOM 을 미리 만들어 두고 값만 바꾸는 방식으로 처리합니다.
+ */
+
+const HUD = (() => {
+  const els = {};
+  const cards = [];
+  let currentMode = "";
+
+  const HAND_NAMES = {
+    Left: "왼손",
+    Right: "오른손",
+  };
+
+  /** 상태 배지: loading | live | error | idle */
+  function setStatus(state, text) {
+    if (!els.status) return;
+    els.status.dataset.state = state;
+    els.statusText.textContent = text;
+  }
+
+  /** HUD 초기화 (한 번만 호출) */
+  function init(maxHands) {
+    els.status = document.getElementById("status");
+    els.statusText = document.getElementById("status-text");
+    els.panel = document.getElementById("hands-panel");
+    els.empty = document.getElementById("hands-empty");
+    els.badge = document.getElementById("model-badge");
+    els.fps = document.getElementById("stat-fps");
+    els.handCount = document.getElementById("stat-hands");
+    els.mode = document.getElementById("stat-mode");
+
+    els.badge.textContent = [
+      CONFIG.model.runtime,
+      CONFIG.model.modelType,
+      `max ${maxHands}`,
+    ].join(" · ");
+
+    for (let i = 0; i < maxHands; i += 1) {
+      cards.push(createCard(i));
+    }
+  }
+
+  /** 손 하나를 표시하는 카드 DOM 생성 */
+  function createCard(index) {
+    const root = document.createElement("article");
+    root.className = "hand-card";
+    root.hidden = true;
+    root.dataset.gesture = "none";
+
+    root.innerHTML = `
+      <header class="hand-card__head">
+        <span class="hand-card__name">손 ${index + 1}</span>
+        <span class="hand-card__confidence">–</span>
+      </header>
+      <div class="hand-card__gesture">
+        <span class="hand-card__emoji">🖐️</span>
+        <span class="hand-card__label">감지 중…</span>
+      </div>
+      <p class="hand-card__hint">손 모양을 분석하고 있어요</p>
+      <div class="fingers">
+        ${FINGER_ORDER.map(
+          (key) => `
+          <span class="finger" data-finger="${key}" style="--finger-color:${CONFIG.fingers[key].color}">
+            <i class="finger__dot"></i>${CONFIG.fingers[key].label}
+          </span>`
+        ).join("")}
+      </div>
+      <div class="meter">
+        <div class="meter__head">
+          <span>핀치 거리</span>
+          <span class="meter__value">–</span>
+        </div>
+        <div class="meter__track">
+          <div class="meter__fill"></div>
+        </div>
+      </div>
+    `;
+
+    els.panel.appendChild(root);
+
+    return {
+      root,
+      name: root.querySelector(".hand-card__name"),
+      confidence: root.querySelector(".hand-card__confidence"),
+      emoji: root.querySelector(".hand-card__emoji"),
+      label: root.querySelector(".hand-card__label"),
+      hint: root.querySelector(".hand-card__hint"),
+      fingers: root.querySelectorAll(".finger"),
+      meterValue: root.querySelector(".meter__value"),
+      meterFill: root.querySelector(".meter__fill"),
+    };
+  }
+
+  /** 매 프레임 호출: 손 목록 + 분석 결과 반영 */
+  function update(hands, analyses) {
+    els.handCount.textContent = String(hands.length);
+    els.empty.hidden = hands.length > 0;
+
+    cards.forEach((card, index) => {
+      const hand = hands[index];
+      if (!hand) {
+        card.root.hidden = true;
+        return;
+      }
+
+      const analysis = analyses[index];
+      if (!analysis) {
+        card.root.hidden = true;
+        return;
+      }
+
+      const isPinching = analysis.isPinching;
+
+      card.root.hidden = false;
+      card.root.dataset.gesture = analysis.gesture.id;
+      card.root.classList.toggle("is-pinching", isPinching);
+
+      const name = HAND_NAMES[hand.handedness] || `손 ${index + 1}`;
+      card.name.textContent = name;
+      card.confidence.textContent =
+        typeof hand.confidence === "number"
+          ? `${Math.round(hand.confidence * 100)}%`
+          : "–";
+
+      card.emoji.textContent = analysis.gesture.emoji;
+      card.label.textContent = analysis.gesture.label;
+      card.hint.textContent = HandAnalyzer.hintFor(analysis.gesture);
+
+      card.fingers.forEach((chip) => {
+        const key = chip.dataset.finger;
+        chip.classList.toggle("is-up", Boolean(analysis.fingers[key]));
+      });
+
+      card.meterValue.textContent = analysis.pinch.toFixed(2);
+      const ratio = HandMath.clamp(analysis.pinch / 1.5);
+      card.meterFill.style.width = `${Math.round(ratio * 100)}%`;
+    });
+  }
+
+  /** FPS 표시 (초당 1~2회만 갱신) */
+  function setFps(fps) {
+    els.fps.textContent = String(Math.round(fps));
+  }
+
+  /** 현재 그리기 모드 표시 */
+  function setMode(text) {
+    if (text === currentMode) return;
+    currentMode = text;
+    els.mode.textContent = text;
+  }
+
+  /** 카메라 첫 프레임이 준비되면 안내 문구 숨김 */
+  function hideCanvasHint() {
+    const hint = document.getElementById("canvas-hint");
+    if (hint) hint.classList.add("is-hidden");
+  }
+
+  /** 카메라 오류 안내 카드 표시 */
+  function showCameraError(info) {
+    const box = document.getElementById("camera-error");
+    if (!box) return;
+
+    document.getElementById("camera-error-title").textContent =
+      info.title || "카메라를 사용할 수 없어요";
+    document.getElementById("camera-error-message").textContent =
+      info.message || "";
+
+    const list = document.getElementById("camera-error-steps");
+    list.innerHTML = "";
+    (info.steps || []).forEach((step) => {
+      const li = document.createElement("li");
+      li.textContent = step;
+      list.appendChild(li);
+    });
+
+    box.hidden = false;
+    hideCanvasHint();
+    setStatus("error", info.title || "카메라 오류");
+  }
+
+  function hideCameraError() {
+    const box = document.getElementById("camera-error");
+    if (box) box.hidden = true;
+  }
+
+  return {
+    init,
+    update,
+    setStatus,
+    setFps,
+    setMode,
+    hideCanvasHint,
+    showCameraError,
+    hideCameraError,
+  };
+})();
+
+</script>
+    <script>
+/**
+ * sketch.js
+ * ------------------------------------------------------------
+ * p5.js 스케치
+ *  1) 웹캠을 직접 getUserMedia 로 열어 오류를 정확히 처리
+ *  2) ml5.handPose 모델 로드
+ *  3) detectStart() 로 실시간 감지 (또는 데모 이미지 1회 분석)
+ *  4) draw() 에서 웹캠(거울 모드) 위에 랜드마크/제스처 그리기
+ *
+ * 손 데이터 형태:
+ *   hands[0].keypoints    → [{x, y, name}, ...] 21개
+ *   hands[0].keypoints3D  → [{x, y, z}, ...]
+ *   hands[0].thumb_tip 등 → {x, y, x3D, y3D, z3D} (이름으로 바로 접근)
+ *   hands[0].handedness   → "Left" | "Right"
+ *   hands[0].confidence   → 0 ~ 1
+ */
+
+let handPose = null;
+let modelLoadPromise = null;
+let video = null;
+let cameraStream = null;
+let cameraReady = false;
+let cameraStartedAt = 0;
+
+let hands = [];
+let connections = [];
+let latestHands = [];
+let latestAnalyses = [];
+
+let captureCanvas = null;
+let captureCtx = null;
+let loopRunning = false;
+let loopPromise = null;
+
+let source = "camera"; // "camera" | "demo"
+let demoImage = null;
+let detectionActive = false;
+
+/** 화면 토글 상태 */
+const view = {
+  skeleton: true,
+  keypoints: true,
+  labels: true,
+};
+
+let lastHudUpdate = 0;
+let lastFpsUpdate = 0;
+
+/** 손가락별 관절 인덱스 → 색상 조회용 테이블 */
+const fingerOfIndex = [];
+
+/* ------------------------------------------------------------------ */
+/* 시작                                                                */
+/* ------------------------------------------------------------------ */
+
+function setup() {
+  HUD.init(CONFIG.model.maxHands);
+  Magic.init();
+  HUD.setStatus("loading", "화면을 준비하는 중…");
+
+  const canvas = createCanvas(CONFIG.canvas.width, CONFIG.canvas.height);
+  canvas.parent("canvas-holder");
+  canvas.elt.setAttribute("aria-label", "웹캠과 손 랜드마크가 표시되는 캔버스");
+
+  buildFingerIndexTable();
+  updateModeText();
+  bindUi();
+  Game.init();
+  frameRate(60);
+
+  // draw() 는 바로 돌고, 카메라/모델은 백그라운드에서 준비합니다.
+  init();
+}
+
+async function init() {
+  // 카메라와 모델을 동시에 준비
+  const [cameraOk, model] = await Promise.all([startCamera(), ensureModel()]);
+
+  if (cameraOk && model) {
+    startDetection();
+    HUD.setStatus("live", "손을 추적하는 중");
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 카메라                                                              */
+/* ------------------------------------------------------------------ */
+
+async function startCamera() {
+  if (cameraReady && isVideoReady()) return true;
+
+  HUD.setStatus("loading", "카메라 권한을 확인하는 중…");
+
+  if (!window.isSecureContext) {
+    if (location.protocol === "file:") {
+      HUD.showCameraError({
+        title: "파일로 열면 카메라를 쓸 수 없어요",
+        message:
+          "브라우저 보안 정책상 file:// 에서는 웹캠이 차단됩니다. 마우스·키보드로 게임을 즐기거나 로컬 서버로 열어 주세요.",
+        steps: [
+          "아래 '🎮 마우스로 게임하기' 버튼을 누르면 바로 플레이할 수 있어요.",
+          "캔버스를 마우스로 움직여 조종하고, 클릭(또는 Space)으로 폭탄을 쏘세요.",
+          "웹캠으로 하려면 터미널에서 python3 -m http.server 8000 실행 후 http://localhost:8000 접속",
+        ],
+      });
+      HUD.setStatus("error", "마우스·키보드로 플레이할 수 있어요");
+      return false;
+    }
+
+    HUD.showCameraError({
+      title: "보안 연결이 아니에요",
+      message: "브라우저는 https 또는 localhost 에서만 카메라를 허용합니다.",
+      steps: [
+        "터미널에서 python3 -m http.server 8000 실행",
+        "http://localhost:8000 으로 다시 접속해 주세요.",
+      ],
+    });
+    return false;
+  }
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    HUD.showCameraError({
+      title: "이 브라우저는 카메라를 지원하지 않아요",
+      message: "Chrome, Edge, Safari 최신 버전에서 열어 주세요.",
+      steps: ["Chrome 또는 Safari를 최신 버전으로 업데이트", "다른 브라우저에서 주소를 다시 열기"],
+    });
+    return false;
+  }
+
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia(CONFIG.camera);
+
+    video = document.createElement("video");
+    video.playsInline = true;
+    video.autoplay = true;
+    video.muted = true;
+    video.srcObject = cameraStream;
+    video.style.cssText =
+      "position:fixed;left:-10px;bottom:-10px;width:2px;height:2px;opacity:0;pointer-events:none;";
+    document.body.appendChild(video);
+
+    await video.play().catch(() => {});
+    await waitForVideo(video, 8000);
+
+    if (!isVideoReady()) {
+      const error = new Error("카메라에서 영상 신호가 오지 않았어요.");
+      error.name = "TimeoutError";
+      throw error;
+    }
+
+    cameraReady = true;
+    cameraStartedAt = millis();
+    HUD.hideCameraError();
+    HUD.setStatus("loading", "카메라 준비 완료 · 모델을 기다리는 중…");
+    return true;
+  } catch (error) {
+    console.error("[camera]", error);
+    stopCamera();
+    HUD.showCameraError(cameraErrorInfo(error));
+    return false;
+  }
+}
+
+/** 카메라 스트림 정리 */
+function stopCamera() {
+  cameraReady = false;
+  detectionActive = false;
+  loopRunning = false;
+
+  if (cameraStream) {
+    cameraStream.getTracks().forEach((track) => track.stop());
+    cameraStream = null;
+  }
+  if (video) {
+    video.srcObject = null;
+    video.remove();
+    video = null;
+  }
+}
+
+/** "다시 시도" 버튼 */
+async function retryCamera() {
+  HUD.hideCameraError();
+  HUD.setStatus("loading", "카메라를 다시 연결하는 중…");
+  stopCamera();
+
+  const cameraOk = await startCamera();
+  if (!cameraOk) return;
+
+  const model = await ensureModel();
+  if (!model) return;
+
+  source = "camera";
+  demoImage = null;
+  updateDemoButton();
+  startDetection();
+  HUD.setStatus("live", "손을 추적하는 중");
+}
+
+/** 웹캠에 실제 첫 프레임이 들어왔는지 확인 */
+function isVideoReady() {
+  return Boolean(video && video.readyState >= 2 && video.videoWidth > 0);
+}
+
+function waitForVideo(element, timeoutMs) {
+  return new Promise((resolve) => {
+    if (element.readyState >= 2 && element.videoWidth > 0) {
+      resolve();
+      return;
+    }
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      element.removeEventListener("loadeddata", finish);
+      resolve();
+    };
+    element.addEventListener("loadeddata", finish);
+    setTimeout(finish, timeoutMs);
+  });
+}
+
+/** getUserMedia 오류를 사용자에게 설명 */
+function cameraErrorInfo(error) {
+  const name = error?.name || "";
+
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    // file:// 로 더블클릭해서 연 경우: 브라우저가 웹캠을 차단합니다.
+    if (location.protocol === "file:") {
+      return {
+        title: "파일로 열면 카메라를 쓸 수 없어요",
+        message:
+          "브라우저 보안 정책상 file:// 에서는 웹캠이 차단됩니다. 마우스·키보드로 게임을 즐기거나, 로컬 서버로 열어 주세요.",
+        steps: [
+          "아래 '마우스로 게임하기' 버튼을 누르면 바로 플레이할 수 있어요.",
+          "웹캠으로 하려면 터미널에서 python3 -m http.server 8000 실행",
+          "http://localhost:8000 으로 접속한 뒤 카메라를 허용",
+        ],
+      };
+    }
+
+    return {
+      title: "카메라 권한이 차단되어 있어요",
+      message:
+        "브라우저 또는 앱이 카메라 사용을 막았습니다. 권한을 허용한 뒤 다시 시도해 주세요.",
+      steps: [
+        "주소창 왼쪽의 자물쇠/카메라 아이콘을 눌러 '카메라 허용'으로 변경",
+        "페이지를 새로고침하거나 아래 '다시 시도' 버튼 클릭",
+        "OpenCode 미리보기 창에서는 카메라가 차단될 수 있어요. Chrome/Safari에서 http://localhost:8000 을 열어 주세요.",
+      ],
+    };
+  }
+
+  if (name === "NotFoundError" || name === "OverconstrainedError") {
+    return {
+      title: "카메라 장치를 찾을 수 없어요",
+      message: "웹캠이 연결되어 있는지 확인해 주세요.",
+      steps: [
+        "USB 웹캠이라면 연결을 다시 확인",
+        "노트북 덮개/카메라 셔터가 닫혀 있지 않은지 확인",
+        "다른 화상회의 앱(Zoom 등)을 종료한 뒤 다시 시도",
+      ],
+    };
+  }
+
+  if (name === "NotReadableError" || name === "AbortError") {
+    return {
+      title: "다른 앱이 카메라를 사용 중이에요",
+      message: "Zoom, Meet, 카메라 앱 등 카메라를 쓰는 프로그램을 종료해 주세요.",
+      steps: [
+        "화상회의/녹화 앱을 모두 종료",
+        "아래 '다시 시도' 버튼 클릭",
+        "그래도 안 되면 브라우저를 완전히 종료 후 다시 실행",
+      ],
+    };
+  }
+
+  if (name === "TimeoutError") {
+    return {
+      title: "카메라 신호가 오지 않아요",
+      message: "권한은 허용됐지만 영상이 들어오지 않습니다.",
+      steps: [
+        "다른 앱이 카메라를 점유하고 있는지 확인",
+        "USB를 뺐다가 다시 연결",
+        "브라우저 새로고침 후 다시 시도",
+      ],
+    };
+  }
+
+  return {
+    title: "카메라를 열지 못했어요",
+    message: error?.message || "알 수 없는 오류가 발생했습니다.",
+    steps: [
+      "브라우저를 새로고침하고 다시 시도",
+      "Chrome 또는 Safari 최신 버전 사용",
+      "카메라 없이 확인하려면 '데모 이미지로 보기'를 눌러 주세요.",
+    ],
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* 모델 / 감지                                                         */
+/* ------------------------------------------------------------------ */
+
+async function ensureModel() {
+  if (handPose?.model) return handPose;
+  if (modelLoadPromise) return modelLoadPromise;
+
+  if (typeof ml5 === "undefined") {
+    HUD.showCameraError({
+      title: "ml5.js를 불러오지 못했어요",
+      message: "인터넷 연결을 확인한 뒤 페이지를 새로고침해 주세요.",
+      steps: [
+        "인터넷 연결 확인 (모델을 CDN에서 내려받습니다)",
+        "광고 차단/방화벽 확장 프로그램 잠시 끄기",
+        "Ctrl/Cmd + Shift + R 로 강력 새로고침",
+      ],
+    });
+    return null;
+  }
+
+  HUD.setStatus("loading", "손 인식 모델을 불러오는 중…");
+
+  modelLoadPromise = (async () => {
+    try {
+      // ml5.handPose() 는 인스턴스를 바로 돌려주고,
+      // 실제 모델 로딩 완료는 instance.ready 로 기다려야 합니다.
+      const instance = ml5.handPose(CONFIG.model);
+      await instance.ready;
+
+      handPose = instance;
+      connections = instance.getConnections();
+      return instance;
+    } catch (error) {
+      console.error("[model]", error);
+      modelLoadPromise = null; // 다음 시도에서 다시 로드
+      HUD.showCameraError({
+        title: "손 인식 모델을 불러오지 못했어요",
+        message: error?.message || "모델 다운로드에 실패했습니다.",
+        steps: [
+          "인터넷 연결을 확인해 주세요",
+          "잠시 후 새로고침 (모델 파일이 큽니다)",
+          "사내망/학교망이라면 방화벽 정책 확인",
+        ],
+      });
+      return null;
+    }
+  })();
+
+  return modelLoadPromise;
+}
+
+function startDetection() {
+  if (!handPose || !cameraReady || source !== "camera" || loopRunning) return;
+  loopPromise = runDetectionLoop();
+}
+
+/**
+ * 실시간 감지 루프.
+ * ml5 의 detectStart(video) 도 가능하지만, 브라우저/환경에 따라
+ * <video> 엘리먼트 프레임이 비어 보이는 경우가 있어
+ * "현재 화면 프레임을 캔버스로 캡처 → detect(canvas)" 방식으로 돌립니다.
+ * (ml5 공식 API 인 detect() 를 그대로 사용합니다)
+ */
+async function runDetectionLoop() {
+  loopRunning = true;
+  detectionActive = true;
+
+  while (loopRunning && source === "camera" && cameraReady) {
+    if (captureVideoFrame()) {
+      try {
+        hands = await handPose.detect(captureCanvas);
+      } catch (error) {
+        console.error("[detect]", error);
+        await delay(300);
+      }
+    }
+    await nextFrame();
+  }
+
+  loopRunning = false;
+  detectionActive = false;
+}
+
+/** 웹캠의 현재 프레임을 캡처용 캔버스에 복사 */
+function captureVideoFrame() {
+  const width_ = video?.videoWidth;
+  const height_ = video?.videoHeight;
+  if (!width_ || !height_) return false;
+
+  if (!captureCanvas) {
+    captureCanvas = document.createElement("canvas");
+    captureCtx = captureCanvas.getContext("2d");
+  }
+  if (captureCanvas.width !== width_ || captureCanvas.height !== height_) {
+    captureCanvas.width = width_;
+    captureCanvas.height = height_;
+  }
+
+  captureCtx.drawImage(video, 0, 0, width_, height_);
+  return true;
+}
+
+function nextFrame() {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+async function stopDetection() {
+  loopRunning = false;
+  if (loopPromise) {
+    // 탭이 숨겨져 rAF 가 멈춘 경우에도 무한 대기하지 않도록 제한
+    await Promise.race([loopPromise, delay(1500)]);
+    loopPromise = null;
+  }
+  detectionActive = false;
+  hands = [];
+}
+
+/** ml5 콜백 (데모 이미지 등 단발 감지에서 사용) */
+function gotHands(results) {
+  hands = results;
+}
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/* ------------------------------------------------------------------ */
+/* 데모 이미지 (카메라 없이 모델 확인)                                 */
+/* ------------------------------------------------------------------ */
+
+async function showDemo() {
+  HUD.hideCameraError();
+
+  const model = await ensureModel();
+  if (!model) return;
+
+  await stopDetection();
+  source = "demo";
+  demoImage = null;
+  hands = [];
+  HUD.setStatus("loading", "데모 이미지를 분석하는 중…");
+
+  try {
+    demoImage = await loadImageElement(CONFIG.demo.imageUrl);
+    const results = await handPose.detect(demoImage);
+    hands = results;
+    HUD.setStatus(
+      results.length ? "live" : "error",
+      results.length
+        ? `데모 이미지 · 손 ${results.length}개`
+        : "데모 이미지에서 손을 찾지 못했어요"
+    );
+    HUD.hideCanvasHint();
+  } catch (error) {
+    console.error("[demo]", error);
+    source = "camera";
+    HUD.setStatus("error", "데모 이미지를 불러오지 못했어요");
+  }
+
+  updateDemoButton();
+}
+
+async function backToCamera() {
+  source = "camera";
+  demoImage = null;
+  hands = [];
+  updateDemoButton();
+
+  if (cameraReady && handPose) {
+    startDetection();
+    HUD.setStatus("live", "손을 추적하는 중");
+    return;
+  }
+
+  const cameraOk = await startCamera();
+  if (!cameraOk) return;
+
+  const model = await ensureModel();
+  if (!model) return;
+
+  startDetection();
+  HUD.setStatus("live", "손을 추적하는 중");
+}
+
+function updateDemoButton() {
+  const button = document.getElementById("demo-btn");
+  if (!button) return;
+  button.textContent = source === "demo" ? "카메라로 돌아가기" : "데모 이미지";
+  button.classList.toggle("is-active", source === "demo");
+}
+
+function loadImageElement(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("이미지를 불러오지 못했습니다."));
+    img.src = url;
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 그리기                                                              */
+/* ------------------------------------------------------------------ */
+
+function draw() {
+  background(...CONFIG.style.background);
+
+  // 마법 이펙트/게임은 초 단위 시간으로 움직입니다.
+  const deltaSeconds = Math.min((deltaTime || 16) / 1000, 0.05);
+  // 게임 중에는 손가락 마법(자유 연사) 입력을 잠시 막고,
+  // 폭발 파티클만 계속 갱신되도록 빈 배열을 넘깁니다.
+  const magicHands = Game.isActive() ? [] : latestHands;
+  const magicAnalyses = Game.isActive() ? [] : latestAnalyses;
+
+  if (source === "demo") {
+    if (!demoImage) {
+      latestHands = [];
+      latestAnalyses = [];
+      drawPlaceholder();
+      Game.drawBackdrop();
+      Game.update(deltaSeconds, [], []);
+      Game.draw();
+      Magic.update(deltaSeconds, [], []);
+      Magic.draw();
+      tickStats();
+      return;
+    }
+    HUD.hideCanvasHint();
+    const transform = getTransform();
+    drawMirroredSource(demoImage, transform);
+    Game.drawBackdrop();
+    renderHands(transform);
+    Game.update(deltaSeconds, latestHands, latestAnalyses);
+    Game.draw();
+    Magic.update(deltaSeconds, magicHands, magicAnalyses);
+    Magic.draw();
+    tickStats();
+    return;
+  }
+
+  if (!cameraReady || !isVideoReady()) {
+    latestHands = [];
+    latestAnalyses = [];
+    drawPlaceholder();
+    Game.drawBackdrop();
+    Game.update(deltaSeconds, [], []);
+    Game.draw();
+    Magic.update(deltaSeconds, [], []);
+    Magic.draw();
+    tickStats();
+    return;
+  }
+
+  HUD.hideCanvasHint();
+  const transform = getTransform();
+  drawMirroredSource(video, transform);
+  Game.drawBackdrop();
+  renderHands(transform);
+  drawNoHandsHint();
+  Game.update(deltaSeconds, latestHands, latestAnalyses);
+  Game.draw();
+  Magic.update(deltaSeconds, magicHands, magicAnalyses);
+  Magic.draw();
+  tickStats();
+}
+
+/** 화면(캔버스) 좌표계 변환 정보 */
+function getTransform() {
+  const element = source === "demo" ? demoImage : video;
+  const sourceWidth =
+    element?.videoWidth || element?.naturalWidth || CONFIG.canvas.width;
+  const sourceHeight =
+    element?.videoHeight || element?.naturalHeight || CONFIG.canvas.height;
+
+  // 카메라는 화면을 꽉 채우고(cover), 데모 이미지는 전체가 보이도록(contain)
+  const fit = source === "demo" ? Math.min : Math.max;
+  const scale = sourceWidth && sourceHeight ? fit(width / sourceWidth, height / sourceHeight) : 1;
+
+  return {
+    scale,
+    dx: (width - sourceWidth * scale) / 2,
+    dy: (height - sourceHeight * scale) / 2,
+  };
+}
+
+/** 영상/이미지를 거울처럼 좌우 반전해서 그리기 */
+function drawMirroredSource(element, transform) {
+  const sourceWidth = element.videoWidth || element.naturalWidth;
+  const sourceHeight = element.videoHeight || element.naturalHeight;
+  const drawWidth = sourceWidth * transform.scale;
+  const drawHeight = sourceHeight * transform.scale;
+  const dx = (width - drawWidth) / 2;
+  const dy = (height - drawHeight) / 2;
+
+  push();
+  translate(width, 0);
+  scale(-1, 1);
+  drawingContext.drawImage(element, dx, dy, drawWidth, drawHeight);
+  pop();
+
+  // 살짝 어둡게 + 비네팅 느낌
+  noStroke();
+  fill(6, 8, 14, 38);
+  rect(0, 0, width, height);
+}
+
+/** 손 랜드마크 좌표를 캔버스 좌표로 변환 */
+function mapHand(hand, transform) {
+  const keypoints = hand.keypoints.map((point) => ({
+    name: point.name,
+    x: transform.dx + point.x * transform.scale,
+    y: transform.dy + point.y * transform.scale,
+  }));
+
+  const mapped = {
+    handedness: hand.handedness,
+    confidence: hand.confidence,
+    keypoints,
+  };
+
+  // 이름으로 접근하는 keypoint (thumb_tip 등)
+  for (const keypoint of keypoints) {
+    mapped[keypoint.name] = { x: keypoint.x, y: keypoint.y };
+  }
+
+  return mapped;
+}
+
+function renderHands(transform) {
+  latestHands = hands.map((hand) => mapHand(hand, transform));
+  latestAnalyses = latestHands.map((hand) => HandAnalyzer.analyze(hand));
+  latestHands.forEach((hand, index) => drawHand(hand, latestAnalyses[index]));
+}
+
+/** HUD/FPS 갱신 (DOM 비용을 줄이기 위해 8fps 정도로 제한) */
+function tickStats() {
+  if (millis() - lastHudUpdate > 120) {
+    lastHudUpdate = millis();
+    HUD.update(latestHands, latestAnalyses);
+  }
+  if (millis() - lastFpsUpdate > 500) {
+    lastFpsUpdate = millis();
+    HUD.setFps(frameRate());
+  }
+}
+
+/** 손 하나: 뼈대 → 관절점 → 손끝 → 핀치 */
+function drawHand(hand, analysis) {
+  if (view.skeleton) drawSkeleton(hand);
+  if (view.keypoints) drawKeypoints(hand);
+  drawFingertips(hand);
+  if (analysis.isPinching) drawPinch(hand, analysis);
+  drawWristTag(hand, analysis);
+}
+
+function drawSkeleton(hand) {
+  strokeWeight(3);
+  strokeCap(ROUND);
+
+  for (const [aIndex, bIndex] of connections) {
+    const a = hand.keypoints[aIndex];
+    const b = hand.keypoints[bIndex];
+    if (!a || !b) continue;
+
+    const fingerKey = fingerOfIndex[aIndex] || fingerOfIndex[bIndex];
+    const base = fingerKey ? CONFIG.fingers[fingerKey].color : "#7fe9ff";
+
+    const boneColor = color(base);
+    boneColor.setAlpha(CONFIG.style.skeletonAlpha);
+    stroke(boneColor);
+    line(a.x, a.y, b.x, b.y);
+  }
+}
+
+function drawKeypoints(hand) {
+  noStroke();
+  for (const keypoint of hand.keypoints) {
+    // 바깥쪽 부드러운 빛
+    fill(255, 255, 255, 45);
+    circle(keypoint.x, keypoint.y, CONFIG.style.jointSize + 8);
+    // 안쪽 점
+    fill(255);
+    circle(keypoint.x, keypoint.y, CONFIG.style.jointSize * 0.55);
+  }
+}
+
+function drawFingertips(hand) {
+  noFill();
+
+  for (const key of FINGER_ORDER) {
+    const { color: hex, tipIndex, label } = CONFIG.fingers[key];
+    const tip = hand.keypoints[tipIndex];
+    if (!tip) continue;
+
+    stroke(hex);
+    strokeWeight(2);
+    circle(tip.x, tip.y, CONFIG.style.tipSize);
+
+    fill(hex);
+    noStroke();
+    circle(tip.x, tip.y, 4);
+
+    // 손끝 라벨
+    if (view.labels && key !== "middle") {
+      textSize(CONFIG.style.labelSize);
+      textAlign(LEFT, CENTER);
+      fill(hex);
+      text(label, tip.x + 12, tip.y - 10);
+    }
+  }
+}
+
+function drawPinch(hand, analysis) {
+  const thumb = hand.thumb_tip;
+  const indexFinger = hand.index_finger_tip;
+  const cx = (thumb.x + indexFinger.x) / 2;
+  const cy = (thumb.y + indexFinger.y) / 2;
+  const diameter = analysis.pinch * analysis.scale;
+
+  noFill();
+  stroke(255, 214, 102, 220);
+  strokeWeight(2);
+  circle(cx, cy, diameter + 18);
+
+  stroke(255, 214, 102, 110);
+  strokeWeight(1);
+  line(thumb.x, thumb.y, indexFinger.x, indexFinger.y);
+
+  noStroke();
+  fill(255, 214, 102, 40);
+  circle(cx, cy, diameter + 34);
+}
+
+function drawWristTag(hand, analysis) {
+  const wrist = hand.wrist;
+  if (!wrist) return;
+
+  const textValue = `${analysis.gesture.label} · ${analysis.extendedCount}/5`;
+  textSize(13);
+  const tagWidth = textWidth(textValue) + 20;
+
+  // 라벨 배경
+  noStroke();
+  fill(9, 12, 20, 175);
+  rect(wrist.x - tagWidth / 2, wrist.y + 18, tagWidth, 26, 13);
+
+  fill(255);
+  textAlign(CENTER, CENTER);
+  text(textValue, wrist.x, wrist.y + 31.5);
+}
+
+/** 카메라는 켜졌는데 손이 한동안 안 잡힐 때 도움말 */
+function drawNoHandsHint() {
+  if (hands.length > 0 || !cameraReady) return;
+  if (millis() - cameraStartedAt < 2500) return;
+
+  const message = "손이 잘 안 보이나요? 밝은 곳에서 손바닥을 펴 보세요";
+  push();
+  textSize(13);
+  const boxWidth = textWidth(message) + 28;
+
+  noStroke();
+  fill(9, 12, 20, 175);
+  rect(width / 2 - boxWidth / 2, height - 56, boxWidth, 30, 15);
+
+  fill(255, 255, 255, 200);
+  textAlign(CENTER, CENTER);
+  text(message, width / 2, height - 41);
+  pop();
+}
+
+/** 모델/카메라 준비 전 화면 */
+function drawPlaceholder() {
+  push();
+  // 은은한 스캔 라인 느낌 (안내 문구는 HTML 오버레이가 담당)
+  noStroke();
+  fill(255, 255, 255, 10);
+  for (let y = (frameCount * 2) % 24; y < height; y += 24) {
+    rect(0, y, width, 1);
+  }
+  pop();
+}
+
+/** 관절 인덱스 → 손가락 키 매핑 */
+function buildFingerIndexTable() {
+  for (const key of FINGER_ORDER) {
+    for (const index of CONFIG.fingers[key].range) {
+      fingerOfIndex[index] = key;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* UI 바인딩 / 키보드                                                  */
+/* ------------------------------------------------------------------ */
+
+function bindUi() {
+  document
+    .getElementById("retry-camera")
+    ?.addEventListener("click", retryCamera);
+
+  document.getElementById("use-demo")?.addEventListener("click", showDemo);
+
+  // file:// 로 열어 카메라를 못 쓰는 사용자를 위한 바로 플레이 버튼
+  document.getElementById("game-from-error")?.addEventListener("click", () => {
+    HUD.hideCameraError();
+    HUD.hideCanvasHint();
+    Game.start();
+  });
+
+  document.getElementById("demo-btn")?.addEventListener("click", () => {
+    if (source === "demo") {
+      backToCamera();
+    } else {
+      showDemo();
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 마우스 / 터치                                                     */
+/* ------------------------------------------------------------------ */
+
+/** 캔버스 위에서 일어난 일인지 확인 (사이드 패널 클릭과 구분) */
+function isOverCanvas(event) {
+  const canvasEl = document.querySelector("canvas");
+  if (canvasEl && event && typeof event.clientX === "number" && typeof event.clientY === "number") {
+    const rect = canvasEl.getBoundingClientRect();
+    return (
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom
+    );
+  }
+  return mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height;
+}
+
+function updatePointerFromMouse(event) {
+  if (!isOverCanvas(event)) return;
+  if (mouseX >= 0 && mouseX <= width && mouseY >= 0 && mouseY <= height) {
+    Game.setPointer(mouseX, mouseY);
+  }
+}
+
+function mouseMoved(event) {
+  updatePointerFromMouse(event);
+}
+
+function mouseDragged(event) {
+  updatePointerFromMouse(event);
+}
+
+function touchMoved(event) {
+  updatePointerFromMouse(event);
+  return false;
+}
+
+function mousePressed(event) {
+  if (!isOverCanvas(event)) return true;
+
+  // 대기 / 게임 오버 → 클릭으로 시작
+  if (Game.state === "ready" || Game.state === "over") {
+    updatePointerFromMouse(event);
+    Game.start();
+    return false;
+  }
+
+  // 플레이 중 클릭 → 폭탄
+  if (Game.state === "playing") {
+    Game.useBomb();
+    return false;
+  }
+
+  return true;
+}
+
+function touchStarted(event) {
+  return mousePressed(event);
+}
+
+function touchEnded() {
+  return false;
+}
+
+function keyPressed(event) {
+  const key = (event?.key || "").toLowerCase();
+
+  if (key === "s") {
+    view.skeleton = !view.skeleton;
+  } else if (key === "k") {
+    view.keypoints = !view.keypoints;
+  } else if (key === "l") {
+    view.labels = !view.labels;
+  } else if (key === "f") {
+    toggleFullscreen();
+    return false;
+  } else if (key === "1") {
+    Magic.setMode("fire");
+    return false;
+  } else if (key === "2") {
+    Magic.setMode("ice");
+    return false;
+  } else if (key === "0") {
+    Magic.setMode("off");
+    return false;
+  } else if (key === "c") {
+    Magic.reset();
+    return false;
+  } else if (key === "enter") {
+    if (Game.state === "paused") {
+      Game.togglePause();
+    } else if (Game.state !== "playing") {
+      Game.start();
+    }
+    return false;
+  } else if (key === " " || event?.code === "Space") {
+    if (Game.state === "playing") {
+      Game.useBomb();
+    } else if (Game.state !== "paused") {
+      Game.start();
+    }
+    return false;
+  } else if (key === "p") {
+    Game.togglePause();
+    return false;
+  } else if (key === "g") {
+    Game.reset();
+    return false;
+  } else if (key.startsWith("arrow")) {
+    // 방향키로 페이지가 스크롤되지 않도록
+    return false;
+  } else {
+    return true;
+  }
+
+  updateModeText();
+  return false;
+}
+
+function updateModeText() {
+  const parts = [];
+  if (view.skeleton) parts.push("뼈대");
+  if (view.keypoints) parts.push("관절");
+  if (view.labels) parts.push("라벨");
+  HUD.setMode(parts.length ? parts.join(" + ") : "숨김");
+}
+
+function toggleFullscreen() {
+  const isFull = document.fullscreenElement;
+  if (isFull) {
+    document.exitFullscreen?.();
+  } else {
+    document.documentElement.requestFullscreen?.();
+  }
+}
+
+</script>
+  </body>
+</html>

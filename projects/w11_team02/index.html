@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>용의 결투 · ml5 HandPose</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+        gap: 12px;
+        background: #111;
+        color: #eee;
+        font-family: system-ui, -apple-system, sans-serif;
+        text-align: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+      }
+      canvas {
+        border-radius: 12px;
+      }
+      p {
+        margin: 0;
+        font-size: 13px;
+        color: #888;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>용의 결투</h1>
+    <p>양손의 용을 조종해 불을 뿜고, 상대 용을 쓰러뜨리세요</p>
+
+    <!-- p5.js + ml5.js -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.3/lib/p5.min.js"></script>
+    <script src="https://unpkg.com/ml5@1/dist/ml5.min.js"></script>
+
+    <!-- 우리가 작성하는 코드 -->
+    <script src="./sketch.js"></script>
+  </body>
+</html>
