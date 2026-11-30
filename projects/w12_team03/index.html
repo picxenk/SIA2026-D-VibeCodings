@@ -945,7 +945,7 @@
 
   function hint() {
     if (gameState === 'dying' || gameState === 'over') return;
-    if (char && monster) {
+    if (char && monsters.length) {
       fitStatus('← → 이동 · ↑/Space 점프 · 몬스터에게 닿으면 게임 오버!');
     } else if (char) {
       fitStatus('← → 이동 · ↑/Space 점프 · ' + TOOL_NAMES[tool] + ' 툴');
@@ -1671,6 +1671,15 @@
 
   function updateMonsters() {
     for (let i = monsters.length - 1; i >= 0; i--) updateMonster(monsters[i]);
+    if (!char || gameState !== 'playing') {
+      monsterTimer = 0;
+      return;
+    }
+    monsterTimer++;
+    if (monsterTimer >= MONSTER_SPAWN_FRAMES) {
+      monsterTimer = 0;
+      spawnRandomMonster();
+    }
   }
 
   function fireLaser() {
@@ -1792,7 +1801,8 @@
     clearKeys();
     particles.length = 0;
     char = null;
-    monster = null;
+    monsters = [];
+    lasers = [];
     gameState = 'playing';
     spawnWalker();
     hint();
@@ -1803,7 +1813,10 @@
     hideGameOver();
     clearKeys();
     char = null;
-    monster = null;
+    monsters = [];
+    lasers = [];
+    killCount = 0;
+    updateScore();
     gameState = 'playing';
     liveDot.classList.remove('on');
     hint();
@@ -1812,14 +1825,14 @@
 
   function drawOverlay(now) {
     octx.clearRect(0, 0, W, H);
-    if (!char && !monster && particles.length === 0) return;
+    if (!char && !monsters.length && particles.length === 0) return;
 
-    // monster
-    if (monster) {
-      const mkey = (monster.face < 0 ? 'l' : 'r') + (monster.mouth ? 'c' : 'n');
+    // monsters
+    for (const m of monsters) {
+      const mkey = (m.face < 0 ? 'l' : 'r') + (m.mouth ? 'c' : 'n');
       const mimg = MONSTER_IMGS[mkey];
-      const mbob = Math.abs(monster.vx) > 0.3 ? (Math.floor(now / 90) % 2 === 0 ? 0 : -1) : 0;
-      octx.drawImage(mimg, Math.round(monster.x) - 3, Math.round(monster.y) - 1 + mbob);
+      const mbob = Math.abs(m.vx) > 0.3 ? (Math.floor(now / 90) % 2 === 0 ? 0 : -1) : 0;
+      octx.drawImage(mimg, Math.round(m.x) - 3, Math.round(m.y) - 1 + mbob);
     }
 
     // walker
@@ -1875,7 +1888,7 @@
     let guard = 0;
     while (acc >= STEP && guard++ < 4) {
       updateWalker();
-      updateMonster();
+      updateMonsters();
       checkCatch();
       updateParticles();
       acc -= STEP;
@@ -1984,12 +1997,13 @@
       case 'remove': removeWalker(); break;
       case 'monsterReset':
         if (!char) { setStatus('먼저 캐릭터를 소환하세요.', true); break; }
-        spawnMonster();
+        resetMonsters();
+        spawnInitialMonster();
         setStatus('몬스터를 반대편에 다시 소환했습니다.', true);
         break;
       case 'monsterRemove':
-        if (!monster) { setStatus('몬스터가 없습니다.', true); break; }
-        monster = null;
+        if (!monsters.length) { setStatus('몬스터가 없습니다.', true); break; }
+        resetMonsters();
         setStatus('몬스터를 없앴습니다. 이제 안전합니다.', true);
         break;
       case 'demo': demoScene(); break;
@@ -2077,7 +2091,8 @@
     hideGameOver();
     gameState = 'playing';
     char = null;
-    monster = null;
+    monsters = [];
+    lasers = [];
     const prevPattern = patternIndex;
     const prevBrush = brushPx;
 
@@ -2114,7 +2129,8 @@
     selectTool('walker');
     ensureWalker();
     placeWalker(385, 46);
-    spawnMonster();
+    resetMonsters();
+    spawnInitialMonster();
     setStatus('데모 씬: 몬스터를 피해 구름 위에서 도망쳐 보세요!', true);
   }
 
