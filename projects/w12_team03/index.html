@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PicoPaint</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background-color: #fff;
+    background-image: conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0);
+    background-size: 4px 4px;
+    font-family: "Chicago", "Geneva", "Apple SD Gothic Neo", sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ---------- window ---------- */
+  .paint-app {
+    width: min(1000px, calc(100vw - 36px));
+    background: #fff;
+    border: 2px solid #000;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ---------- menu bar ---------- */
+  .menubar {
+    position: relative;
+    z-index: 30;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 0 8px;
+    border-bottom: 2px solid #000;
+    background: #fff;
+  }
+  .apple {
+    font-size: 20px;
+    line-height: 1;
+    margin-right: 6px;
+    transform: translateY(-1px);
+  }
+  .menu { position: relative; }
+  .menu-label {
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    padding: 6px 10px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: #000;
+  }
+  .menu-label:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .menu.open > .menu-label { background: #000; color: #fff; text-decoration: none; }
+  .dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 216px;
+    padding: 3px;
+    background: #fff;
+    border: 2px solid #000;
+    box-shadow: 3px 3px 0 #000;
+    z-index: 100;
+  }
+  .menu.open .dropdown { display: block; }
+  .dropdown button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 5px 8px;
+    border: 0;
+    background: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: #000;
+    text-align: left;
+    cursor: pointer;
+  }
+  .dropdown button::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    flex: none;
+  }
+  .dropdown button.checked::before { content: "\2713"; font-weight: 700; }
+  .dropdown button:hover,
+  .dropdown button:focus-visible { background: #000; color: #fff; outline: none; }
+  .dropdown .key { margin-left: auto; font-size: 11px; opacity: 0.55; }
+  .dropdown button:hover .key { opacity: 0.85; }
+  .dropdown hr { border: 0; border-top: 1px solid #000; margin: 3px 5px; }
+
+  /* ---------- workspace ---------- */
+  .workspace {
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    background-image: conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0);
+    background-size: 4px 4px;
+  }
+
+  /* ---------- left palette ---------- */
+  .palette {
+    width: 108px;
+    flex: none;
+    align-self: flex-start;
+    background: #fff;
+    border: 2px solid #000;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+  }
+  .tool-btn {
+    width: 100%;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    background: #fff;
+    border: 1px solid transparent;
+    color: #000;
+    cursor: pointer;
+    padding: 0;
+  }
+  .tool-btn svg { width: 24px; height: 24px; display: block; shape-rendering: crispEdges; }
+  .tool-btn:hover { box-shadow: inset 0 0 0 1px #000; }
+  .tool-btn.active { background: #000; color: #fff; box-shadow: none; }
+  .tool-btn:focus-visible { outline: 2px dotted #000; outline-offset: -3px; }
+
+  .divider { border-top: 1px solid #000; margin: 1px 0; }
+
+  .walker-tool {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    padding: 4px 5px;
+    background: #fff;
+    border: 1px solid #000;
+    color: #000;
+    cursor: pointer;
+    font-family: inherit;
+    --icon-bg: #fff;
+  }
+  .walker-tool:hover { box-shadow: inset 0 0 0 1px #000; }
+  .walker-tool.active { background: #000; color: #fff; --icon-bg: #000; }
+  .walker-icon { width: 18px; height: 22px; flex: none; display: block; }
+  .walker-icon svg { display: block; width: 18px; height: 22px; shape-rendering: crispEdges; }
+  .walker-icon .eye { fill: var(--icon-bg); }
+  .walker-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+  .live-dot {
+    width: 6px; height: 6px;
+    margin-left: auto;
+    background: #000;
+    opacity: 0;
+  }
+  .walker-tool.active .live-dot { background: #fff; }
+  .live-dot.on { opacity: 1; animation: blinkdot 1s steps(2, end) infinite; }
+  @keyframes blinkdot { 50% { opacity: 0.25; } }
+
+  .brush-box { padding: 1px 1px 2px; }
+  .mini-label { font-size: 8px; font-weight: 700; letter-spacing: 1.5px; margin-bottom: 4px; }
+  .brush-sizes { display: flex; flex-direction: column; gap: 3px; }
+  .size-btn {
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    background: #fff;
+    border: 1px solid #000;
+    color: #000;
+    cursor: pointer;
+  }
+  .size-btn:hover { box-shadow: inset 0 0 0 1px #000; }
+  .size-btn.active { background: #000; color: #fff; box-shadow: none; }
+  .size-btn span { display: block; width: 100%; background: currentColor; }
+
+  /* ---------- canvas column ---------- */
+  .canvas-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+  .canvas-window {
+    background: #fff;
+    border: 2px solid #000;
+  }
+  .titlebar {
+    position: relative;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    border-bottom: 2px solid #000;
+    background: repeating-linear-gradient(0deg, #000 0 1px, #fff 1px 3px);
+  }
+  .tb-icon {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    width: 12px;
+    height: 12px;
+    background: #fff;
+    border: 1px solid #000;
+    z-index: 1;
+  }
+  .tb-title {
+    margin: 0 auto;
+    background: #fff;
+    padding: 0 16px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    line-height: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    background: #fff;
+    line-height: 0;
+  }
+  #paint, #overlay {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  #paint { cursor: crosshair; touch-action: none; }
+  #paint.walker-cursor { cursor: pointer; }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* ---------- patterns ---------- */
+  .pattern-bar {
+    margin-top: 10px;
+    padding: 5px;
+    background: #fff;
+    border: 2px solid #000;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+  }
+  .swatch {
+    width: 26px;
+    height: 26px;
+    border: 1px solid #000;
+    padding: 0;
+    background: #fff;
+    cursor: pointer;
+    image-rendering: pixelated;
+  }
+  .swatch:hover { box-shadow: 0 0 0 1px #000; }
+  .swatch.active { outline: 2px solid #000; outline-offset: 1px; }
+
+  .statusbar {
+    margin-top: 10px;
+    padding: 4px 7px;
+    background: #fff;
+    border: 2px solid #000;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: Monaco, "Courier New", monospace;
+    font-size: 10px;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  #status { overflow: hidden; text-overflow: ellipsis; }
+  #score { margin-left: auto; flex: none; font-weight: 700; }
+  #coords { flex: none; opacity: 0.65; }
+
+  /* font styles from the menu */
+  .paint-app[data-font="geneva"] { font-family: Geneva, "Apple SD Gothic Neo", sans-serif; }
+  .paint-app[data-font="monaco"] { font-family: Monaco, "Courier New", monospace; }
+  .paint-app[data-font="courier"] { font-family: "Courier New", Courier, monospace; }
+  .paint-app.bold-ui .menubar,
+  .paint-app.bold-ui .walker-label,
+  .paint-app.bold-ui .mini-label,
+  .paint-app.bold-ui .statusbar { font-weight: 700; }
+
+  /* ---------- modal ---------- */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.35);
+  }
+  [hidden] { display: none !important; }
+  .dialog {
+    width: min(380px, calc(100vw - 40px));
+    background: #fff;
+    border: 2px solid #000;
+    box-shadow: 6px 6px 0 #000;
+  }
+  .dialog-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 26px;
+    padding: 0 4px 0 8px;
+    border-bottom: 2px solid #000;
+    background: repeating-linear-gradient(0deg, #000 0 1px, #fff 1px 3px);
+  }
+  .dialog-title span {
+    background: #fff;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .dialog-close {
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border: 1px solid #000;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .dialog-close:hover { background: #000; color: #fff; }
+  .dialog-body {
+    padding: 14px 16px 10px;
+    font-family: Monaco, "Courier New", monospace;
+    font-size: 11.5px;
+    line-height: 1.7;
+  }
+  .dialog-body h2 {
+    margin: 0 0 8px;
+    font-family: "Chicago", Geneva, sans-serif;
+    font-size: 17px;
+    letter-spacing: 0.5px;
+  }
+  .dialog-body p { margin: 0 0 8px; }
+  .dialog-body ul { margin: 0 0 10px; padding-left: 16px; }
+  .dialog-body li { margin-bottom: 2px; }
+  /* ---------- game over ---------- */
+  .gameover {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.18);
+  }
+  .go-panel {
+    width: min(360px, 82%);
+    padding: 0 0 14px;
+    background: #fff;
+    border: 3px solid #000;
+    box-shadow: 8px 8px 0 #000;
+    text-align: center;
+  }
+  .go-strip {
+    height: 12px;
+    border-bottom: 2px solid #000;
+    background: repeating-linear-gradient(0deg, #000 0 1px, #fff 1px 3px);
+  }
+  .go-title {
+    padding: 12px 8px 0;
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    line-height: 1;
+  }
+  .go-sub {
+    margin: 8px 10px 14px;
+    font-family: Monaco, "Courier New", monospace;
+    font-size: 11px;
+  }
+  .go-buttons { display: flex; justify-content: center; gap: 8px; }
+  .go-btn {
+    min-width: 92px;
+    padding: 7px 12px;
+    border: 2px solid #000;
+    background: #fff;
+    color: #000;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+  }
+  .go-btn:hover { background: #000; color: #fff; }
+  .go-btn.primary { background: #000; color: #fff; }
+  .go-btn.primary:hover { background: #fff; color: #000; }
+  .go-hint {
+    margin-top: 10px;
+    font-family: Monaco, "Courier New", monospace;
+    font-size: 9px;
+    opacity: 0.55;
+    letter-spacing: 0.5px;
+  }
+
+  .dialog-actions { display: flex; justify-content: flex-end; padding: 0 16px 14px; }
+  .ok-btn {
+    min-width: 74px;
+    padding: 4px 10px;
+    background: #000;
+    color: #fff;
+    border: 2px solid #000;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ok-btn:hover { background: #fff; color: #000; }
+
+  @media (max-width: 760px) {
+    body { padding: 8px; }
+    .paint-app { width: calc(100vw - 16px); }
+    .workspace { gap: 6px; padding: 6px; }
+    .palette { width: 92px; }
+    .tool-btn { height: 30px; }
+    .menu-label { font-size: 13px; padding: 6px 6px; }
+    .apple { font-size: 17px; margin-right: 2px; }
+  }
+</style>
+</head>
+<body>
+<div class="paint-app" id="app" data-font="chicago">
+
+  <nav class="menubar" aria-label="Menu">
+    <span class="apple" aria-hidden="true">&#9829;</span>
+
+    <div class="menu">
+      <button class="menu-label" type="button">File</button>
+      <div class="dropdown">
+        <button type="button" data-action="new">New<span class="key">&#8984;N</span></button>
+        <button type="button" data-action="save">Save Image&#8230;<span class="key">&#8984;S</span></button>
+        <hr>
+        <button type="button" data-action="about">About PicoPaint&#8230;</button>
+      </div>
+    </div>
+
+    <div class="menu">
+      <button class="menu-label" type="button">Edit</button>
+      <div class="dropdown">
+        <button type="button" data-action="undo">Undo<span class="key">&#8984;Z</span></button>
+        <hr>
+        <button type="button" data-action="new">Clear Canvas</button>
+      </div>
+    </div>
+
+    <div class="menu">
+      <button class="menu-label" type="button">Goodies</button>
+      <div class="dropdown">
+        <button type="button" data-action="spawn">Spawn Walker</button>
+        <button type="button" data-action="remove">Remove Walker</button>
+        <hr>
+        <button type="button" data-action="monsterReset">Reset Monster</button>
+        <button type="button" data-action="monsterRemove">Remove Monster</button>
+        <hr>
+        <button type="button" data-action="demo">Demo Scene</button>
+      </div>
+    </div>
+
+    <div class="menu">
+      <button class="menu-label" type="button">Extras</button>
+      <div class="dropdown">
+        <button type="button" data-action="invert">Invert Canvas</button>
+        <button type="button" data-action="mirror">Mirror Canvas</button>
+        <hr>
+        <button type="button" data-action="hint">How to Play&#8230;</button>
+      </div>
+    </div>
+
+    <div class="menu">
+      <button class="menu-label" type="button">Font</button>
+      <div class="dropdown">
+        <button type="button" data-action="font" data-group="font" data-value="chicago">Chicago</button>
+        <button type="button" data-action="font" data-group="font" data-value="geneva">Geneva</button>
+        <button type="button" data-action="font" data-group="font" data-value="monaco">Monaco</button>
+        <button type="button" data-action="font" data-group="font" data-value="courier">Courier</button>
+      </div>
+    </div>
+
+    <div class="menu">
+      <button class="menu-label" type="button">Style</button>
+      <div class="dropdown">
+        <button type="button" data-action="style" data-group="style" data-value="normal">Normal</button>
+        <button type="button" data-action="style" data-group="style" data-value="bold">Bold</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="workspace">
+    <aside class="palette" aria-label="Tools">
+      <div class="tool-grid" id="toolGrid">
+        <button class="tool-btn" type="button" data-tool="pencil" title="Pencil" aria-label="Pencil">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 20l1.2-4.2L16.5 4.5l3 3L8.2 18.8 4 20z"/>
+            <path d="M14.5 6.5l3 3"/>
+          </svg>
+        </button>
+        <button class="tool-btn" type="button" data-tool="eraser" title="Eraser" aria-label="Eraser">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M5 19h7l7-7-5-5-8 8-1 4z"/>
+            <path d="M11 8l5 5"/>
+          </svg>
+        </button>
+        <button class="tool-btn" type="button" data-tool="spray" title="Spray" aria-label="Spray">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="8" y="10" width="7" height="10"/>
+            <path d="M9 10V7h5v3"/>
+            <circle cx="18" cy="5" r=".8" fill="currentColor"/>
+            <circle cx="20" cy="8" r=".8" fill="currentColor"/>
+            <circle cx="17" cy="9" r=".8" fill="currentColor"/>
+          </svg>
+        </button>
+        <button class="tool-btn" type="button" data-tool="bucket" title="Paint Bucket" aria-label="Paint Bucket">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 12l7-7 6 6-7 7-6-6z"/>
+            <path d="M9 8l5 5"/>
+            <path d="M19 15c1 1.6 1 2.8 0 3.6-1 .8-2-.2-1-1.2"/>
+          </svg>
+        </button>
+        <button class="tool-btn" type="button" data-tool="line" title="Line" aria-label="Line">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M4 20L20 4"/>
+            <rect x="2" y="18" width="4" height="4"/>
+            <rect x="18" y="2" width="4" height="4"/>
+          </svg>
+        </button>
+        <button class="tool-btn" type="button" data-tool="rect" title="Rectangle" aria-label="Rectangle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="4" y="6" width="16" height="12"/>
+          </svg>
+        </button>
+        <button class="tool-btn" type="button" data-tool="fillrect" title="Filled Rectangle" aria-label="Filled Rectangle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="4" y="6" width="16" height="12" fill="currentColor"/>
+          </svg>
+        </button>
+        <button class="tool-btn" type="button" data-tool="roundrect" title="Rounded Rectangle" aria-label="Rounded Rectangle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="4" y="6" width="16" height="12" rx="5"/>
+          </svg>
+        </button>
+        <button class="tool-btn" type="button" data-tool="fillround" title="Filled Rounded Rectangle" aria-label="Filled Rounded Rectangle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="4" y="6" width="16" height="12" rx="5" fill="currentColor"/>
+          </svg>
+        </button>
+        <button class="tool-btn" type="button" data-tool="oval" title="Oval" aria-label="Oval">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <ellipse cx="12" cy="12" rx="8" ry="6"/>
+          </svg>
+        </button>
+        <button class="tool-btn" type="button" data-tool="filloval" title="Filled Oval" aria-label="Filled Oval">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <ellipse cx="12" cy="12" rx="8" ry="6" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <button class="walker-tool" id="walkerTool" type="button" title="캐릭터 소환 · 몬스터가 반대편에 등장 (우클릭: 삭제)">
+        <span class="walker-icon" id="walkerIcon" aria-hidden="true"></span>
+        <span class="walker-label">WALKER</span>
+        <span class="live-dot" id="liveDot"></span>
+      </button>
+
+      <div class="divider"></div>
+
+      <div class="brush-box">
+        <div class="mini-label">BRUSH</div>
+        <div class="brush-sizes" id="brushSizes"></div>
+      </div>
+    </aside>
+
+    <section class="canvas-col">
+      <div class="canvas-window">
+        <div class="titlebar">
+          <span class="tb-icon" aria-hidden="true"></span>
+          <span class="tb-title">untitled</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="paint" width="720" height="460"></canvas>
+          <canvas id="overlay" width="720" height="460"></canvas>
+          <div class="gameover" id="gameOver" hidden>
+            <div class="go-panel" role="dialog" aria-modal="true" aria-labelledby="goTitle">
+              <div class="go-strip"></div>
+              <div class="go-title" id="goTitle">GAME OVER</div>
+              <div class="go-sub">몬스터에게 잡혔습니다!</div>
+              <div class="go-buttons">
+                <button type="button" class="go-btn primary" id="retryBtn">RETRY</button>
+                <button type="button" class="go-btn" id="drawModeBtn">DRAW MODE</button>
+              </div>
+              <div class="go-hint">SPACE / ENTER 다시 시작</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pattern-bar" id="patternBar" aria-label="Patterns"></div>
+
+      <div class="statusbar">
+        <span id="status">툴을 골라 그려보세요.</span>
+        <span id="score">KO 0</span>
+        <span id="coords">X 0 &#183; Y 0</span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="aboutModal" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="dialog-title">
+      <span id="aboutTitle">About PicoPaint</span>
+      <button class="dialog-close" type="button" id="closeAbout" aria-label="Close">&#215;</button>
+    </div>
+    <div class="dialog-body">
+      <h2>PICOPAINT</h2>
+      <p>그림이 곧 발판이 됩니다.</p>
+      <ul>
+        <li>왼쪽 <b>WALKER</b> 버튼을 누르면 캐릭터가 나타납니다.</li>
+        <li>캐릭터가 나타나면 <b>몬스터</b>가 반대편에서 등장해 쫓아옵니다.</li>
+        <li><b>&#8592; &#8594;</b> 로 걷고, <b>&#8593;</b> 또는 <b>Space</b> 로 점프하세요.</li>
+        <li>구름, 언덕, 상자를 그리면 그 위에 올라갈 수 있습니다.</li>
+        <li>몬스터에게 닿으면 튕겨 올라갔다가 떨어지며 게임 오버!<br><b>Space / Enter</b> 로 다시 시작합니다.</li>
+        <li>그리는 중에도 캐릭터와 몬스터는 살아 움직입니다.</li>
+      </ul>
+      <p style="opacity:.65">v1.0 &#183; 1-bit paint &amp; tiny physics</p>
+    </div>
+    <div class="dialog-actions">
+      <button class="ok-btn" type="button" id="okAbout">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     Bitmap canvas
+     ========================================================= */
+  const W = 720;
+  const H = 460;
+  const paint = document.getElementById('paint');
+  const overlay = document.getElementById('overlay');
+  const ctx = paint.getContext('2d');
+  const octx = overlay.getContext('2d');
+  const app = document.getElementById('app');
+  const statusEl = document.getElementById('status');
+  const coordsEl = document.getElementById('coords');
+  const scoreEl = document.getElementById('score');
+
+  paint.width = W; paint.height = H;
+  overlay.width = W; overlay.height = H;
+
+  const bitmap = new Uint8Array(W * H); // 0 = paper, 1 = ink
+  const frame = ctx.createImageData(W, H);
+  const fdata = frame.data;
+  for (let i = 0; i < W * H; i++) fdata[i * 4 + 3] = 255;
+
+  function render() {
+    for (let i = 0, j = 0; i < W * H; i++, j += 4) {
+      const v = bitmap[i] ? 0 : 255;
+      fdata[j] = v; fdata[j + 1] = v; fdata[j + 2] = v;
+    }
+    ctx.putImageData(frame, 0, 0);
+  }
+
+  /* =========================================================
+     Patterns
+     ========================================================= */
+  const PATTERN_DEFS = [
+    ['Solid', ['11111111','11111111','11111111','11111111','11111111','11111111','11111111','11111111']],
+    ['White', ['00000000','00000000','00000000','00000000','00000000','00000000','00000000','00000000']],
+    ['Gray 50%', ['10101010','01010101','10101010','01010101','10101010','01010101','10101010','01010101']],
+    ['Gray 25%', ['11001100','11001100','00110011','00110011','11001100','11001100','00110011','00110011']],
+    ['Hatch', ['00000000','11111111','00000000','00000000','00000000','11111111','00000000','00000000']],
+    ['Cross', ['00100010','00100010','11111111','00100010','00100010','11111111','00100010','00100010']],
+    ['Slash', ['10000000','01000000','00100000','00010000','00001000','00000100','00000010','00000001']],
+    ['Double', ['11000000','01100000','00110000','00011000','00001100','00000110','00000011','10000001']],
+    ['Brick', ['11111111','10000001','10000001','11111111','00010000','00010000','00010000','00010000']],
+    ['Dots', ['00000000','00010000','00000000','00000000','00000000','00000100','00000000','00000000']],
+    ['Speckle', ['01000100','00000000','00010001','00000000','01000100','00000000','00010001','00000000']],
+    ['Grid', ['11111111','10001000','10001000','10001000','11111111','00001000','00001000','00001000']]
+  ];
+  let patternIndex = 0;
+
+  function patBit(x, y) {
+    const rows = PATTERN_DEFS[patternIndex][1];
+    return rows[((y % 8) + 8) % 8].charAt(((x % 8) + 8) % 8) === '1' ? 1 : 0;
+  }
+
+  const patternBar = document.getElementById('patternBar');
+  PATTERN_DEFS.forEach((def, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'swatch' + (idx === 0 ? ' active' : '');
+    btn.title = def[0];
+    btn.setAttribute('aria-label', 'Pattern: ' + def[0]);
+    const c = document.createElement('canvas');
+    c.width = 8; c.height = 8;
+    const cc = c.getContext('2d');
+    const img = cc.createImageData(8, 8);
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        const v = def[1][y].charAt(x) === '1' ? 0 : 255;
+        const j = (y * 8 + x) * 4;
+        img.data[j] = v; img.data[j + 1] = v; img.data[j + 2] = v; img.data[j + 3] = 255;
+      }
+    }
+    cc.putImageData(img, 0, 0);
+    c.style.width = '24px';
+    c.style.height = '24px';
+    btn.appendChild(c);
+    btn.addEventListener('click', () => {
+      patternIndex = idx;
+      document.querySelectorAll('.swatch').forEach((s, i) => s.classList.toggle('active', i === idx));
+    });
+    patternBar.appendChild(btn);
+  });
+
+  /* =========================================================
+     Drawing primitives
+     ========================================================= */
+  const BRUSHES = [1, 2, 3, 5];
+  let brushIdx = 0;
+  let brushPx = BRUSHES[brushIdx];
+
+  function inBounds(x, y) { return x >= 0 && x < W && y >= 0 && y < H; }
+  function plot(x, y, v) {
+    x = Math.round(x); y = Math.round(y);
+    if (inBounds(x, y)) bitmap[y * W + x] = v;
+  }
+  function stamp(cx, cy, size, v) {
+    const off = (size - 1) >> 1;
+    for (let dy = 0; dy < size; dy++) {
+      for (let dx = 0; dx < size; dx++) plot(cx - off + dx, cy - off + dy, v);
+    }
+  }
+  function drawLine(x0, y0, x1, y1, size, v) {
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    x1 = Math.round(x1); y1 = Math.round(y1);
+    let dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    let dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    let guard = 0;
+    while (guard++ < 5000) {
+      stamp(x0, y0, size, v);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  function applyPatternRect(x0, y0, x1, y1) {
+    const ax = Math.min(x0, x1), bx = Math.max(x0, x1);
+    const ay = Math.min(y0, y1), by = Math.max(y0, y1);
+    for (let y = ay; y <= by; y++) {
+      for (let x = ax; x <= bx; x++) plot(x, y, patBit(x, y));
+    }
+  }
+
+  function outlineRect(x0, y0, x1, y1, t) {
+    drawLine(x0, y0, x1, y0, t, 1);
+    drawLine(x0, y1, x1, y1, t, 1);
+    drawLine(x0, y0, x0, y1, t, 1);
+    drawLine(x1, y0, x1, y1, t, 1);
+  }
+
+  function insetFor(y, y0, y1, r) {
+    let dy = 0;
+    if (y < y0 + r) dy = (y0 + r) - y;
+    else if (y > y1 - r) dy = y - (y1 - r);
+    dy = Math.max(0, Math.min(r, dy));
+    return Math.round(r - Math.sqrt(Math.max(0, r * r - dy * dy)));
+  }
+
+  function applyRoundRect(x0, y0, x1, y1, filled) {
+    const ax = Math.min(x0, x1), bx = Math.max(x0, x1);
+    const ay = Math.min(y0, y1), by = Math.max(y0, y1);
+    const w = bx - ax, h = by - ay;
+    if (w < 2 || h < 2) { outlineRect(ax, ay, bx, by, brushPx); return; }
+    const r = Math.min(10, Math.floor(w / 3), Math.floor(h / 3));
+    const t = Math.min(brushPx, 3);
+    for (let y = ay; y <= by; y++) {
+      const ins = insetFor(y, ay, by, r);
+      if (filled) {
+        for (let x = ax + ins; x <= bx - ins; x++) plot(x, y, patBit(x, y));
+      } else {
+        for (let k = 0; k < t; k++) {
+          plot(ax + ins + k, y, 1);
+          plot(bx - ins - k, y, 1);
+        }
+      }
+    }
+    if (!filled) {
+      for (let y = ay; y < ay + t; y++) {
+        const ins = insetFor(y, ay, by, r);
+        for (let x = ax + ins; x <= bx - ins; x++) plot(x, y, 1);
+      }
+      for (let y = by - t + 1; y <= by; y++) {
+        const ins = insetFor(y, ay, by, r);
+        for (let x = ax + ins; x <= bx - ins; x++) plot(x, y, 1);
+      }
+    } else {
+      outlineRect(ax, ay, bx, by, Math.min(brushPx, 2));
+    }
+  }
+
+  function applyOval(x0, y0, x1, y1, filled) {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2;
+    if (rx < 1 || ry < 1) { stamp(cx, cy, brushPx, 1); return; }
+    if (filled) {
+      for (let y = Math.ceil(cy - ry); y <= Math.floor(cy + ry); y++) {
+        const dy = (y - cy) / ry;
+        const span = rx * Math.sqrt(Math.max(0, 1 - dy * dy));
+        for (let x = Math.ceil(cx - span); x <= Math.floor(cx + span); x++) {
+          plot(x, y, patBit(x, y));
+        }
+      }
+    }
+    const steps = Math.max(16, Math.ceil(Math.PI * 2 * Math.max(rx, ry)));
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      stamp(cx + rx * Math.cos(a), cy + ry * Math.sin(a), filled ? Math.min(brushPx, 2) : brushPx, 1);
+    }
+  }
+
+  function applyShape(tool, a, b) {
+    const t = brushPx;
+    const x0 = Math.round(a.x), y0 = Math.round(a.y);
+    const x1 = Math.round(b.x), y1 = Math.round(b.y);
+    if (tool === 'line') { drawLine(x0, y0, x1, y1, t, 1); return; }
+    if (tool === 'rect') { outlineRect(Math.min(x0,x1), Math.min(y0,y1), Math.max(x0,x1), Math.max(y0,y1), t); return; }
+    if (tool === 'fillrect') {
+      const ax = Math.min(x0,x1), bx = Math.max(x0,x1);
+      const ay = Math.min(y0,y1), by = Math.max(y0,y1);
+      applyPatternRect(ax, ay, bx, by);
+      outlineRect(ax, ay, bx, by, Math.min(t, 2));
+      return;
+    }
+    if (tool === 'roundrect') { applyRoundRect(x0, y0, x1, y1, false); return; }
+    if (tool === 'fillround') { applyRoundRect(x0, y0, x1, y1, true); return; }
+    if (tool === 'oval') { applyOval(x0, y0, x1, y1, false); return; }
+    if (tool === 'filloval') { applyOval(x0, y0, x1, y1, true); return; }
+  }
+
+  function bucketFill(sx, sy) {
+    sx = Math.round(sx); sy = Math.round(sy);
+    if (!inBounds(sx, sy)) return;
+    const target = bitmap[sy * W + sx];
+    const visited = new Uint8Array(W * H);
+    const queue = new Int32Array(W * H);
+    let head = 0, tail = 0;
+    const start = sy * W + sx;
+    queue[tail++] = start;
+    visited[start] = 1;
+    while (head < tail) {
+      const i = queue[head++];
+      const x = i % W;
+      const y = (i / W) | 0;
+      bitmap[i] = patBit(x, y);
+      if (x > 0) { const j = i - 1; if (!visited[j] && bitmap[j] === target) { visited[j] = 1; queue[tail++] = j; } }
+      if (x < W - 1) { const j = i + 1; if (!visited[j] && bitmap[j] === target) { visited[j] = 1; queue[tail++] = j; } }
+      if (y > 0) { const j = i - W; if (!visited[j] && bitmap[j] === target) { visited[j] = 1; queue[tail++] = j; } }
+      if (y < H - 1) { const j = i + W; if (!visited[j] && bitmap[j] === target) { visited[j] = 1; queue[tail++] = j; } }
+    }
+  }
+
+  function sprayAt(x, y) {
+    const n = 9 + brushIdx * 5;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * (4 + brushIdx * 2);
+      plot(x + Math.cos(a) * r, y + Math.sin(a) * r, 1);
+    }
+  }
+
+  /* =========================================================
+     Tools, undo, status
+     ========================================================= */
+  const TOOL_NAMES = {
+    pencil: '연필', eraser: '지우개', spray: '스프레이', bucket: '페인트통',
+    line: '직선', rect: '사각형', fillrect: '채운 사각형', roundrect: '둥근 사각형',
+    fillround: '채운 둥근 사각형', oval: '타원', filloval: '채운 타원', walker: '캐릭터'
+  };
+  const SHAPE_TOOLS = ['line', 'rect', 'fillrect', 'roundrect', 'fillround', 'oval', 'filloval'];
+
+  let tool = 'pencil';
+  let undoStack = [];
+
+  function pushUndo() {
+    undoStack.push(bitmap.slice());
+    if (undoStack.length > 24) undoStack.shift();
+  }
+
+  function undo() {
+    const snap = undoStack.pop();
+    if (!snap) {
+      setStatus('되돌릴 작업이 없습니다.');
+      return;
+    }
+    bitmap.set(snap);
+    render();
+    rebuildSolid();
+    setStatus('되돌렸습니다.');
+  }
+
+  function fitStatus(msg) {
+    statusEl.textContent = msg;
+  }
+
+  function setStatus(msg, temporary) {
+    fitStatus(msg);
+    clearTimeout(setStatus._t);
+    if (temporary) {
+      setStatus._t = setTimeout(() => hint(), 2200);
+    }
+  }
+
+  function hint() {
+    if (gameState === 'dying' || gameState === 'over') return;
+    if (char && monster) {
+      fitStatus('← → 이동 · ↑/Space 점프 · 몬스터에게 닿으면 게임 오버!');
+    } else if (char) {
+      fitStatus('← → 이동 · ↑/Space 점프 · ' + TOOL_NAMES[tool] + ' 툴');
+    } else {
+      fitStatus(TOOL_NAMES[tool] + ' 툴 · WALKER를 누르면 캐릭터가 나타납니다');
+    }
+  }
+
+  // brush size buttons
+  const brushSizesEl = document.getElementById('brushSizes');
+  BRUSHES.forEach((px, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'size-btn' + (idx === 0 ? ' active' : '');
+    b.title = px + 'px';
+    b.setAttribute('aria-label', 'Brush ' + px + 'px');
+    const bar = document.createElement('span');
+    bar.style.height = px + 'px';
+    b.appendChild(bar);
+    b.addEventListener('click', () => {
+      brushIdx = idx;
+      brushPx = BRUSHES[idx];
+      document.querySelectorAll('.size-btn').forEach((el, i) => el.classList.toggle('active', i === idx));
+    });
+    brushSizesEl.appendChild(b);
+  });
+
+  const walkerBtn = document.getElementById('walkerTool');
+  const liveDot = document.getElementById('liveDot');
+
+  function selectTool(name) {
+    tool = name;
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('active', b.dataset.tool === name));
+    walkerBtn.classList.toggle('active', name === 'walker');
+    paint.classList.toggle('walker-cursor', name === 'walker');
+    if (name === 'walker') {
+      if (gameState === 'over') {
+        restartRun();
+      } else if (gameState === 'playing') {
+        ensureWalker();
+        if (char) {
+          setStatus('캐릭터와 몬스터가 나타났습니다! ← → 이동 · ↑ 점프', true);
+        }
+      }
+    }
+    hint();
+  }
+
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => selectTool(btn.dataset.tool));
+  });
+
+  /* =========================================================
+     Pointer drawing
+     ========================================================= */
+  let drawing = false;
+  let startPt = null;
+  let lastPt = null;
+  let snapshot = null;
+  let sprayTimer = null;
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  function getPoint(e) {
+    const r = paint.getBoundingClientRect();
+    return {
+      x: clamp(Math.floor((e.clientX - r.left) * (W / r.width)), 0, W - 1),
+      y: clamp(Math.floor((e.clientY - r.top) * (H / r.height)), 0, H - 1)
+    };
+  }
+
+  function updateCoords(p) {
+    coordsEl.textContent = 'X ' + p.x + ' · Y ' + p.y;
+  }
+
+  function startSprayTimer() {
+    stopSprayTimer();
+    sprayTimer = setInterval(() => {
+      if (!drawing || tool !== 'spray' || !lastPt) return;
+      sprayAt(lastPt.x, lastPt.y);
+      render();
+    }, 45);
+  }
+  function stopSprayTimer() {
+    if (sprayTimer) { clearInterval(sprayTimer); sprayTimer = null; }
+  }
+
+  paint.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (gameState !== 'playing') return;
+    const p = getPoint(e);
+    updateCoords(p);
+
+    if (tool === 'walker') {
+      placeWalker(p.x, p.y);
+      return;
+    }
+
+    pushUndo();
+    snapshot = bitmap.slice();
+    drawing = true;
+    startPt = p;
+    lastPt = p;
+    try { paint.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+
+    if (tool === 'pencil') {
+      stamp(p.x, p.y, brushPx, 1); render();
+    } else if (tool === 'eraser') {
+      stamp(p.x, p.y, brushPx, 0); render();
+    } else if (tool === 'spray') {
+      sprayAt(p.x, p.y); render();
+      startSprayTimer();
+    } else if (tool === 'bucket') {
+      bucketFill(p.x, p.y);
+      render();
+      rebuildSolid();
+      drawing = false;
+      setStatus('영역을 채웠습니다.', true);
+    }
+  });
+
+  paint.addEventListener('pointermove', e => {
+    const p = getPoint(e);
+    updateCoords(p);
+    if (!drawing) return;
+
+    if (tool === 'pencil' || tool === 'eraser') {
+      drawLine(lastPt.x, lastPt.y, p.x, p.y, brushPx, tool === 'eraser' ? 0 : 1);
+      lastPt = p;
+      render();
+    } else if (tool === 'spray') {
+      lastPt = p;
+      sprayAt(p.x, p.y);
+      render();
+    } else if (SHAPE_TOOLS.includes(tool)) {
+      bitmap.set(snapshot);
+      applyShape(tool, startPt, p);
+      lastPt = p;
+      render();
+    }
+  });
+
+  function finishStroke() {
+    if (!drawing) return;
+    drawing = false;
+    stopSprayTimer();
+    if (SHAPE_TOOLS.includes(tool) && snapshot && startPt && lastPt) {
+      bitmap.set(snapshot);
+      applyShape(tool, startPt, lastPt);
+      render();
+    }
+    rebuildSolid();
+    hint();
+  }
+
+  paint.addEventListener('pointerup', finishStroke);
+  paint.addEventListener('pointercancel', finishStroke);
+  paint.addEventListener('contextmenu', e => e.preventDefault());
+  paint.addEventListener('pointerleave', () => { if (!drawing) coordsEl.textContent = 'X — · Y —'; });
+
+  /* =========================================================
+     Walker sprite art
+     ========================================================= */
+  const SPRITE = [
+    '.......##.......',
+    '......####......',
+    '.....######.....',
+    '....########....',
+    '...##########...',
+    '..############..',
+    '.##############.',
+    '.##############.',
+    '.##############.',
+    '.###oo####oo###.',
+    '.###oo####oo###.',
+    '.##############.',
+    '.##############.',
+    '..############..',
+    '...##########...',
+    '...###....###...',
+    '...###....###...',
+    '...###....###...',
+    '..####....####..',
+    '..####....####..'
+  ];
+
+  function buildWalkerSVG() {
+    let rects = '';
+    SPRITE.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const ch = row.charAt(x);
+        if (ch === '#') rects += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="currentColor"/>';
+        else if (ch === 'o') rects += '<rect class="eye" x="' + x + '" y="' + y + '" width="1" height="1"/>';
+      }
+    });
+    document.getElementById('walkerIcon').innerHTML =
+      '<svg viewBox="0 0 ' + SPRITE[0].length + ' ' + SPRITE.length + '" aria-hidden="true">' + rects + '</svg>';
+  }
+
+  function makeWalkerCanvas(rows, flip, blink) {
+    const w = rows[0].length, h = rows.length;
+    const c = document.createElement('canvas');
+    c.width = w + 2; c.height = h + 2;
+    const cx = c.getContext('2d');
+    const get = (x, y) => {
+      const row = rows[y];
+      const ch = row.charAt(flip ? (w - 1 - x) : x);
+      return ch === 'o' && blink ? '#' : ch;
+    };
+    // white halo
+    cx.fillStyle = '#fff';
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (get(x, y) === '#') cx.fillRect(x, y, 3, 3);
+      }
+    }
+    // body
+    cx.fillStyle = '#000';
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (get(x, y) === '#') cx.fillRect(x + 1, y + 1, 1, 1);
+      }
+    }
+    // eyes (white)
+    cx.fillStyle = '#fff';
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (get(x, y) === 'o') cx.fillRect(x + 1, y + 1, 1, 1);
+      }
+    }
+    return c;
+  }
+
+  const SPRITE_IMGS = {
+    rn: makeWalkerCanvas(SPRITE, false, false),
+    rb: makeWalkerCanvas(SPRITE, false, true),
+    ln: makeWalkerCanvas(SPRITE, true, false),
+    lb: makeWalkerCanvas(SPRITE, true, true)
+  };
+
+  // keep the halo constructor's canvas size in sync with draw offsets
+  const SPRITE_W = SPRITE[0].length + 2;
+  const SPRITE_H = SPRITE.length + 2;
+
+  /* =========================================================
+     Monster sprite art
+     ========================================================= */
+  const MONSTER = [
+    '..#..........#..',
+    '..##........##..',
+    '..###......###..',
+    '...##########...',
+    '..############..',
+    '.##############.',
+    '################',
+    '################',
+    '##.oo######oo.##',
+    '##.oo######oo.##',
+    '################',
+    '################',
+    '.##############.',
+    '.....oooooo.....',
+    '.....o#oo#o.....',
+    '..###..##..###..',
+    '..###..##..###..',
+    '.#####....#####.'
+  ];
+  const MONSTER_CHOMP = MONSTER.slice();
+  MONSTER_CHOMP[13] = '....oooooooo....';
+  MONSTER_CHOMP[14] = '....o##oo##o....';
+
+  function makeMonsterCanvas(rows, flip, chomp) {
+    const src = chomp ? MONSTER_CHOMP : rows;
+    const w = src[0].length, h = src.length;
+    const c = document.createElement('canvas');
+    c.width = w + 2; c.height = h + 2;
+    const cx = c.getContext('2d');
+    const get = (x, y) => src[y].charAt(flip ? (w - 1 - x) : x);
+    cx.fillStyle = '#fff';
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (get(x, y) !== '.') cx.fillRect(x, y, 3, 3);
+      }
+    }
+    cx.fillStyle = '#000';
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (get(x, y) === '#') cx.fillRect(x + 1, y + 1, 1, 1);
+      }
+    }
+    cx.fillStyle = '#fff';
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (get(x, y) === 'o') cx.fillRect(x + 1, y + 1, 1, 1);
+      }
+    }
+    return c;
+  }
+
+  const MONSTER_IMGS = {
+    rn: makeMonsterCanvas(MONSTER, false, false),
+    rc: makeMonsterCanvas(MONSTER, false, true),
+    ln: makeMonsterCanvas(MONSTER, true, false),
+    lc: makeMonsterCanvas(MONSTER, true, true)
+  };
+  const MONSTER_W = MONSTER[0].length + 2;
+  const MONSTER_H = MONSTER.length + 2;
+
+  /* =========================================================
+     Solid map (ink + enclosed areas = stand-able ground)
+     ========================================================= */
+  const CH_W = 12;
+  const CH_H = 19;
+  const M_W = 12;
+  const M_H = 17;
+  let solid = new Uint8Array(W * H);
+  let char = null;
+  let monsters = [];
+  let lasers = [];
+  let laserCd = 0;
+  let killCount = 0;
+  let monsterTimer = 0;
+  let meltTimer = 0;
+  let walkerTick = 0;
+  let gameState = 'playing'; // playing | dying | over
+  let deathTick = 0;
+
+  const MONSTER_SPAWN_FRAMES = 7 * 60; // a new monster every 7 seconds
+  const MELT_FRAMES = 15;
+
+  function rebuildSolid() {
+    solid.fill(0);
+    const reach = new Uint8Array(W * H);
+    const queue = new Int32Array(W * H);
+    let head = 0, tail = 0;
+    const push = (i) => {
+      if (!reach[i] && bitmap[i] === 0) { reach[i] = 1; queue[tail++] = i; }
+    };
+    for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+    for (let y = 0; y < H; y++) { push(y * W); push(y * W + (W - 1)); }
+    while (head < tail) {
+      const i = queue[head++];
+      const x = i % W, y = (i / W) | 0;
+      if (x > 0) push(i - 1);
+      if (x < W - 1) push(i + 1);
+      if (y > 0) push(i - W);
+      if (y < H - 1) push(i + W);
+    }
+    for (let i = 0; i < W * H; i++) {
+      solid[i] = bitmap[i] ? 1 : (reach[i] ? 0 : 1);
+    }
+  }
+
+  function rectHit(x, y, w, h) {
+    const ix = Math.round(x), iy = Math.round(y);
+    if (ix < 1 || iy < 1 || ix + w > W - 1 || iy + h > H - 1) return true;
+    for (let yy = iy; yy < iy + h; yy++) {
+      const row = yy * W;
+      for (let xx = ix; xx < ix + w; xx++) {
+        if (solid[row + xx]) return true;
+      }
+    }
+    return false;
+  }
+
+  /* =========================================================
+     Particles
+     ========================================================= */
+  const particles = [];
+
+  function burst(x, y, count, dirY, spread) {
+    spread = spread || 1.2;
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: x + (Math.random() - 0.5) * 6,
+        y: y,
+        vx: (Math.random() - 0.5) * spread * 2,
+        vy: (dirY || -1) * (0.5 + Math.random() * 1.4),
+        life: 18 + Math.random() * 16,
+        max: 34,
+        size: Math.random() < 0.25 ? 2 : 1
+      });
+    }
+    if (particles.length > 120) particles.splice(0, particles.length - 120);
+  }
+
+  function updateParticles() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.12;
+      p.life -= 1;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  /* =========================================================
+     Walker
+     ========================================================= */
+  function spawnWalker() {
+    if (!char) {
+      char = {
+        x: W * 0.28 - CH_W / 2,
+        y: H * 0.38,
+        vx: 0,
+        vy: 0,
+        grounded: false,
+        face: 1,
+        coyote: 0,
+        jumpBuf: 0,
+        blink: 0,
+        nextBlink: 120 + Math.random() * 120
+      };
+      let guard = 0;
+      while (rectHit(char.x, char.y, CH_W, CH_H) && guard++ < 120) char.y -= 1;
+      burst(char.x + CH_W / 2, char.y + CH_H, 8, -1, 1.6);
+      monsters = [];
+      lasers = [];
+      killCount = 0;
+      monsterTimer = 0;
+      laserCd = 0;
+      updateScore();
+      liveDot.classList.add('on');
+      gameState = 'playing';
+      spawnInitialMonster();
+    }
+    return char;
+  }
+
+  function spawnMonsterAt(mx, my) {
+    let x = clamp(mx, 2, W - M_W - 2);
+    let y = clamp(my, 2, H - M_H - 2);
+    let guard = 0;
+    while (rectHit(x, y, M_W, M_H) && guard++ < 160) {
+      y -= 1;
+      if (y < 2) {
+        y = H - M_H - 2;
+        x = clamp(x + 20, 2, W - M_W - 2);
+      }
+    }
+    const walkerCx = char ? char.x + CH_W / 2 : W / 2;
+    const m = {
+      x,
+      y,
+      vx: 0,
+      vy: 0,
+      grounded: false,
+      face: (x + M_W / 2) < walkerCx ? 1 : -1,
+      jumpCd: 0,
+      age: 0,
+      mouth: 0
+    };
+    monsters.push(m);
+    burst(x + M_W / 2, y + M_H, 10, -1, 1.5);
+    return m;
+  }
+
+  // first monster appears on the far side of the canvas, opposite the walker's spawn
+  function spawnInitialMonster() {
+    if (!char) return null;
+    const walkerOnLeft = (char.x + CH_W / 2) < W / 2;
+    const mx = walkerOnLeft ? W - M_W - 34 : 34;
+    return spawnMonsterAt(mx, H * 0.3);
+  }
+
+  // additional monster at a random free spot, away from the walker
+  function spawnRandomMonster() {
+    if (!char || gameState !== 'playing') return null;
+    if (monsters.length >= 10) return null;
+    const cx = char.x + CH_W / 2;
+    const cy = char.y + CH_H / 2;
+    for (let attempt = 0; attempt < 160; attempt++) {
+      const x = 10 + Math.random() * (W - M_W - 20);
+      const y = 10 + Math.random() * (H * 0.72);
+      if (rectHit(x, y, M_W, M_H)) continue;
+      if (Math.hypot(x + M_W / 2 - cx, y + M_H / 2 - cy) < 140) continue;
+      let tooClose = false;
+      for (const m of monsters) {
+        if (Math.abs(m.x - x) < M_W + 18 && Math.abs(m.y - y) < M_H + 18) {
+          tooClose = true;
+          break;
+        }
+      }
+      if (tooClose) continue;
+      return spawnMonsterAt(x, y);
+    }
+    return null;
+  }
+
+  function resetMonsters() {
+    monsters = [];
+    lasers = [];
+    monsterTimer = 0;
+  }
+
+  function updateScore() {
+    scoreEl.textContent = 'KO ' + killCount;
+  }
+
+  function ensureWalker() {
+    if (!char) spawnWalker();
+    return char;
+  }
+
+  function placeWalker(px, py) {
+    if (!char) {
+      spawnWalker();
+      if (!char) return;
+    }
+    let nx = clamp(px - CH_W / 2, 2, W - CH_W - 2);
+    let ny = clamp(py - CH_H / 2, 2, H - CH_H - 2);
+    let guard = 0;
+    while (rectHit(nx, ny, CH_W, CH_H) && guard++ < 80) ny -= 1;
+    char.x = nx;
+    char.y = Math.max(2, ny);
+    char.vx = 0;
+    char.vy = 0;
+    char.grounded = false;
+    if (!monsters.length) spawnInitialMonster();
+    burst(char.x + CH_W / 2, char.y + CH_H, 8, -1, 1.6);
+    setStatus('캐릭터를 옮겼습니다! ← → 이동 · ↑ 점프 · SPACE 레이저', true);
+  }
+
+  function removeWalker() {
+    clearKeys();
+    char = null;
+    monsters = [];
+    lasers = [];
+    monsterTimer = 0;
+    laserCd = 0;
+    killCount = 0;
+    updateScore();
+    gameState = 'playing';
+    liveDot.classList.remove('on');
+    hideGameOver();
+    if (!char) {
+      setStatus('캐릭터를 없앴습니다.', true);
+    }
+    hint();
+  }
+
+  walkerBtn.addEventListener('click', () => selectTool('walker'));
+  walkerBtn.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    removeWalker();
+  });
+
+  const keys = Object.create(null);
+
+  function clearKeys() {
+    keys.ArrowLeft = keys.ArrowRight = keys.ArrowUp = keys.Space = false;
+  }
+
+  function tryMoveX(dx) {
+    if (!char) return;
+    const dir = Math.sign(dx);
+    let amt = Math.abs(dx);
+    let guard = 0;
+    while (amt > 0.001 && guard++ < 20) {
+      const step = Math.min(1, amt);
+      const nx = char.x + dir * step;
+      if (rectHit(nx, char.y, CH_W, CH_H)) { char.vx = 0; break; }
+      char.x = nx;
+      amt -= step;
+    }
+  }
+
+  function tryMoveY(dy) {
+    if (!char) return;
+    const dir = Math.sign(dy);
+    let amt = Math.abs(dy);
+    let guard = 0;
+    while (amt > 0.001 && guard++ < 20) {
+      const step = Math.min(1, amt);
+      const ny = char.y + dir * step;
+      if (rectHit(char.x, ny, CH_W, CH_H)) {
+        if (dir > 0 && char.vy > 4) burst(char.x + CH_W / 2, char.y + CH_H, 5, -1, 1.2);
+        char.vy = 0;
+        break;
+      }
+      char.y = ny;
+      amt -= step;
+    }
+  }
+
+  function updateWalker() {
+    if (!char) return;
+    if (gameState === 'dying') {
+      updateDeath();
+      return;
+    }
+    if (gameState !== 'playing') return;
+    walkerTick++;
+
+    const left = !!keys.ArrowLeft;
+    const right = !!keys.ArrowRight;
+    const target = (right ? 1 : 0) - (left ? 1 : 0);
+    const speed = 2.5;
+
+    if (target !== 0) {
+      char.vx += target * 0.9;
+      char.face = target;
+    } else {
+      char.vx *= 0.7;
+    }
+    if (Math.abs(char.vx) > speed) char.vx = Math.sign(char.vx) * speed;
+    if (Math.abs(char.vx) < 0.08) char.vx = 0;
+    tryMoveX(char.vx);
+
+    if (char.jumpBuf > 0) char.jumpBuf--;
+    if (char.jumpBuf > 0 && (char.grounded || char.coyote > 0)) {
+      char.vy = -8.4;
+      char.grounded = false;
+      char.coyote = 0;
+      char.jumpBuf = 0;
+      burst(char.x + CH_W / 2, char.y + CH_H, 6, -1, 1.5);
+    }
+
+    char.vy = Math.min(char.vy + 0.5, 9);
+    char.grounded = false;
+    tryMoveY(char.vy);
+
+    if (rectHit(char.x, char.y + 1, CH_W, CH_H)) char.grounded = true;
+
+    if (char.grounded) {
+      char.coyote = 7;
+      if (Math.abs(char.vx) > 1.4 && walkerTick % 9 === 0) {
+        burst(char.x + CH_W / 2 - char.vx, char.y + CH_H - 1, 1, -0.4, 0.5);
+      }
+    } else if (char.coyote > 0) {
+      char.coyote--;
+    }
+
+    // if new ink was drawn over the walker, lift it out
+    let guard = 0;
+    while (rectHit(char.x, char.y, CH_W, CH_H) && guard++ < 40) {
+      char.y -= 1;
+    }
+
+    // blink
+    char.nextBlink--;
+    if (char.nextBlink <= 0) {
+      char.blink = 8;
+      char.nextBlink = 180 + Math.random() * 220;
+    }
+    if (char.blink > 0) char.blink--;
+
+    // stay inside the canvas even if physics gets squeezed
+    char.x = clamp(char.x, 2, W - CH_W - 2);
+    char.y = clamp(char.y, 2, H - CH_H - 2);
+  }
+
+  /* =========================================================
+     Monster AI + death sequence
+     ========================================================= */
+  function moveMonsterX(m, dx) {
+    const dir = Math.sign(dx);
+    let amt = Math.abs(dx);
+    let guard = 0;
+    while (amt > 0.001 && guard++ < 20) {
+      const step = Math.min(1, amt);
+      const nx = m.x + dir * step;
+      if (rectHit(nx, m.y, M_W, M_H)) { m.vx = 0; return true; }
+      m.x = nx;
+      amt -= step;
+    }
+    return false;
+  }
+
+  function moveMonsterY(m, dy) {
+    const dir = Math.sign(dy);
+    let amt = Math.abs(dy);
+    let guard = 0;
+    while (amt > 0.001 && guard++ < 20) {
+      const step = Math.min(1, amt);
+      const ny = m.y + dir * step;
+      if (rectHit(m.x, ny, M_W, M_H)) { m.vy = 0; break; }
+      m.y = ny;
+      amt -= step;
+    }
+  }
+
+  function updateMonster(m) {
+    m.age++;
+
+    const chasing = gameState === 'playing' && char;
+    let blocked = false;
+
+    if (chasing) {
+      const dx = (char.x + CH_W / 2) - (m.x + M_W / 2);
+      const speed = 1.7 + Math.min(1.0, m.age * 0.0006);
+      const tvx = Math.abs(dx) < 3 ? 0 : Math.sign(dx) * speed;
+      m.vx += clamp(tvx - m.vx, -0.22, 0.22);
+      if (Math.abs(m.vx) < 0.05) m.vx = 0;
+      if (dx !== 0) m.face = dx < 0 ? -1 : 1;
+      if (m.jumpCd > 0) m.jumpCd--;
+
+      blocked = moveMonsterX(m, m.vx);
+
+      const walkerAbove = (char.y + CH_H) < (m.y + 6) && Math.abs(dx) < 150;
+      if (m.grounded && m.jumpCd === 0 && (walkerAbove || (blocked && Math.abs(dx) > 16))) {
+        m.vy = -8.2;
+        m.grounded = false;
+        m.jumpCd = 34;
+        burst(m.x + M_W / 2, m.y + M_H, 3, -1, 1);
+      }
+    } else {
+      m.vx *= 0.7;
+    }
+
+    m.vy = Math.min(m.vy + 0.5, 9);
+    m.grounded = false;
+    moveMonsterY(m, m.vy);
+    if (rectHit(m.x, m.y + 1, M_W, M_H)) m.grounded = true;
+
+    let guard = 0;
+    while (rectHit(m.x, m.y, M_W, M_H) && guard++ < 40) m.y -= 1;
+    m.x = clamp(m.x, 2, W - M_W - 2);
+    m.y = clamp(m.y, 2, H - M_H - 2);
+    m.mouth = Math.floor(m.age / 9) % 2;
+  }
+
+  function updateMonsters() {
+    for (let i = monsters.length - 1; i >= 0; i--) updateMonster(monsters[i]);
+  }
+
+  function fireLaser() {
+    if (!char || gameState !== 'playing' || laserCd > 0) return;
+    laserCd = 13;
+    const dir = char.face || 1;
+    const x = char.x + CH_W / 2 + dir * 7;
+    const y = char.y + 7;
+    lasers.push({ x, y, vx: dir * 8.5, life: 90 });
+    burst(x, y, 2, 0, 0.4);
+  }
+
+  function updateLasers() {
+    for (let i = lasers.length - 1; i >= 0; i--) {
+      const l = lasers[i];
+      l.x += l.vx;
+      l.life--;
+      if (l.x < 2 || l.x > W - 2 || l.life <= 0) { lasers.splice(i, 1); continue; }
+      const lx = Math.round(l.x), ly = Math.round(l.y);
+      if (bitmap[ly * W + lx]) {
+        burst(l.x, l.y, 3, -1, 1);
+        lasers.splice(i, 1);
+        continue;
+      }
+      let hit = -1;
+      for (let j = 0; j < monsters.length; j++) {
+        const m = monsters[j];
+        if (l.x > m.x - 2 && l.x < m.x + M_W + 2 &&
+            l.y > m.y - 2 && l.y < m.y + M_H + 2) {
+          hit = j;
+          break;
+        }
+      }
+      if (hit >= 0) {
+        const m = monsters[hit];
+        burst(m.x + M_W / 2, m.y + M_H / 2, 18, -1, 2.4);
+        monsters.splice(hit, 1);
+        lasers.splice(i, 1);
+        killCount++;
+        updateScore();
+        setStatus('몬스터를 처치했다! KO ' + killCount, true);
+      }
+    }
+  }
+
+  // slow pixel drip: only while a walker exists so pure drawings stay intact
+  function meltPass() {
+    if (!char || gameState !== 'playing' || drawing) return;
+    let moved = 0;
+    let attempts = 0;
+    const target = 2;
+    while (moved < target && attempts++ < 900) {
+      const x = 1 + Math.floor(Math.random() * (W - 2));
+      const y = 2 + Math.floor(Math.random() * (H - 3));
+      const i = y * W + x;
+      if (!bitmap[i]) continue;
+      const below = i + W;
+      if (bitmap[below]) continue;
+      bitmap[i] = 0;
+      bitmap[below] = 1;
+      moved++;
+    }
+    if (moved) {
+      render();
+      rebuildSolid();
+    }
+  }
+
+  function checkCatch() {
+    if (gameState !== 'playing' || !char) return;
+    const pad = 2;
+    for (const m of monsters) {
+      if (char.x + CH_W - pad > m.x + pad &&
+          m.x + M_W - pad > char.x + pad &&
+          char.y + CH_H - pad > m.y + pad &&
+          m.y + M_H - pad > char.y + pad) {
+        startDeath(m);
+        return;
+      }
+    }
+  }
+
+  function startDeath(m) {
+    if (gameState !== 'playing' || !char || !m) return;
+    clearKeys();
+    gameState = 'dying';
+    deathTick = 0;
+    char.vx = (char.x + CH_W / 2 < m.x + M_W / 2 ? -1 : 1) * 1.6;
+    char.vy = -9;
+    burst(char.x + CH_W / 2, char.y + CH_H / 2, 16, -1, 2.2);
+    fitStatus('몬스터에게 잡혔다!');
+  }
+
+  function updateDeath() {
+    deathTick++;
+    if (deathTick <= 6) return; // impact freeze, then pop off the screen
+    char.vy = Math.min(char.vy + 0.55, 14);
+    char.y += char.vy;
+    char.x += char.vx * 0.5;
+    if (char.x < 2 || char.x > W - CH_W - 2) char.vx *= -0.4;
+    if (char.y > H + 40 || deathTick > 170) showGameOver();
+  }
+
+  const gameOverEl = document.getElementById('gameOver');
+
+  function showGameOver() {
+    if (gameState === 'over') return;
+    gameState = 'over';
+    gameOverEl.hidden = false;
+    fitStatus('GAME OVER · SPACE로 다시 시작');
+  }
+
+  function hideGameOver() {
+    gameOverEl.hidden = true;
+  }
+
+  function restartRun() {
+    hideGameOver();
+    clearKeys();
+    particles.length = 0;
+    char = null;
+    monster = null;
+    gameState = 'playing';
+    spawnWalker();
+    hint();
+    setStatus('다시 시작! 몬스터를 피해서 도망치세요.', true);
+  }
+
+  function enterDrawMode() {
+    hideGameOver();
+    clearKeys();
+    char = null;
+    monster = null;
+    gameState = 'playing';
+    liveDot.classList.remove('on');
+    hint();
+    setStatus('그리기 모드로 돌아왔습니다.', true);
+  }
+
+  function drawOverlay(now) {
+    octx.clearRect(0, 0, W, H);
+    if (!char && !monster && particles.length === 0) return;
+
+    // monster
+    if (monster) {
+      const mkey = (monster.face < 0 ? 'l' : 'r') + (monster.mouth ? 'c' : 'n');
+      const mimg = MONSTER_IMGS[mkey];
+      const mbob = Math.abs(monster.vx) > 0.3 ? (Math.floor(now / 90) % 2 === 0 ? 0 : -1) : 0;
+      octx.drawImage(mimg, Math.round(monster.x) - 3, Math.round(monster.y) - 1 + mbob);
+    }
+
+    // walker
+    if (char) {
+      const moving = Math.abs(char.vx) > 0.3;
+      const bob = char.grounded && moving ? (Math.floor(now / 110) % 2 === 0 ? 0 : -1) : 0;
+      const blink = char.blink > 0;
+      const key = (char.face < 0 ? 'l' : 'r') + (blink ? 'b' : 'n');
+      const img = SPRITE_IMGS[key];
+      const dx = Math.round(char.x) - 3;
+      const dy = Math.round(char.y) - 1 + bob;
+
+      if (gameState === 'dying') {
+        const flash = deathTick <= 6 && deathTick % 2 === 1;
+        const flipped = deathTick > 6 && Math.floor(deathTick / 7) % 2 === 1;
+        if (!flash) {
+          if (flipped) {
+            octx.save();
+            octx.translate(dx + SPRITE_W / 2, dy + SPRITE_H / 2);
+            octx.scale(1, -1);
+            octx.drawImage(img, -SPRITE_W / 2, -SPRITE_H / 2);
+            octx.restore();
+          } else {
+            octx.drawImage(img, dx, dy);
+          }
+        }
+      } else {
+        octx.drawImage(img, dx, dy);
+      }
+    }
+
+    // stars / dust
+    for (const p of particles) {
+      const alpha = p.life / p.max;
+      if (alpha <= 0) continue;
+      octx.globalAlpha = Math.min(1, alpha + 0.25);
+      octx.fillStyle = '#fff';
+      octx.fillRect(Math.round(p.x) - 1, Math.round(p.y) - 1, p.size + 2, p.size + 2);
+      octx.fillStyle = '#000';
+      octx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+    octx.globalAlpha = 1;
+  }
+
+  let lastFrame = performance.now();
+  let acc = 0;
+  const STEP = 1000 / 60;
+
+  function loop(now) {
+    const dt = Math.min(60, now - lastFrame);
+    lastFrame = now;
+    acc += dt;
+    let guard = 0;
+    while (acc >= STEP && guard++ < 4) {
+      updateWalker();
+      updateMonster();
+      checkCatch();
+      updateParticles();
+      acc -= STEP;
+    }
+    drawOverlay(now);
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     Keyboard
+     ========================================================= */
+  document.addEventListener('keydown', e => {
+    const k = e.key;
+    if (gameState === 'over' && (k === ' ' || k === 'Enter' || k === 'Space')) {
+      e.preventDefault();
+      restartRun();
+      return;
+    }
+    if (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'Space' || k === ' ') {
+      if (char || gameState !== 'playing') e.preventDefault();
+      if (gameState === 'playing' && char) {
+        keys[k === ' ' ? 'Space' : k] = true;
+        if ((k === 'ArrowUp' || k === 'Space' || k === ' ') && !e.repeat) {
+          char.jumpBuf = 7;
+        }
+      }
+    }
+    if ((e.metaKey || e.ctrlKey) && k.toLowerCase() === 'z') {
+      e.preventDefault();
+      undo();
+    } else if ((e.metaKey || e.ctrlKey) && k.toLowerCase() === 's') {
+      e.preventDefault();
+      saveImage();
+    } else if ((e.metaKey || e.ctrlKey) && k.toLowerCase() === 'n') {
+      e.preventDefault();
+      newCanvas();
+    } else if (k === 'Escape') {
+      closeMenus();
+      closeAbout();
+    }
+  });
+
+  document.addEventListener('keyup', e => {
+    const k = e.key === ' ' ? 'Space' : e.key;
+    keys[k] = false;
+    if ((k === 'ArrowUp' || k === 'Space') && char && gameState === 'playing' && char.vy < -3.2) {
+      char.vy = -3.2; // short hop
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    keys.ArrowLeft = keys.ArrowRight = keys.ArrowUp = keys.Space = false;
+  });
+
+  /* =========================================================
+     Menus
+     ========================================================= */
+  const menus = Array.from(document.querySelectorAll('.menu'));
+
+  function closeMenus() {
+    menus.forEach(m => m.classList.remove('open'));
+  }
+
+  menus.forEach(menu => {
+    const label = menu.querySelector('.menu-label');
+    label.addEventListener('click', e => {
+      e.stopPropagation();
+      const wasOpen = menu.classList.contains('open');
+      closeMenus();
+      if (!wasOpen) menu.classList.add('open');
+    });
+    menu.addEventListener('pointerenter', () => {
+      if (menus.some(m => m.classList.contains('open'))) {
+        closeMenus();
+        menu.classList.add('open');
+      }
+    });
+    menu.querySelectorAll('.dropdown button').forEach(item => {
+      item.addEventListener('click', e => {
+        e.stopPropagation();
+        closeMenus();
+        handleAction(item.dataset.action, item.dataset.value);
+      });
+    });
+  });
+
+  document.addEventListener('click', closeMenus);
+
+  function syncChecks() {
+    document.querySelectorAll('[data-group="font"]').forEach(b => {
+      b.classList.toggle('checked', b.dataset.value === app.dataset.font);
+    });
+    document.querySelectorAll('[data-group="style"]').forEach(b => {
+      b.classList.toggle('checked', b.dataset.value === (app.classList.contains('bold-ui') ? 'bold' : 'normal'));
+    });
+  }
+
+  function handleAction(action, value) {
+    switch (action) {
+      case 'new': newCanvas(); break;
+      case 'save': saveImage(); break;
+      case 'undo': undo(); break;
+      case 'about': openAbout(); break;
+      case 'hint': openAbout(); break;
+      case 'spawn': selectTool('walker'); break;
+      case 'remove': removeWalker(); break;
+      case 'monsterReset':
+        if (!char) { setStatus('먼저 캐릭터를 소환하세요.', true); break; }
+        spawnMonster();
+        setStatus('몬스터를 반대편에 다시 소환했습니다.', true);
+        break;
+      case 'monsterRemove':
+        if (!monster) { setStatus('몬스터가 없습니다.', true); break; }
+        monster = null;
+        setStatus('몬스터를 없앴습니다. 이제 안전합니다.', true);
+        break;
+      case 'demo': demoScene(); break;
+      case 'invert': invertCanvas(); break;
+      case 'mirror': mirrorCanvas(); break;
+      case 'font':
+        app.dataset.font = value;
+        syncChecks();
+        break;
+      case 'style':
+        app.classList.toggle('bold-ui', value === 'bold');
+        syncChecks();
+        break;
+    }
+  }
+
+  function newCanvas() {
+    pushUndo();
+    bitmap.fill(0);
+    render();
+    rebuildSolid();
+    removeWalker();
+    setStatus('새 캔버스입니다. 무엇이든 그려보세요.', true);
+  }
+
+  function invertCanvas() {
+    pushUndo();
+    for (let i = 0; i < bitmap.length; i++) bitmap[i] = bitmap[i] ? 0 : 1;
+    render();
+    rebuildSolid();
+    setStatus('캔버스를 반전했습니다.', true);
+  }
+
+  function mirrorCanvas() {
+    pushUndo();
+    const copy = bitmap.slice();
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        bitmap[row + x] = copy[row + (W - 1 - x)];
+      }
+    }
+    if (char) char.x = W - char.x - CH_W;
+    render();
+    rebuildSolid();
+    setStatus('캔버스를 좌우 반전했습니다.', true);
+  }
+
+  function drawDemoCloud(cx, cy) {
+    const bubbles = [
+      [cx - 80, cy + 12, 64, 30],
+      [cx, cy - 6, 82, 46],
+      [cx + 82, cy + 12, 61, 30]
+    ];
+    const bodyX0 = cx - 88, bodyX1 = cx + 88;
+    const bodyY0 = cy + 14, bodyY1 = cy + 40;
+    const inside = (x, y) => {
+      if (x >= bodyX0 && x <= bodyX1 && y >= bodyY0 && y <= bodyY1) return true;
+      for (const b of bubbles) {
+        const dx = (x - b[0]) / b[2];
+        const dy = (y - b[1]) / b[3];
+        if (dx * dx + dy * dy <= 1) return true;
+      }
+      return false;
+    };
+    const x0 = Math.floor(cx - 155), x1 = Math.ceil(cx + 155);
+    const y0 = Math.floor(cy - 60), y1 = Math.ceil(cy + 46);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        if (inside(x, y)) plot(x, y, 0);
+      }
+    }
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        if (!inside(x, y)) continue;
+        if (!inside(x - 2, y) || !inside(x + 2, y) || !inside(x, y - 2) || !inside(x, y + 2)) {
+          plot(x, y, 1);
+        }
+      }
+    }
+  }
+
+  function demoScene() {
+    pushUndo();
+    hideGameOver();
+    gameState = 'playing';
+    char = null;
+    monster = null;
+    const prevPattern = patternIndex;
+    const prevBrush = brushPx;
+
+    bitmap.fill(0);
+    brushPx = 2;
+
+    // rolling hills
+    patternIndex = 3;
+    applyOval(-90, 335, 300, 570, true);
+    applyOval(440, 350, 810, 590, true);
+
+    // puffy cloud (single merged silhouette)
+    drawDemoCloud(392, 130);
+
+    // sun
+    patternIndex = 0;
+    applyOval(602, 52, 664, 114, false);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      drawLine(633 + Math.cos(a) * 36, 83 + Math.sin(a) * 36,
+               633 + Math.cos(a) * 44, 83 + Math.sin(a) * 44, 1, 1);
+    }
+
+    // floating block to hop onto
+    patternIndex = 1;
+    applyPatternRect(556, 258, 656, 300);
+    outlineRect(556, 258, 656, 300, 2);
+
+    patternIndex = prevPattern;
+    brushPx = prevBrush;
+    render();
+    rebuildSolid();
+
+    selectTool('walker');
+    ensureWalker();
+    placeWalker(385, 46);
+    spawnMonster();
+    setStatus('데모 씬: 몬스터를 피해 구름 위에서 도망쳐 보세요!', true);
+  }
+
+  function saveImage() {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    c.getContext('2d').putImageData(frame, 0, 0);
+    const a = document.createElement('a');
+    a.download = 'picopaint.png';
+    a.href = c.toDataURL('image/png');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setStatus('picopaint.png 로 저장했습니다.', true);
+  }
+
+  /* =========================================================
+     About dialog
+     ========================================================= */
+  const aboutModal = document.getElementById('aboutModal');
+  function openAbout() { aboutModal.hidden = false; }
+  function closeAbout() { aboutModal.hidden = true; }
+  document.getElementById('closeAbout').addEventListener('click', closeAbout);
+  document.getElementById('okAbout').addEventListener('click', closeAbout);
+  aboutModal.addEventListener('click', e => { if (e.target === aboutModal) closeAbout(); });
+
+  document.getElementById('retryBtn').addEventListener('click', restartRun);
+  document.getElementById('drawModeBtn').addEventListener('click', enterDrawMode);
+
+  /* =========================================================
+     Init
+     ========================================================= */
+  buildWalkerSVG();
+  render();
+  rebuildSolid();
+  syncChecks();
+  hint();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

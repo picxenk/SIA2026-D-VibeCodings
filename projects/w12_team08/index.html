@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PicoPaint</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <div id="app">
+      <div id="menubar"></div>
+
+      <div id="toolbox" class="palette"></div>
+      <canvas id="linewidth" class="palette" width="52" height="64"></canvas>
+
+      <div id="window" class="palette">
+        <div id="titlebar">
+          <div id="closebox"></div>
+          <span id="title">untitled</span>
+        </div>
+        <div id="canvas-area">
+          <canvas id="view" width="416" height="240"></canvas>
+          <div id="films"></div>
+        </div>
+      </div>
+
+      <div id="patterns" class="palette"></div>
+    </div>
+  </div>
+
+  <!-- 접을 때 화면이 꺼지고 힌지가 드러나는 연출용 오버레이 -->
+  <div id="blackout"></div>
+  <div id="hinge"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

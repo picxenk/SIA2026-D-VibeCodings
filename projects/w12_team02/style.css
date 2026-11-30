@@ -1,0 +1,499 @@
+/* PicoPaint — 512 × 342 (원본 Mac 화면)을 기준으로 배치하고, main.js가 정수배로 확대한다. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+body {
+  font: bold 12px/1 "ChiKareGo2", "ChiKareGo", "Chicago", "Charcoal", "Geneva", sans-serif;
+  -webkit-font-smoothing: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* 회색은 색이 아니라 디더 패턴이다. --pattern-* 변수는 main.js가 패턴 데이터로 만든다. */
+#app {
+  position: absolute;
+  width: 512px;
+  height: 342px;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: #fff var(--pattern-gray);
+  background-size: 8px 8px;
+  image-rendering: pixelated;
+  cursor: default;
+}
+
+.palette {
+  position: absolute;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 #000;
+}
+
+/* 비활성 글자: 50% 회색 패턴으로 칠한 글자 */
+.disabled {
+  color: transparent;
+  background-image: var(--pattern-gray);
+  background-size: 8px 8px;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* ---------- 메뉴 바 ---------- */
+
+#menubar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 512px;
+  height: 20px;
+  display: flex;
+  padding-left: 8px;
+  background: #fff;
+  border-bottom: 1px solid #000;
+}
+
+.menu-title {
+  height: 19px;
+  padding: 0 7px;
+  line-height: 19px;
+}
+
+.menu-title canvas {
+  margin-top: 2px;
+}
+
+.menu-title.open {
+  background: #000;
+  color: #fff;
+}
+
+.menu-title.open canvas {
+  filter: invert(1);
+}
+
+.menu {
+  position: absolute;
+  top: 19px;
+  z-index: 18;
+  min-width: 140px;
+  padding: 1px 0;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 #000;
+}
+
+.menu-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  height: 16px;
+  padding: 0 8px 0 14px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.menu-item:not(.disabled):hover {
+  background: #000;
+  color: #fff;
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 3px 0;
+  background-image: var(--pattern-gray);
+  background-size: 8px 8px;
+}
+
+/* ---------- 팔레트 ---------- */
+
+#toolbox {
+  left: 16px;
+  top: 28px;
+  width: 54px;
+  height: 122px;
+  display: grid;
+  grid-template-columns: 26px 26px;
+  grid-auto-rows: 20px;
+}
+
+.tool.selected canvas {
+  filter: invert(1);
+}
+
+#linewidth {
+  left: 16px;
+  top: 264px;
+  width: 54px;
+  height: 66px;
+}
+
+#patterns {
+  left: 78px;
+  top: 297px;
+  height: 33px;
+  display: flex;
+}
+
+#pattern-current {
+  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid #000;
+}
+
+#pattern-current canvas {
+  border: 1px solid #000;
+}
+
+#pattern-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 36px);
+  grid-auto-rows: 15px;
+  gap: 1px;
+  background: #000;
+}
+
+/* ---------- 문서 창 ---------- */
+
+#window {
+  left: 78px;
+  top: 27px;
+  width: 418px;
+  height: 261px;
+}
+
+#titlebar {
+  position: relative;
+  height: 19px;
+  display: flex;
+  justify-content: center;
+  border-bottom: 1px solid #000;
+}
+
+#titlebar::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 3px;
+  height: 11px;
+  background-image: var(--pattern-stripes);
+  background-size: 8px 8px;
+}
+
+#closebox {
+  position: absolute;
+  left: 8px;
+  top: 3px;
+  width: 11px;
+  height: 11px;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: 0 0 0 1px #fff;
+}
+
+#title {
+  position: relative;
+  padding: 0 6px;
+  line-height: 18px;
+  background: #fff;
+}
+
+#view {
+  width: 416px;
+  height: 240px;
+}
+
+/* ---------- 대화상자 ---------- */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog {
+  padding: 2px;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 #000;
+}
+
+.dialog-body {
+  width: 260px;
+  padding: 14px 16px 16px;
+  border: 2px solid #000;
+  text-align: center;
+  line-height: 16px;
+}
+
+.dialog-body h1 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.dialog-body p {
+  margin: 0;
+  font-weight: normal;
+}
+
+.button {
+  display: inline-block;
+  margin-top: 14px;
+  height: 20px;
+  padding: 0 20px;
+  line-height: 18px;
+  border: 1px solid #000;
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px #000;
+}
+
+.button:active {
+  background: #000;
+  color: #fff;
+}
+
+/* ---------- 휴식 알림 · 도망 모드 ---------- */
+
+/* 메뉴 바 오른쪽 끝에 붙는 작은 픽셀 버튼 */
+#break-system {
+  position: absolute;
+  right: 6px;
+  top: 1px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 18px;
+}
+
+.break-button {
+  height: 16px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.04em;
+  color: #000;
+  background: #fff;
+  border: 1px solid #000;
+  border-radius: 0;
+  box-shadow: 1px 1px 0 #000;
+  cursor: pointer;
+}
+
+.break-button:hover {
+  background: #000;
+  color: #fff;
+}
+
+.break-button:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.break-button:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: 2px;
+}
+
+.rest-label {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* 도망 모드: 아이콘 칸이 패널 밖으로 날아갈 수 있도록 위로 띄운다. */
+#toolbox.escaping {
+  z-index: 14;
+}
+
+.tool.escaping {
+  position: relative;
+  z-index: 15;
+  background: #fff;
+  will-change: transform;
+}
+
+/* ---------- 관리자 ---------- */
+
+/* 문·관리자·목줄을 그리는 1-bit 오버레이. 문서 픽셀은 건드리지 않는다. */
+#manager-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  width: 512px;
+  height: 342px;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+/* 관리자에게 붙잡힌 동안 시스템 커서를 숨기고 고정된 1-bit 커서만 보여 준다. */
+#app.manager-lock,
+#app.manager-lock * {
+  cursor: none !important;
+}
+
+/* ---------- 포토부스 ---------- */
+
+.photo-overlay {
+  z-index: 30;
+}
+
+.photo-dialog {
+  padding: 2px;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 #000;
+}
+
+.photo-body {
+  width: 288px;
+  padding: 10px 12px 12px;
+  border: 2px solid #000;
+  text-align: center;
+}
+
+.photo-body h1 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+
+.booth-sub {
+  margin: 2px 0 9px;
+  font-size: 10px;
+  font-weight: normal;
+  letter-spacing: 0.18em;
+}
+
+/* 카메라 화면: 1-bit 미리보기 위에 카운트다운과 플래시가 겹친다. */
+.booth-screen {
+  position: relative;
+  width: 160px;
+  height: 120px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #fff var(--pattern-gray);
+  background-size: 8px 8px;
+  border: 2px solid #000;
+  box-shadow: inset 0 0 0 1px #fff;
+}
+
+.booth-screen canvas {
+  display: block;
+  width: 160px;
+  height: 120px;
+}
+
+.booth-flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.booth-flash.fire {
+  animation: booth-flash 320ms steps(2, end);
+}
+
+@keyframes booth-flash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.booth-count {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  line-height: 1;
+  text-shadow:
+    2px 0 0 #fff,
+    -2px 0 0 #fff,
+    0 2px 0 #fff,
+    0 -2px 0 #fff;
+}
+
+.booth-status {
+  min-height: 26px;
+  margin: 8px 0 0;
+  font-size: 11px;
+  font-weight: normal;
+  line-height: 13px;
+}
+
+.booth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.booth-btn {
+  height: 20px;
+  padding: 0 9px;
+  font: inherit;
+  font-size: 11px;
+  line-height: 18px;
+  color: #000;
+  background: #fff;
+  border: 1px solid #000;
+  border-radius: 0;
+  box-shadow: 1px 1px 0 #000;
+  cursor: pointer;
+}
+
+.booth-btn:hover:not(:disabled) {
+  background: #000;
+  color: #fff;
+}
+
+.booth-btn:active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.booth-btn:disabled {
+  color: transparent;
+  background-image: var(--pattern-gray);
+  background-size: 8px 8px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  cursor: default;
+}
+
+.booth-btn[hidden] {
+  display: none;
+}
+

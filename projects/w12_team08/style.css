@@ -1,0 +1,466 @@
+/* PicoPaint — 512 × 342 (원본 Mac 화면)을 기준으로 배치하고, main.js가 창 크기에 맞춰 확대/축소한다. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+body {
+  font: bold 12px/1 "ChiKareGo2", "ChiKareGo", "Chicago", "Charcoal", "Geneva", sans-serif;
+  -webkit-font-smoothing: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* 화면(스테이지)은 접힐 때 중앙 힌지를 축으로 가로로 접힌다. */
+#stage {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+/* 회색은 색이 아니라 디더 패턴이다. --pattern-* 변수는 main.js가 패턴 데이터로 만든다. */
+#app {
+  position: absolute;
+  width: 512px;
+  height: 342px;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: #fff var(--pattern-gray);
+  background-size: 8px 8px;
+  image-rendering: pixelated;
+  cursor: default;
+}
+
+/* ---------- 폴더블 접기 연출 ---------- */
+
+/* 화면이 접히며 꺼지고, 중앙 힌지가 드러난다. */
+#blackout {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#hinge {
+  position: fixed;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  z-index: 41;
+  background: #fff;
+  box-shadow: -1px 0 0 #000, 1px 0 0 #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s linear;
+}
+
+#hinge.show {
+  opacity: 1;
+}
+
+body.folding #stage,
+body.unfolding #stage {
+  pointer-events: none;
+}
+
+body.folding #stage {
+  animation: fold-close 0.3s cubic-bezier(0.55, 0.06, 0.75, 0.45) forwards;
+}
+
+body.unfolding #stage {
+  animation: fold-open 0.34s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+body.folding #blackout {
+  animation: fold-darken 0.3s ease-in forwards;
+}
+
+body.unfolding #blackout {
+  animation: fold-lighten 0.34s ease-out forwards;
+}
+
+@keyframes fold-close {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0.012); }
+}
+
+@keyframes fold-open {
+  from { transform: scaleX(0.012); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes fold-darken {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fold-lighten {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.palette {
+  position: absolute;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 #000;
+}
+
+/* 팔레트는 캔버스 창보다 위에 그려진다. 접힌 화면에서는 숨긴다. */
+#toolbox,
+#linewidth,
+#patterns {
+  z-index: 5;
+}
+
+/* 비활성 글자: 50% 회색 패턴으로 칠한 글자 */
+.disabled {
+  color: transparent;
+  background-image: var(--pattern-gray);
+  background-size: 8px 8px;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* ---------- 메뉴 바 ---------- */
+
+#menubar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 20px;
+  display: flex;
+  padding-left: 8px;
+  background: #fff;
+  border-bottom: 1px solid #000;
+}
+
+.menu-title {
+  height: 19px;
+  padding: 0 7px;
+  line-height: 19px;
+}
+
+.menu-title canvas {
+  margin-top: 2px;
+}
+
+.menu-title.open {
+  background: #000;
+  color: #fff;
+}
+
+.menu-title.open canvas {
+  filter: invert(1);
+}
+
+.menu {
+  position: absolute;
+  top: 19px;
+  z-index: 10;
+  min-width: 140px;
+  padding: 1px 0;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 #000;
+}
+
+.menu-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  height: 16px;
+  padding: 0 8px 0 14px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.menu-item:not(.disabled):hover {
+  background: #000;
+  color: #fff;
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 3px 0;
+  background-image: var(--pattern-gray);
+  background-size: 8px 8px;
+}
+
+/* 접기 버튼: 메뉴 바 오른쪽 끝에 붙는다. */
+#fold-toggle {
+  margin-left: auto;
+  margin-right: 6px;
+  align-self: center;
+  height: 16px;
+  padding: 0 7px;
+  line-height: 14px;
+  white-space: nowrap;
+  border: 1px solid #000;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+#fold-toggle:hover,
+#fold-toggle:active {
+  background: #000;
+  color: #fff;
+}
+
+/* ---------- 팔레트 ---------- */
+
+#toolbox {
+  left: 16px;
+  top: 28px;
+  width: 54px;
+  height: 122px;
+  display: grid;
+  grid-template-columns: 26px 26px;
+  grid-auto-rows: 20px;
+}
+
+.tool.selected canvas {
+  filter: invert(1);
+}
+
+#linewidth {
+  left: 16px;
+  top: 264px;
+  width: 54px;
+  height: 66px;
+}
+
+#patterns {
+  left: 78px;
+  top: 297px;
+  height: 33px;
+  display: flex;
+}
+
+#pattern-current {
+  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid #000;
+}
+
+#pattern-current canvas {
+  border: 1px solid #000;
+}
+
+#pattern-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 36px);
+  grid-auto-rows: 15px;
+  gap: 1px;
+  background: #000;
+}
+
+/* ---------- 문서 창 ---------- */
+
+#window {
+  left: 78px;
+  top: 27px;
+  width: 418px;
+  height: 261px;
+  z-index: 1;
+}
+
+/* ---------- 접힌 화면 ---------- */
+
+/* 세로 힌지로 한 번 접히면 화면 폭이 512 → 256으로 줄어든다.
+   좁아진 화면에 맞춰 문서 창과 팔레트를 다시 배치한다. */
+#app.folded {
+  width: 256px;
+}
+
+#app.folded .menu-title.disabled {
+  display: none;
+}
+
+#app.folded #window {
+  left: 4px;
+  top: 24px;
+  width: 248px;
+  height: 163px;
+}
+
+#app.folded #canvas-area {
+  width: 246px;
+  height: 142px;
+}
+
+/* 툴 팔레트는 왼쪽 아래, 선 두께는 그 옆, 패턴은 그 아래에 컴팩트하게. */
+#app.folded #toolbox {
+  left: 4px;
+  top: 190px;
+}
+
+#app.folded #linewidth {
+  left: 62px;
+  top: 190px;
+}
+
+#app.folded #patterns {
+  left: 62px;
+  top: 262px;
+  height: 27px;
+}
+
+#app.folded #pattern-current {
+  width: 30px;
+}
+
+#app.folded #pattern-current canvas {
+  width: 20px;
+  height: 16px;
+}
+
+#app.folded #pattern-grid {
+  grid-template-columns: repeat(5, 28px);
+  grid-auto-rows: 12px;
+}
+
+#app.folded #pattern-grid canvas {
+  width: 28px;
+  height: 12px;
+}
+
+#titlebar {
+  position: relative;
+  height: 19px;
+  display: flex;
+  justify-content: center;
+  border-bottom: 1px solid #000;
+}
+
+#titlebar::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 3px;
+  height: 11px;
+  background-image: var(--pattern-stripes);
+  background-size: 8px 8px;
+}
+
+#closebox {
+  position: absolute;
+  left: 8px;
+  top: 3px;
+  width: 11px;
+  height: 11px;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: 0 0 0 1px #fff;
+}
+
+#title {
+  position: relative;
+  padding: 0 6px;
+  line-height: 18px;
+  background: #fff;
+}
+
+#canvas-area {
+  position: relative;
+  width: 416px;
+  height: 240px;
+}
+
+#view {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ---------- 필름(참고용 오버레이) ---------- */
+
+#films {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.film {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background-repeat: repeat;
+  image-rendering: pixelated;
+}
+
+.film.on {
+  display: block;
+}
+
+/* ---------- 대화상자 ---------- */
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog {
+  padding: 2px;
+  background: #fff;
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 #000;
+}
+
+.dialog-body {
+  width: 260px;
+  padding: 14px 16px 16px;
+  border: 2px solid #000;
+  text-align: center;
+  line-height: 16px;
+}
+
+.dialog-body h1 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.dialog-body p {
+  margin: 0;
+  font-weight: normal;
+}
+
+.button {
+  display: inline-block;
+  margin-top: 14px;
+  height: 20px;
+  padding: 0 20px;
+  line-height: 18px;
+  border: 1px solid #000;
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 5px #000;
+}
+
+.button:active {
+  background: #000;
+  color: #fff;
+}
