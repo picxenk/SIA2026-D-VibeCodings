@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#05090d">
+<title>무인 등대 관제반 · Unmanned Lighthouse Console</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <span class="kicker">무인 설비 · 관제 인터페이스</span>
+    <h1>무인 등대 관제반</h1>
+    <span class="sub">UNMANNED LIGHTHOUSE CONSOLE / STATION 07</span>
+  </header>
+
+  <section class="gauges" aria-label="계기판">
+    <div class="gauge">
+      <div class="gauge-head"><span>전력 / POWER</span><span class="val" id="g-power">100</span></div>
+      <div class="bar"><i id="g-power-bar"></i></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-head"><span>광량 / LAMP</span><span class="val" id="g-lamp">72</span></div>
+      <div class="bar"><i id="g-lamp-bar"></i></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-head"><span>안개 / FOG</span><span class="val" id="g-fog">22</span></div>
+      <div class="bar"><i id="g-fog-bar"></i></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-head"><span>신뢰 / TRUST</span><span class="val" id="g-trust">100</span></div>
+      <div class="bar"><i id="g-trust-bar"></i></div>
+    </div>
+  </section>
+
+  <aside id="log" class="log" aria-label="관측 기록"></aside>
+
+  <section class="shift" aria-label="근무 현황">
+    <div class="shift-head"><span>야간 근무</span><span id="g-time">00:40</span></div>
+    <div class="shift-bar"><i id="g-time-bar"></i></div>
+    <div class="shift-stats">
+      <div><span>WAVE</span><b id="g-wave">1/3</b></div>
+      <div><span>SCORE</span><b id="g-score">0</b></div>
+      <div><span>COMBO</span><b id="g-combo">×1</b></div>
+    </div>
+  </section>
+
+  <footer class="console" aria-label="조작반">
+    <button class="key" data-key="left" data-action="hold" aria-label="빔 좌회전">
+      <span class="glyph">←</span><span class="label">좌회전</span>
+    </button>
+    <button class="key" data-key="right" data-action="hold" aria-label="빔 우회전">
+      <span class="glyph">→</span><span class="label">우회전</span>
+    </button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="key" data-key="up" data-action="hold" aria-label="광량 증가">
+      <span class="glyph">↑</span><span class="label">광량 +</span>
+    </button>
+    <button class="key" data-key="down" data-action="hold" aria-label="광량 감소">
+      <span class="glyph">↓</span><span class="label">광량 −</span>
+    </button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="key wide" data-key="horn" data-action="horn" aria-label="포그혼 / 신호 응답">
+      <span class="glyph">SPACE</span><span class="label">포그혼</span>
+    </button>
+    <button class="key wide" data-key="ack" data-action="ack" aria-label="응답 신호">
+      <span class="glyph">CLICK</span><span class="label">응답</span>
+    </button>
+  </footer>
+
+  <div class="banner" id="banner" aria-live="polite"></div>
+
+  <div class="results" id="results">
+    <div class="res-card">
+      <div class="res-kicker">관제 결과 · SHIFT REPORT</div>
+      <div class="grade" id="r-grade">A</div>
+      <div class="res-msg" id="r-msg"></div>
+      <div class="res-grid">
+        <div><span>SCORE</span><b id="r-score">0</b></div>
+        <div><span>확인 / GUIDED</span><b id="r-confirmed">0</b></div>
+        <div><span>실종 / LOST</span><b id="r-lost">0</b></div>
+        <div><span>최대 콤보</span><b id="r-combo">×1</b></div>
+      </div>
+      <button class="restart" id="restart">다시 시동 · RESTART</button>
+    </div>
+  </div>
+
+  <div class="start" id="start">
+    <div class="badge">STATION 07 · 무인 설비</div>
+    <h2>무인 등대 관제반</h2>
+    <p>등대지기는 떠났다. 이 밤, 당신이 관제반을 맡는다.<br>
+    <b>3교대</b> 동안 지나가는 배를 빛으로 인도하라.<br>
+    놓친 배는 <b>실종</b>. 신뢰가 0이 되면 근무가 끝난다.<br>
+    배의 <b>신호 링</b>이 좁혀오면 SPACE로 응답하라.</p>
+    <div class="cta">화면을 눌러 시동 · TOUCH TO BEGIN</div>
+    <div class="hint">← → 빔 회전 &nbsp;·&nbsp; ↑ ↓ 광량 &nbsp;·&nbsp; SPACE 포그혼/신호 응답 &nbsp;·&nbsp; CLICK 보조 신호</div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

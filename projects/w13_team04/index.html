@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>삭제 포토부스 — Delete Booth</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <main id="app">
+    <header class="topbar">
+      <div class="brand">DELETE BOOTH <span>/ 04</span></div>
+      <div class="top-actions">
+        <button id="btn-archive" class="ghost" type="button">봉인 아카이브</button>
+        <button id="btn-reset" class="ghost" type="button">처음으로</button>
+      </div>
+    </header>
+
+    <section id="screen-intro" class="screen">
+      <div class="intro-grid">
+        <div class="intro-main">
+          <p class="eyebrow">SELF PHOTO BOOTH / ONE MUST GO</p>
+          <h1>네 장을 찍고,<br /><em>한 장을 지웁니다.</em></h1>
+          <p class="lede">
+            이 부스는 네 컷을 찍은 뒤, 반드시 한 컷을 삭제해야 합니다.
+            남은 세 장과 검은 한 칸, 그리고 지워진 순간의 설명만 출력됩니다.
+          </p>
+          <div class="intro-actions">
+            <button id="btn-start" class="primary" type="button">
+              촬영 시작 <kbd>Space</kbd>
+            </button>
+            <button id="btn-demo" class="secondary" type="button">
+              카메라 없이 데모
+            </button>
+          </div>
+          <p id="camera-status" class="status">
+            촬영을 시작하면 브라우저가 카메라 권한을 요청합니다.
+          </p>
+
+          <div id="camera-panel" class="camera-panel" hidden>
+            <div class="camera-panel-head">
+              <span id="camera-panel-title">카메라를 열 수 없습니다</span>
+              <button id="btn-camera-retry" class="ghost" type="button">다시 시도</button>
+            </div>
+            <p id="camera-panel-body" class="camera-panel-body"></p>
+            <ul id="camera-panel-list" class="camera-panel-list"></ul>
+            <div id="camera-row" class="camera-row" hidden>
+              <label for="camera-select">카메라 선택</label>
+              <select id="camera-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <aside class="concept-card">
+          <p class="eyebrow">WHY</p>
+          <h2>기획 의도</h2>
+          <p>
+            사진을 남기는 일은 보통 “더 많이, 더 잘 나온 것”을 고르는 일입니다.
+            이 부스는 그 반대를 요구합니다. 네 장 중 한 장을 반드시 지우게 함으로써,
+            선택이 아니라 <strong>상실</strong>을 경험하게 합니다.
+          </p>
+          <ul>
+            <li>익숙한 포토부스의 순서는 그대로 유지</li>
+            <li>촬영·선택·출력 대신 <strong>삭제</strong>를 핵심 행동으로</li>
+            <li>삭제한 사진은 검은 패널과 설명문으로만 남김</li>
+            <li>원본은 브라우저 안에 봉인, 다음 사람은 설명만 열람</li>
+          </ul>
+          <p class="small">
+            MaKey MaKey: 촬영 <kbd>Space</kbd> · 컷 선택 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ·
+            삭제 <kbd>F</kbd> 길게 · 출력 <kbd>G</kbd>
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="screen-booth" class="screen" hidden>
+      <div class="booth-layout">
+        <div class="camera-frame" id="camera-frame">
+          <video id="video" autoplay playsinline muted></video>
+          <div id="demo-label" class="demo-label" hidden>DEMO MODE</div>
+          <div id="flash" class="flash" aria-hidden="true"></div>
+          <div id="countdown" class="countdown" aria-hidden="true"></div>
+          <span class="corner tl"></span>
+          <span class="corner tr"></span>
+          <span class="corner bl"></span>
+          <span class="corner br"></span>
+        </div>
+
+        <div class="booth-copy">
+          <p class="eyebrow">SHOT <span id="shot-number">1</span> / 4</p>
+          <h2 id="prompt">가장 편한 얼굴</h2>
+          <p id="booth-hint" class="booth-hint">3초 뒤에 찍힙니다. 카메라를 봐주세요.</p>
+          <div class="progress" aria-hidden="true">
+            <div id="progress-fill"></div>
+          </div>
+          <p class="small booth-note">한 장은 반드시 지워집니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-review" class="screen" hidden>
+      <div class="review-head">
+        <div>
+          <p class="eyebrow">REVIEW / DELETE ONE</p>
+          <h2>한 장을 골라 <em>2초간</em> 눌러 지우세요.</h2>
+        </div>
+        <div id="suggestion" class="suggestion">기계의 제안을 계산하는 중...</div>
+      </div>
+
+      <div id="thumb-grid" class="thumb-grid"></div>
+
+      <div class="review-actions">
+        <button id="btn-delete" class="danger holdable" type="button" disabled>
+          <span id="hold-fill" class="hold-fill"></span>
+          <span class="hold-label">선택한 컷 삭제 · 2초</span>
+        </button>
+        <button id="btn-print" class="primary" type="button" disabled>
+          스트립 출력 <kbd>Enter</kbd>
+        </button>
+        <button id="btn-retake" class="ghost" type="button">
+          다시 찍기 <kbd>R</kbd>
+        </button>
+      </div>
+
+      <p class="key-hint">
+        <kbd>←</kbd><kbd>→</kbd> 또는 <kbd>1</kbd>–<kbd>4</kbd> 선택 ·
+        <kbd>Backspace</kbd> 길게 눌러 삭제 · <kbd>Enter</kbd> 출력
+      </p>
+    </section>
+
+    <section id="screen-archive" class="screen" hidden>
+      <div class="review-head">
+        <div>
+          <p class="eyebrow">SEALED ARCHIVE</p>
+          <h2>삭제된 컷의 <em>설명만</em> 남습니다.</h2>
+        </div>
+        <button id="btn-archive-back" class="ghost" type="button">돌아가기</button>
+      </div>
+      <div id="archive-list" class="archive-list"></div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <div id="print-area" aria-hidden="true">
+    <img id="print-image" alt="삭제 포토부스 스트립" />
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

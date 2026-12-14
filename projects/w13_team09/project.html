@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>의자 재석/공석 표시 장치 – 프로젝트 계획서</title>
+<style>
+  :root{
+    --ink:#1b1f24; --sub:#5b6570; --line:#d9dee4;
+    --accent:#1f6f5c; --accent-soft:#eaf5f1;
+    --gray:#8a949e; --warn:#b4551a; --warn-soft:#fdf1e7;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:48px 24px 80px;
+    background:#f4f6f8; color:var(--ink);
+    font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    line-height:1.75; font-size:15.5px;
+  }
+  .page{
+    max-width:860px; margin:0 auto; background:#fff;
+    padding:64px 68px 72px; border-radius:6px;
+    box-shadow:0 1px 3px rgba(0,0,0,.08),0 12px 32px rgba(0,0,0,.06);
+  }
+  header{border-bottom:3px solid var(--accent); padding-bottom:22px; margin-bottom:36px}
+  .eyebrow{font-size:12px; letter-spacing:.14em; color:var(--accent); font-weight:700}
+  h1{font-size:29px; line-height:1.35; margin:10px 0 12px; letter-spacing:-.02em}
+  .meta{font-size:13px; color:var(--sub)}
+  .meta span{margin-right:18px}
+  h2{
+    font-size:19px; margin:46px 0 14px; padding-left:12px;
+    border-left:4px solid var(--accent); letter-spacing:-.01em;
+  }
+  h3{font-size:15.5px; margin:26px 0 8px; color:var(--accent)}
+  p{margin:8px 0 12px}
+  ul,ol{margin:8px 0 14px; padding-left:22px}
+  li{margin:4px 0}
+  table{border-collapse:collapse; width:100%; margin:14px 0 18px; font-size:14px}
+  th,td{border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top}
+  th{background:#f7f9fa; font-weight:700; color:#2b3238}
+  tbody tr:nth-child(even){background:#fcfdfd}
+  hr{border:0; border-top:1px solid var(--line); margin:44px 0}
+  code{
+    font-family:"SF Mono",Menlo,Consolas,monospace; font-size:13px;
+    background:#f2f4f6; padding:1px 5px; border-radius:3px;
+  }
+  pre{
+    background:#20262c; color:#e6edf3; padding:18px 20px; border-radius:5px;
+    overflow-x:auto; font-size:13px; line-height:1.6;
+    font-family:"SF Mono",Menlo,Consolas,monospace;
+  }
+  pre code{background:none; padding:0; color:inherit}
+  blockquote{
+    margin:14px 0; padding:12px 16px; border-left:3px solid var(--warn);
+    background:var(--warn-soft); color:#6b3a12; font-size:14px; border-radius:0 4px 4px 0;
+  }
+  .lead{
+    background:var(--accent-soft); border-left:3px solid var(--accent);
+    padding:14px 18px; border-radius:0 4px 4px 0; margin:18px 0 24px;
+  }
+  .lead strong{color:var(--accent)}
+  .ascii{
+    background:#f7f9fa; border:1px solid var(--line); border-radius:4px;
+    padding:16px 20px; font-size:13px; line-height:1.55; overflow-x:auto;
+    font-family:"SF Mono",Menlo,Consolas,monospace; white-space:pre;
+  }
+  .tag{
+    display:inline-block; font-size:11.5px; font-weight:700; padding:2px 8px;
+    border-radius:20px; background:var(--accent-soft); color:var(--accent);
+  }
+  .kpi{display:flex; gap:12px; flex-wrap:wrap; margin:16px 0 20px}
+  .kpi div{
+    flex:1 1 160px; border:1px solid var(--line); border-radius:5px;
+    padding:12px 14px; background:#fff;
+  }
+  .kpi .n{font-size:20px; font-weight:700; color:var(--accent); display:block}
+  .kpi .l{font-size:12.5px; color:var(--sub)}
+  footer{margin-top:56px; padding-top:18px; border-top:1px solid var(--line); font-size:12.5px; color:var(--gray)}
+  @media print{
+    body{background:#fff; padding:0; font-size:11pt}
+    .page{box-shadow:none; border-radius:0; padding:0; max-width:none}
+    h2{page-break-after:avoid}
+    table,pre,.ascii{page-break-inside:avoid}
+  }
+  @media (max-width:640px){
+    body{padding:16px 10px 40px}
+    .page{padding:28px 20px 40px}
+    h1{font-size:23px}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="eyebrow">PROJECT PLAN</div>
+  <h1>의자 재석 · 공석 표시 장치</h1>
+  <div class="meta">
+    <span>도구: Makey Makey</span>
+    <span>작성일: 2026-12-01</span>
+    <span>팀: CC2-w13-D-9조</span>
+  </div>
+</header>
+
+<div class="lead">
+  의자에 사람이 앉으면 <strong>“재석”</strong>, 일어나면 <strong>“공석”</strong>으로 표시하는 장치를 메이키메이키로 만든다.
+  좌판의 <strong>압력 스위치</strong>가 닫히면 키 입력이 발생하고, Scratch가 그 입력을 상태로 바꿔 화면에 보여 준다.
+</div>
+
+<h2>1. 프로젝트 개요</h2>
+<p>메이키메이키(Makey Makey)를 이용해 의자의 좌석 점유 상태를 표시한다. 의자 좌판에 압력 스위치를 만들고 이를 메이키메이키의 키 입력으로 연결하면, 메이키메이키는 PC에서 키보드처럼 인식된다. 따라서 마이크로컨트롤러를 따로 프로그래밍하지 않고 Scratch(또는 웹 앱)만으로 상태 표시를 구현할 수 있다.</p>
+<p>화면 표시를 기본으로 하고, 필요하면 LED나 서보 모터로 물리 표시를 덧붙인다.</p>
+
+<h2>2. 목표와 완성 기준</h2>
+<div class="kpi">
+  <div><span class="n">1초 이내</span><span class="l">착석 → “재석” 표시</span></div>
+  <div><span class="n">3초 이내</span><span class="l">이탈 → “공석” 표시</span></div>
+  <div><span class="n">30분</span><span class="l">연속 동작 무오작동</span></div>
+  <div><span class="n">5분 이내</span><span class="l">설치 및 탈부착</span></div>
+</div>
+
+<table>
+  <thead><tr><th style="width:110px">구분</th><th>내용</th></tr></thead>
+  <tbody>
+    <tr><td>기능 목표</td><td>착석 시 1초 이내 “재석”, 이탈 시 3초 이내 “공석”</td></tr>
+    <tr><td>안정성 목표</td><td>깜빡임 없이 30분 연속 동작, 오검출률 5% 이하</td></tr>
+    <tr><td>사용성 목표</td><td>5분 이내 설치, 의자를 훼손하지 않고 탈부착</td></tr>
+    <tr><td>안전 목표</td><td>메이키메이키는 5V 저전압, 신체 접촉부에 날카로운 금속 노출 없음</td></tr>
+  </tbody>
+</table>
+
+<p><strong>완성(Done) 기준</strong></p>
+<ol>
+  <li>앉고 일어나기를 10회 반복했을 때 표시가 10/10회 정확히 바뀐다.</li>
+  <li>30분간 계속 앉아 있어도 표시가 유지된다.</li>
+  <li>체중(40~100kg)과 복장이 달라도 동작한다.</li>
+</ol>
+
+<h2>3. 동작 원리</h2>
+
+<h3>3.1 메이키메이키의 입력 원리</h3>
+<p>메이키메이키의 입력 핀(SPACE, W, A 등)은 <strong>EARTH(접지)와 전기적으로 연결되면</strong> 키가 눌린 것으로 인식한다. 즉 “회로가 닫히는 순간”을 키 입력으로 바꿔 주는 장치다.</p>
+
+<h3>3.2 압력 스위치 방식 (채택)</h3>
+<p>좌판 위에 전도성 층 2장을 얇은 스펀지로 절연해 겹쳐 놓는다. 앉으면 체중으로 두 층이 스펀지 구멍 부분에서 맞닿아 회로가 닫히고, 일어나면 스펀지 탄성으로 다시 벌어진다.</p>
+
+<div class="ascii">  [ 사람의 체중 ]
+        ↓
+  ┌───────────────┐  ← 전도성 천/구리 테이프 ①  → EARTH
+  │  스펀지(구멍)  │  ← 절연 스페이서 (가운데 구멍)
+  └───────────────┘
+  ┌───────────────┐  ← 전도성 천/구리 테이프 ②  → SPACE 핀
+        ↑
+  [ 의자 좌판 ]</div>
+
+<blockquote><strong>대안(보조) 방식 — 신체 접촉식</strong><br>
+좌판에 전도성 시트 1장(→ SPACE)만 깔고 팔걸이·등받이에 EARTH 손잡이를 붙여 손이나 등이 닿게 하는 방식. 구조는 간단하지만 옷 두께와 접촉 위치에 민감해 오검출이 잦다. 기본은 압력 스위치로 하고 접촉식은 예비안으로 둔다.</blockquote>
+
+<h3>3.3 왜 키 하나(SPACE)만 쓰는가</h3>
+<p>“눌림 = 재석”, “안 눌림 = 공석”이라는 1비트 상태만 필요하므로 키 1개로 충분하다. 키를 여러 개 쓰면 배선과 로직만 늘어난다. 다만 접점 떨림(채터링)이 있으므로 소프트웨어에서 디바운스한다.</p>
+
+<h2>4. 필요 부품</h2>
+<table>
+  <thead><tr><th style="width:36px">#</th><th>부품</th><th style="width:44px">수량</th><th>용도</th><th style="width:90px">예상 단가</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Makey Makey Classic</td><td>1</td><td>키 입력 인터페이스</td><td>65,000원</td></tr>
+    <tr><td>2</td><td>전도성 천 또는 구리 테이프</td><td>2매</td><td>압력 스위치 전극</td><td>6,000원</td></tr>
+    <tr><td>3</td><td>스펀지 / EPE 폼 (5~10mm)</td><td>1장</td><td>절연 스페이서</td><td>2,000원</td></tr>
+    <tr><td>4</td><td>점퍼 와이어 (악어클립)</td><td>2</td><td>전극–보드 연결</td><td>2,000원</td></tr>
+    <tr><td>5</td><td>마스킹 / 절연 테이프</td><td>1</td><td>고정 및 절연 보강</td><td>1,500원</td></tr>
+    <tr><td>6</td><td>미끄럼 방지 시트</td><td>1</td><td>전극 고정</td><td>2,000원</td></tr>
+    <tr><td>7</td><td>USB 케이블 (A–mini)</td><td>1</td><td>PC 연결</td><td>2,000원</td></tr>
+    <tr><td>8</td><td>(선택) LED 5mm + 220Ω</td><td>1세트</td><td>물리 표시</td><td>1,000원</td></tr>
+    <tr><td>9</td><td>(선택) 소형 서보 SG90</td><td>1</td><td>재석/공석 팻말 회전</td><td>4,000원</td></tr>
+    <tr><td>10</td><td>PC / 노트북</td><td>1</td><td>Scratch 실행</td><td>기보유</td></tr>
+  </tbody>
+</table>
+<p><strong>예상 총액 약 80,000원</strong> (메이키메이키 보유 시 약 15,000원)</p>
+
+<h2>5. 회로 구성과 키 매핑</h2>
+<table>
+  <thead><tr><th style="width:220px">메이키메이키 단자</th><th>연결 대상</th></tr></thead>
+  <tbody>
+    <tr><td><code>EARTH</code> (접지)</td><td>압력 스위치 상판(전극 ①)</td></tr>
+    <tr><td><code>SPACE</code> (키 입력)</td><td>압력 스위치 하판(전극 ②)</td></tr>
+    <tr><td><code>USB</code></td><td>PC</td></tr>
+  </tbody>
+</table>
+<p>전극 ①·②는 서로 직접 닿지 않게 스펀지로 분리한다. 접착은 테이프로만 하고, 겹치는 부분에는 절연 테이프를 덧댄다.</p>
+
+<table>
+  <thead><tr><th>물리 상태</th><th>회로</th><th>메이키메이키 출력</th><th>프로그램 상태</th></tr></thead>
+  <tbody>
+    <tr><td>사람이 앉음</td><td>닫힘</td><td><code>SPACE</code> key down</td><td>재석</td></tr>
+    <tr><td>사람이 일어남</td><td>열림</td><td><code>SPACE</code> key up</td><td>공석</td></tr>
+  </tbody>
+</table>
+
+<h2>6. 소프트웨어 설계</h2>
+
+<h3>6.1 상태 판정 규칙 (디바운스)</h3>
+<p>접점 떨림과 순간적인 몸 움직임으로 표시가 깜빡이지 않도록 시간 조건을 둔다. 0.5초와 3초는 상수로 분리해 현장에서 조정할 수 있게 한다.</p>
+
+<table>
+  <thead><tr><th style="width:130px">전이</th><th>조건</th><th>이유</th></tr></thead>
+  <tbody>
+    <tr><td>공석 → 재석</td><td><code>SPACE</code>가 0.5초 이상 연속 눌림</td><td>잠깐 스친 접촉 무시</td></tr>
+    <tr><td>재석 → 공석</td><td><code>SPACE</code>가 3초 이상 연속 안 눌림</td><td>몸을 잠깐 일으켜도 유지</td></tr>
+    <tr><td>그 외</td><td>상태 유지</td><td>깜빡임 방지</td></tr>
+  </tbody>
+</table>
+<p>최초 실행 시 기본 상태는 “공석”이다.</p>
+
+<h3>6.2 의사코드</h3>
+<pre><code>state = "공석"
+pressedSince = null
+releasedSince = now()
+
+매 프레임(20ms):
+    key = SPACE 입력 여부
+
+    if key == true:
+        releasedSince = null
+        if pressedSince == null: pressedSince = now()
+        if state == "공석" and (now() - pressedSince) >= 500ms:
+            state = "재석"
+    else:
+        pressedSince = null
+        if releasedSince == null: releasedSince = now()
+        if state == "재석" and (now() - releasedSince) >= 3000ms:
+            state = "공석"
+
+    화면표시(state)</code></pre>
+
+<h3>6.3 Scratch 구현 개요</h3>
+<ol>
+  <li><code>when green flag clicked</code> → 변수 <code>상태</code>를 <code>공석</code>, 배경을 <code>공석</code> 배경으로.</li>
+  <li><code>forever</code> 안에서 <code>key space pressed?</code> 값을 변수 <code>입력</code>에 저장.</li>
+  <li><code>입력 = true</code>이고 <code>상태 = 공석</code>이면 0.5초 기다린 뒤 재확인 → 여전히 눌려 있으면 <code>상태 = 재석</code>, 배경·모양 전환, 효과음.</li>
+  <li><code>입력 = false</code>이고 <code>상태 = 재석</code>이면 3초 기다린 뒤 재확인 → 여전히 안 눌려 있으면 <code>상태 = 공석</code>.</li>
+  <li>표시 요소: 큰 글자 “재석”(초록) / “공석”(회색), 사람/빈 의자 아이콘, 경과 시간(선택).</li>
+</ol>
+<p>Scratch 대신 p5.js나 Python(pygame, pynput)으로도 동일 로직을 구현할 수 있다. 메이키메이키는 키보드 입력으로 보이므로 라이브러리만 있으면 된다.</p>
+
+<h3>6.4 화면 UI</h3>
+<div class="ascii">┌──────────────────────────────┐
+│         좌석 상태             │
+│                              │
+│        ●  재석               │  ← 초록 원 + 사람 아이콘
+│      (00:12:34 경과)         │
+│                              │
+│   의자 #1  |  연결됨         │
+└──────────────────────────────┘</div>
+<p>“공석”일 때는 회색 원과 빈 의자 아이콘을 쓰고, 상태가 바뀔 때 0.3초 페이드 전환을 넣어 시각적 안정감을 준다.</p>
+
+<h2>7. 물리 제작 순서</h2>
+<ol>
+  <li><strong>전극 제작</strong> — 전도성 천을 15×15cm로 2장 자른다. 구리 테이프를 쓸 경우 천 위에 격자로 붙여 저항을 낮춘다.</li>
+  <li><strong>스페이서 제작</strong> — 스펀지 15×15cm 가운데에 Ø40mm 구멍을 뚫는다. 구멍이 너무 크면 접촉이 약해지고, 너무 작으면 둔감해지므로 Ø40mm를 기준으로 테스트하며 조정한다.</li>
+  <li><strong>적층</strong> — 좌판 → 전극 ②(SPACE) → 스펀지 → 전극 ①(EARTH) → 미끄럼 방지 시트. 각 층은 가장자리만 테이프로 고정.</li>
+  <li><strong>배선</strong> — 전극 ①에 악어클립 → EARTH, 전극 ②에 악어클립 → SPACE. 클립이 미끄러지지 않게 테이프로 고정.</li>
+  <li><strong>케이블 정리</strong> — 등받이 뒤로 선을 빼고, 바닥에 닿지 않게 케이블 타이로 고정한다.</li>
+  <li><strong>보드 배치</strong> — 메이키메이키는 의자 아래 또는 책상 위, PC와 가까운 곳에 둔다.</li>
+  <li><strong>표시 장치(선택)</strong> — LED는 5V–저항–LED 별도 회로로, 서보는 Scratch 확장으로 제어한다.</li>
+</ol>
+<blockquote><strong>안전 주의</strong> — 전극이 피부에 직접 닿지 않도록 얇은 천 커버를 씌운다. 땀이나 음료에 젖은 상태에서 만지지 않는다. 악어클립의 날카로운 부분은 절연 테이프로 감싼다.</blockquote>
+
+<h2>8. 테스트 계획</h2>
+<table>
+  <thead><tr><th style="width:44px">#</th><th>테스트</th><th>방법</th><th style="width:180px">합격 기준</th></tr></thead>
+  <tbody>
+    <tr><td>T1</td><td>기본 동작</td><td>앉기/일어나기 10회</td><td>10/10 정확</td></tr>
+    <tr><td>T2</td><td>디바운스</td><td>앉은 채 몸 흔들기 30초</td><td>상태 변화 0회</td></tr>
+    <tr><td>T3</td><td>순간 이탈</td><td>일어났다 1초 내 재착석 5회</td><td>“공석” 표시 안 됨</td></tr>
+    <tr><td>T4</td><td>장시간</td><td>30분 착석</td><td>상태 유지, 끊김 없음</td></tr>
+    <tr><td>T5</td><td>체중/자세</td><td>40·70·100kg, 앞/뒤 가장자리 착석</td><td>모두 감지</td></tr>
+    <tr><td>T6</td><td>복장</td><td>두꺼운 패딩, 얇은 옷</td><td>모두 감지</td></tr>
+    <tr><td>T7</td><td>재설치</td><td>분해 후 재조립 3회</td><td>매번 동일 동작</td></tr>
+    <tr><td>T8</td><td>내구성</td><td>100회 앉기/일어나기</td><td>전극 손상·오검출 없음</td></tr>
+  </tbody>
+</table>
+<p><strong>측정 항목</strong> — 감지 지연(착석→표시), 해제 지연(이탈→표시), 오검출 횟수, 접점 저항(멀티미터, 목표 50Ω 미만).</p>
+
+<h2>9. 일정 (2주)</h2>
+<table>
+  <thead><tr><th style="width:120px">기간</th><th>작업</th><th style="width:180px">산출물</th></tr></thead>
+  <tbody>
+    <tr><td>1주 D1–D2</td><td>요구 정리, 부품 발주, 회로 원리 검증</td><td>BOM 확정, 동작 확인</td></tr>
+    <tr><td>1주 D3–D4</td><td>압력 스위치 제작 및 감도 조정</td><td>프로토타입</td></tr>
+    <tr><td>1주 D5</td><td>Scratch 표시 프로그램 작성</td><td>v0.1 프로그램</td></tr>
+    <tr><td>2주 D1–D2</td><td>통합 및 디바운스 파라미터 튜닝</td><td>v1.0</td></tr>
+    <tr><td>2주 D3</td><td>테스트 T1–T8 수행</td><td>테스트 결과표</td></tr>
+    <tr><td>2주 D4</td><td>케이블 정리, 커버 제작, 설명서 작성</td><td>완성품</td></tr>
+    <tr><td>2주 D5</td><td>시연 및 발표</td><td>발표 자료</td></tr>
+  </tbody>
+</table>
+
+<h2>10. 위험 요소와 대응</h2>
+<table>
+  <thead><tr><th>위험</th><th>영향</th><th>대응</th></tr></thead>
+  <tbody>
+    <tr><td>접점이 잘 안 닿음</td><td>미검출</td><td>스펀지 두께↓, 구멍 크기↑, 전극 면적↑</td></tr>
+    <tr><td>항상 눌린 상태</td><td>항상 “재석”</td><td>스펀지 두께↑, 전극 가장자리 절연 보강</td></tr>
+    <tr><td>접점 떨림</td><td>표시 깜빡임</td><td>소프트웨어 디바운스(0.5s / 3s)</td></tr>
+    <tr><td>전극이 밀림</td><td>오작동</td><td>미끄럼 방지 시트 + 테이프 고정</td></tr>
+    <tr><td>케이블 걸림</td><td>파손·사고</td><td>등받이 뒤 배선, 바닥 고정</td></tr>
+    <tr><td>땀·습기</td><td>저항 변화·부식</td><td>천 커버 사용, 세척 시 분리</td></tr>
+    <tr><td>노트북 절전</td><td>입력 끊김</td><td>절전 해제, 전원 연결</td></tr>
+  </tbody>
+</table>
+
+<h2>11. 확장 아이디어</h2>
+<ul>
+  <li><strong>다좌석 대시보드</strong> — 의자별로 SPACE/W/A 키를 할당해 여러 좌석을 한 화면에 표시.</li>
+  <li><strong>사용 시간 기록</strong> — 재석 시간을 누적해 좌석 이용률 통계(CSV) 생성.</li>
+  <li><strong>알림 연동</strong> — 10분 이상 비었을 때 “자리 비움 알림” 등.</li>
+  <li><strong>물리 표시</strong> — 서보로 “재석/공석” 팻말 회전, LED 색 전환(초록/회색).</li>
+  <li><strong>무선화</strong> — ESP32 + 압력센서(FSR)로 확장(이번 범위 밖).</li>
+</ul>
+
+<h2>12. 산출물</h2>
+<ol>
+  <li>프로젝트 계획서 (본 문서)</li>
+  <li>압력 스위치 프로토타입 1식</li>
+  <li>Scratch 프로그램 파일(<code>.sb3</code>)</li>
+  <li>테스트 결과표</li>
+  <li>사용 설명서 1장 (설치·조정·주의사항)</li>
+  <li>발표 자료</li>
+</ol>
+
+<footer>
+  의자 재석 · 공석 표시 장치 — 프로젝트 계획서 · CC2-w13-D-9조 · 2026-12-01<br>
+  이 문서는 인쇄(Ctrl/Cmd + P)하거나 PDF로 저장해 사용할 수 있습니다.
+</footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIXEL GACHA</title>
+<style>
+  @font-face {
+    font-family: 'Galmuri';
+    src: url('assets/fonts/Galmuri14.woff2') format('woff2');
+    font-weight: 400; font-display: swap;
+  }
+  @font-face {
+    font-family: 'GalmuriSmall';
+    src: url('assets/fonts/Galmuri11.woff2') format('woff2');
+    font-weight: 400; font-display: swap;
+  }
+
+  :root {
+    --ink: #0b0814;
+    --ink-soft: #191233;
+    --panel: #241c3d;
+    --panel-2: #2e2450;
+    --coral: #ff6a5c;
+    --coral-d: #c94a42;
+    --cream: #ffe6c7;
+    --gold: #ffd34e;
+    --mint: #5ce1b9;
+    --pink: #ff8fb8;
+    --violet: #a98bff;
+    --sky: #8fd7ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: 'Galmuri', 'Apple SD Gothic Neo', monospace;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #efe9ff;
+    background:
+      radial-gradient(900px 480px at 50% -10%, #34265f 0%, #1c1638 48%, #0d0a1b 100%);
+    -webkit-font-smoothing: none;
+    font-smooth: never;
+    overflow: hidden;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  img { image-rendering: pixelated; }
+
+  /* ---------- 배경 픽셀 장식 ---------- */
+  .stars {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      radial-gradient(2px 2px at 24px 40px, rgba(255,255,255,.55), transparent 2px),
+      radial-gradient(2px 2px at 140px 120px, rgba(255,255,255,.32), transparent 2px),
+      radial-gradient(2px 2px at 220px 60px, rgba(169,139,255,.55), transparent 2px),
+      radial-gradient(2px 2px at 80px 200px, rgba(143,215,255,.4), transparent 2px),
+      radial-gradient(2px 2px at 300px 180px, rgba(255,255,255,.25), transparent 2px);
+    background-size: 340px 260px;
+    opacity: .8;
+    animation: twinkle 5s steps(2) infinite;
+  }
+  @keyframes twinkle { 50% { opacity: .45; } }
+
+  .crt {
+    position: fixed; inset: 0; z-index: 999; pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px
+    );
+    opacity: .45;
+  }
+
+  /* ---------- 상단 바 ---------- */
+  .topbar {
+    position: relative; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 14px 18px 0;
+  }
+  .title {
+    font-size: 28px; letter-spacing: 2px; color: var(--gold);
+    text-shadow: 3px 3px 0 var(--ink), 6px 6px 0 rgba(0,0,0,.35);
+    white-space: nowrap;
+  }
+  .title em { font-style: normal; color: var(--mint); margin-left: 6px; }
+
+  .tools { display: flex; gap: 10px; align-items: center; }
+
+  .pxbtn {
+    font-family: inherit; font-size: 14px; font-weight: 700;
+    color: var(--ink); background: var(--cream);
+    border: 0; border-radius: 0; padding: 9px 12px;
+    box-shadow: 0 0 0 4px var(--ink), 5px 5px 0 rgba(0,0,0,.45);
+    cursor: pointer; transition: transform .06s steps(1);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pxbtn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 4px var(--ink), 2px 2px 0 rgba(0,0,0,.45); }
+  .pxbtn.gold { background: var(--gold); }
+  .pxbtn.icon { padding: 9px 12px; font-size: 18px; font-family: -apple-system, "Segoe UI Symbol", sans-serif; }
+  .pxbtn .cnt { font-family: 'GalmuriSmall', monospace; font-size: 11px; opacity: .65; }
+
+  /* ---------- 무대 ---------- */
+  main {
+    position: relative; z-index: 2;
+    height: calc(100% - 60px);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px;
+  }
+
+  .machine-wrap { position: relative; }
+
+  .machine {
+    position: relative;
+    width: 300px;
+    transform-origin: 50% 92%;
+    filter: drop-shadow(14px 14px 0 rgba(0,0,0,.4));
+  }
+  .machine.shake { animation: shake .5s steps(2) 2; }
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-5px, -3px); }
+    50% { transform: translate(5px, 0); }
+    75% { transform: translate(-3px, 2px); }
+  }
+
+  .dome {
+    position: relative;
+    width: 260px; height: 176px;
+    margin: 0 auto;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .dome .row {
+    height: 8px;
+    border-left: 4px solid var(--ink);
+    border-right: 4px solid var(--ink);
+    flex: none;
+  }
+  .dome .row:first-child {
+    border-top: 4px solid var(--ink);
+    box-shadow: inset 0 6px 0 rgba(255,255,255,.9);
+  }
+  .dome .row:last-child { border-bottom: 0; }
+
+  .shine {
+    position: absolute; left: 26%; top: 12%;
+    width: 18px; height: 60px;
+    background: rgba(255,255,255,.85);
+    pointer-events: none;
+  }
+  .shine::after {
+    content: ""; position: absolute; left: 26px; top: 10px;
+    width: 14px; height: 22px; background: rgba(255,255,255,.6);
+  }
+
+  .balls { position: absolute; inset: 0; pointer-events: none; }
+  .ball {
+    position: absolute;
+    border: 4px solid var(--ink);
+    box-shadow: inset 3px 3px 0 rgba(255,255,255,.6), inset -3px -3px 0 rgba(0,0,0,.12);
+    animation: bob 2.4s steps(2) infinite;
+  }
+  .ball::after {
+    content: ""; position: absolute; left: 2px; top: 2px;
+    width: 30%; height: 30%; background: rgba(255,255,255,.75);
+  }
+  @keyframes bob {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(0, -5px); }
+  }
+
+  .body {
+    position: relative;
+    margin-top: -4px;
+    height: 214px;
+    background: var(--coral);
+    border: 8px solid var(--ink);
+    box-shadow: inset -14px 0 0 var(--coral-d), inset 10px 0 0 rgba(255,255,255,.22);
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .body::after {
+    content: ""; position: absolute; left: 22px; right: 30px; top: 14px;
+    height: 6px; background: rgba(255,255,255,.28);
+  }
+
+  .brand {
+    margin-top: 30px;
+    font-family: 'GalmuriSmall', monospace;
+    font-size: 22px; letter-spacing: 6px; padding-left: 6px;
+    color: #fff3ec;
+    text-shadow: 3px 3px 0 #b23f38;
+  }
+
+  .knob {
+    position: relative; margin-top: 16px;
+    width: 68px; height: 68px;
+    background: var(--cream);
+    border: 6px solid var(--ink);
+    box-shadow: inset 0 0 0 4px #ffc3b6, 0 6px 0 rgba(0,0,0,.25);
+    display: grid; place-items: center;
+    transition: transform .45s steps(6);
+  }
+  .machine.spin .knob { transform: rotate(270deg); }
+  .kbar { position: absolute; background: var(--coral); }
+  .kbar-v { width: 10px; height: 32px; }
+  .kbar-h { width: 32px; height: 10px; }
+
+  .slot {
+    position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+    width: 118px; height: 26px;
+    background: #2a1430;
+    border: 6px solid var(--ink);
+    box-shadow: inset 0 4px 0 #170a1c;
+  }
+  .slot::after {
+    content: ""; position: absolute; left: 50%; bottom: -18px; transform: translateX(-50%);
+    width: 96px; height: 8px; background: #b23f38;
+    box-shadow: 0 0 0 4px var(--ink);
+  }
+
+  .screw {
+    position: absolute; width: 8px; height: 8px;
+    background: #b23f38;
+    box-shadow: inset 2px 2px 0 #ff9c92, inset -2px -2px 0 #7d2a26;
+  }
+  .s1 { left: 14px; top: 14px; }
+  .s2 { right: 14px; top: 14px; }
+
+  .coin-slot {
+    position: absolute; right: 24px; top: 52px;
+    width: 10px; height: 32px;
+    background: #2a1430;
+    box-shadow: 0 0 0 4px var(--ink), inset 0 0 0 2px #170a1c;
+  }
+  .price {
+    position: absolute; right: 14px; top: 94px;
+    font-family: 'GalmuriSmall', monospace; font-size: 11px;
+    color: #fff3ec; text-shadow: 2px 2px 0 #b23f38;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .coin-icon {
+    display: block; width: 8px; height: 8px;
+    background: var(--gold);
+    box-shadow: inset 0 0 0 2px #ffefa8, 0 0 0 2px var(--ink);
+  }
+  .vent {
+    position: absolute; left: 20px; top: 54px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .vent i { display: block; width: 12px; height: 4px; background: #b23f38; box-shadow: 0 0 0 2px #7d2a26; }
+
+  .base {
+    position: relative;
+    width: 300px; height: 16px;
+    background: var(--coral-d);
+    border: 8px solid var(--ink);
+    border-top: 0;
+  }
+  .base::before {
+    content: ""; position: absolute; left: 24px; right: 24px; top: 3px;
+    height: 10px; background: var(--coral);
+  }
+
+  .hint {
+    font-size: 14px; color: #b9a9e8;
+    text-shadow: 2px 2px 0 rgba(0,0,0,.5);
+    min-height: 20px;
+  }
+  .hint b { color: var(--gold); }
+
+  /* ---------- 하단 바 ---------- */
+  .statusbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 18px;
+    font-family: 'GalmuriSmall', monospace; font-size: 11px;
+    color: #8d7fb5;
+  }
+  .pad { display: inline-flex; align-items: center; gap: 8px; }
+  .dot {
+    width: 8px; height: 8px; background: #4a3f6e;
+    transition: background .1s, box-shadow .1s;
+  }
+  .pad.live .dot { background: var(--mint); box-shadow: 0 0 0 3px rgba(92,225,185,.25); }
+
+  /* ---------- 연출 ---------- */
+  .stage {
+    position: fixed; inset: 0; z-index: 20;
+    display: grid; place-items: center;
+    pointer-events: none;
+  }
+  .stage::before {
+    content: ""; position: absolute; inset: 0;
+    background: rgba(8, 5, 18, 0);
+    transition: background .18s steps(3);
+  }
+  .stage.step-roll::before,
+  .stage.step-shake::before,
+  .stage.step-open::before,
+  .stage.step-result::before { background: rgba(8, 5, 18, .78); }
+  .coin {
+    position: absolute; left: 50%; top: -60px;
+    width: 26px; height: 26px;
+    margin-left: -13px;
+    background: var(--gold);
+    border: 4px solid var(--ink);
+    box-shadow: inset 0 0 0 3px #ffefa8;
+    opacity: 0;
+  }
+  .stage.step-coin .coin { animation: coinDrop .55s steps(7) forwards; }
+  @keyframes coinDrop {
+    0%   { top: -60px; opacity: 1; transform: rotate(0deg); }
+    100% { top: 46%; opacity: 1; transform: rotate(360deg); }
+  }
+
+  .capsule {
+    position: absolute; left: 50%; top: 50%;
+    width: 132px; height: 132px;
+    margin: -66px 0 0 -66px;
+    opacity: 0;
+    transform: translateY(0) scale(1);
+  }
+  .stage.step-roll .capsule,
+  .stage.step-shake .capsule,
+  .stage.step-open .capsule { opacity: 1; }
+  .stage.step-roll .capsule { animation: capRise .6s steps(8); }
+  @keyframes capRise {
+    from { transform: translateY(240px) scale(.8) rotate(-20deg); }
+    to   { transform: translateY(0) scale(1) rotate(0deg); }
+  }
+  .cap-top, .cap-bot {
+    position: absolute; left: 0; width: 132px; height: 66px;
+    border: 6px solid var(--ink);
+  }
+  .cap-top {
+    top: 0;
+    background: var(--cap-a, var(--coral));
+    box-shadow: inset 0 -8px 0 rgba(0,0,0,.18), inset 0 6px 0 rgba(255,255,255,.45);
+  }
+  .cap-bot {
+    top: 66px;
+    background: var(--cap-b, var(--cream));
+    box-shadow: inset 0 6px 0 rgba(255,255,255,.85);
+  }
+  .cap-mark {
+    position: absolute; right: 16px; bottom: 10px;
+    font-family: 'GalmuriSmall', monospace; font-size: 22px;
+    color: rgba(11,8,20,.35);
+  }
+  .capsule.legend { filter: drop-shadow(0 0 22px rgba(255,211,78,.9)); }
+  .capsule.rare   { filter: drop-shadow(0 0 16px rgba(143,215,255,.7)); }
+  .stage.step-shake .capsule { animation: capShake .4s steps(2) 3; }
+  .stage.step-shake .cap-top,
+  .stage.step-shake .cap-bot { animation: seam .4s steps(2) 3; }
+  @keyframes capShake {
+    0%, 100% { transform: translate(0,0) rotate(0); }
+    25% { transform: translate(-6px,-3px) rotate(-4deg); }
+    75% { transform: translate(6px,2px) rotate(4deg); }
+  }
+  @keyframes seam {
+    0%, 100% { filter: none; }
+    50% { filter: brightness(1.15); }
+  }
+  .stage.step-open .cap-top { animation: popTop .38s steps(5) forwards; }
+  .stage.step-open .cap-bot { animation: popBot .38s steps(5) forwards; }
+  @keyframes popTop {
+    0%   { opacity: 1; }
+    70%  { opacity: 1; }
+    to { transform: translate(-88px, -80px) rotate(-30deg); opacity: 0; }
+  }
+  @keyframes popBot {
+    0%   { opacity: 1; }
+    70%  { opacity: 1; }
+    to { transform: translate(88px, 80px) rotate(30deg); opacity: 0; }
+  }
+
+  .flash {
+    position: fixed; inset: 0;
+    background: #fff; opacity: 0; pointer-events: none;
+  }
+  .stage.step-open .flash { animation: flash .2s steps(4) forwards; }
+  @keyframes flash {
+    0% { opacity: 0; }
+    35% { opacity: .7; }
+    100% { opacity: 0; }
+  }
+
+  .result-inner.shake { animation: shake .45s steps(2) 2; }
+
+  /* 결과 패널 */
+  .result {
+    position: relative;
+    opacity: 0; transform: scale(.6);
+    transition: opacity .12s steps(2), transform .18s steps(4);
+    pointer-events: none;
+  }
+  .stage.step-result .result { opacity: 1; transform: scale(1); pointer-events: auto; }
+
+  .result-inner {
+    width: 340px;
+    background: var(--panel);
+    border: 6px solid var(--ink);
+    box-shadow: 0 0 0 6px var(--ink), 12px 12px 0 rgba(0,0,0,.5), inset 0 0 0 4px var(--panel-2);
+    padding: 16px 16px 18px;
+    text-align: center;
+    position: relative;
+  }
+  .result-inner.rare  { box-shadow: 0 0 0 6px var(--ink), 12px 12px 0 rgba(0,0,0,.5), inset 0 0 0 4px var(--panel-2), 0 0 32px rgba(143,215,255,.35); }
+  .result-inner.legend { box-shadow: 0 0 0 6px var(--ink), 12px 12px 0 rgba(0,0,0,.5), inset 0 0 0 4px var(--panel-2), 0 0 40px rgba(255,211,78,.45); }
+
+  .rarity { font-size: 14px; letter-spacing: 3px; color: var(--gold); min-height: 20px; }
+  .rarity.rare { color: var(--sky); }
+  .rarity.legend { color: var(--pink); }
+
+  .art {
+    position: relative;
+    width: 220px; height: 220px; margin: 6px auto 8px;
+    display: grid; place-items: center;
+    background:
+      repeating-conic-gradient(#1b1433 0% 25%, #221a3f 0% 50%) 50% / 20px 20px;
+    box-shadow: inset 0 0 0 4px var(--ink);
+  }
+  .art img { width: 200px; height: 200px; display: block; }
+  .art .art-halo {
+    position: absolute; width: 320px; height: 320px;
+    opacity: 0; pointer-events: none;
+  }
+  .art.evolved { box-shadow: inset 0 0 0 4px var(--gold), inset 0 0 0 8px rgba(255,211,78,.22); }
+  .art.evolved .art-halo { opacity: .95; animation: haloSpin 9s steps(24) infinite; }
+
+  .art.full { width: 230px; height: 320px; overflow: hidden; }
+  .art.tall { width: 230px; height: 300px; }
+  .art.tall img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .art.full img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .art.full .art-halo { display: none; }
+
+  @keyframes haloSpin { to { transform: rotate(360deg); } }
+
+  .pname { font-size: 28px; color: #fff; text-shadow: 3px 3px 0 var(--ink); }
+  .ptitle { font-size: 14px; color: #a493cf; margin-top: 2px; }
+
+  .newbadge {
+    position: absolute; top: -12px; right: 8px;
+    background: var(--pink); color: var(--ink);
+    font-family: 'GalmuriSmall', monospace; font-weight: 700; font-size: 11px;
+    padding: 4px 8px; border: 4px solid var(--ink);
+    transform: rotate(6deg);
+    display: none;
+  }
+  .newbadge.show { display: block; animation: newPop .4s steps(3); }
+  @keyframes newPop { from { transform: rotate(6deg) scale(0); } to { transform: rotate(6deg) scale(1); } }
+
+  .result .pxbtn { margin-top: 12px; width: 100%; justify-content: center; }
+
+  /* 픽셀 파티클 */
+  .px-particle {
+    position: absolute; left: 50%; top: 50%;
+    width: 8px; height: 8px;
+    animation: pxFly .9s steps(6) forwards;
+    pointer-events: none;
+  }
+  @keyframes pxFly {
+    0%   { opacity: 1; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))); }
+  }
+
+  /* ---------- 도감 ---------- */
+  .modal {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(8, 5, 18, .82);
+    display: none;
+    place-items: center;
+    padding: 16px;
+  }
+  .modal.open { display: grid; }
+
+  .book {
+    width: min(560px, 94vw);
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold) #1b1433;
+    overscroll-behavior: contain;
+    max-height: 92vh;
+    overflow: auto;
+    background: var(--panel);
+    border: 6px solid var(--ink);
+    box-shadow: 0 0 0 6px var(--ink), 14px 14px 0 rgba(0,0,0,.5), inset 0 0 0 4px var(--panel-2);
+    padding: 18px;
+  }
+  .book-head {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; margin-bottom: 6px;
+  }
+  .book-head h2 { font-size: 28px; color: var(--gold); text-shadow: 3px 3px 0 var(--ink); }
+  .book-progress { font-size: 14px; color: #a493cf; margin-bottom: 2px; }
+  .book-rate {
+    font-family: 'GalmuriSmall', monospace; font-size: 11px;
+    color: #8d7fb5; margin-bottom: 12px; letter-spacing: .02em;
+  }
+  .book-rate b { color: var(--gold); }
+  .book-progress b { color: var(--mint); }
+
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+  .book::-webkit-scrollbar { width: 12px; }
+  .book::-webkit-scrollbar-track { background: #1b1433; }
+  .book::-webkit-scrollbar-thumb {
+    background: var(--gold); border: 3px solid #1b1433;
+  }
+
+  .cell {
+    position: relative;
+    background: #1b1433;
+    border: 4px solid var(--ink);
+    box-shadow: inset 0 0 0 3px #2a2050;
+    padding: 6px 4px 8px;
+    display: flex; flex-direction: column; align-items: center;
+    font-family: inherit; color: inherit;
+    cursor: pointer;
+    transition: transform .06s steps(1);
+  }
+  .cell:active { transform: translate(2px, 2px); }
+
+  .thumb { position: relative; width: 84px; height: 84px; display: grid; place-items: center; }
+  .thumb .art { width: 84px; height: 84px; display: block; }
+  .thumb .halo {
+    position: absolute; left: -22px; top: -22px;
+    width: 128px; height: 128px;
+    opacity: 0; pointer-events: none;
+  }
+  .cell.evolved .thumb .halo { opacity: .95; animation: haloSpin 9s steps(24) infinite; }
+
+  .cell.full .thumb { box-shadow: inset 0 0 0 3px #7d1f3d; overflow: hidden; }
+  .cell.full .thumb .art { object-fit: cover; }
+  .cell.tall .thumb .art { object-fit: contain; }
+
+  .cell .cname { font-size: 14px; margin-top: 4px; color: #efe9ff; white-space: nowrap; }
+  .cell .crar {
+    font-family: 'GalmuriSmall', monospace; font-size: 11px;
+    color: var(--gold); letter-spacing: 1px; min-height: 14px;
+  }
+  .cell.locked .thumb .art { filter: brightness(0); opacity: .28; }
+  .cell.locked.full .thumb .art { filter: brightness(.18) saturate(.6); opacity: .9; }
+  .cell.locked .cname { color: #6c5f93; }
+  .cell.locked .crar { color: transparent; }
+
+  .cell .count {
+    position: absolute; right: -4px; top: -4px;
+    background: var(--mint); color: var(--ink);
+    font-family: 'GalmuriSmall', monospace; font-size: 11px; font-weight: 700;
+    padding: 1px 5px; border: 3px solid var(--ink);
+    display: none;
+  }
+  .cell.owned .count { display: block; }
+
+  .cell.r2 { box-shadow: inset 0 0 0 3px #2a2050, inset 0 0 0 6px rgba(143,215,255,.35); }
+  .cell.r3 { box-shadow: inset 0 0 0 3px #2a2050, inset 0 0 0 6px rgba(255,211,78,.45); }
+  .cell.evolved {
+    box-shadow: inset 0 0 0 3px #2a2050, inset 0 0 0 6px var(--gold),
+                0 0 18px rgba(255,211,78,.4);
+  }
+
+  .evolve-tag {
+    position: absolute; left: -8px; top: -8px; transform: rotate(-4deg);
+    background: var(--gold); color: var(--ink);
+    font-family: 'GalmuriSmall', monospace; font-size: 11px;
+    padding: 2px 6px; border: 3px solid var(--ink);
+    white-space: nowrap;
+    animation: tagPulse .9s steps(2) infinite;
+  }
+  @keyframes tagPulse { 50% { filter: brightness(1.3); } }
+
+  .cell.just-evolved { animation: evolvePop .55s steps(4); }
+  @keyframes evolvePop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.14); filter: brightness(1.7); }
+    100% { transform: scale(1); }
+  }
+
+  /* ---------- 굿즈 크게 보기 ---------- */
+  .detail-modal { z-index: 60; }
+
+  .detail {
+    width: min(430px, 92vw);
+    max-height: 94vh; overflow: auto;
+    background: var(--panel);
+    border: 6px solid var(--ink);
+    box-shadow: 0 0 0 6px var(--ink), 14px 14px 0 rgba(0,0,0,.5), inset 0 0 0 4px var(--panel-2);
+    padding: 18px;
+    text-align: center;
+    position: relative;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold) #1b1433;
+  }
+  .detail-art {
+    position: relative;
+    height: clamp(170px, 38vh, 300px);
+    display: grid; place-items: center;
+    background: repeating-conic-gradient(#1b1433 0% 25%, #221a3f 0% 50%) 50% / 20px 20px;
+    box-shadow: inset 0 0 0 4px var(--ink);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .detail-art img#detailImg {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: contain; display: block;
+  }
+  .detail-art.full {
+    height: clamp(200px, 60vh, 430px);
+    max-width: 300px;
+    margin-left: auto; margin-right: auto;
+  }
+  .detail-art.full img#detailImg { object-fit: contain; }
+  .detail-art .art-halo {
+    position: absolute; width: 400px; height: 400px;
+    opacity: 0; pointer-events: none;
+  }
+  .detail-art.evolved { box-shadow: inset 0 0 0 4px var(--gold), inset 0 0 0 8px rgba(255,211,78,.2); }
+  .detail-art.evolved .art-halo { opacity: .95; animation: haloSpin 9s steps(24) infinite; }
+  .detail-art.full .art-halo { display: none; }
+  .detail-art.locked img#detailImg { filter: brightness(0); opacity: .3; }
+
+  .detail-rarity {
+    font-family: 'GalmuriSmall', monospace; font-size: 11px;
+    color: var(--gold); letter-spacing: 2px;
+  }
+  .detail-name { font-size: 28px; color: #fff; text-shadow: 3px 3px 0 var(--ink); }
+  .detail-title { font-size: 14px; color: #a493cf; }
+  .detail-desc {
+    margin-top: 10px; padding: 10px 12px;
+    background: #1b1433; box-shadow: inset 0 0 0 3px #2a2050;
+    font-size: 14px; color: #c3b6e6; min-height: 42px;
+  }
+  .detail-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .detail-actions .pxbtn { flex: 1; justify-content: center; margin: 0; }
+
+  /* 반응형 */
+  @media (max-height: 780px) {
+    .machine-wrap { transform: scale(.86); }
+    main { gap: 4px; }
+    .art { width: 180px; height: 180px; }
+    .art img { width: 164px; height: 164px; }
+    .art .art-halo { width: 196px; height: 196px; }
+    .art.full { width: 186px; height: 258px; }
+    .pname { font-size: 22px; }
+  }
+  @media (max-height: 660px) {
+    .machine-wrap { transform: scale(.72); }
+    .title { font-size: 22px; }
+    .art { width: 140px; height: 140px; }
+    .art img { width: 128px; height: 128px; }
+    .art .art-halo { width: 154px; height: 154px; }
+    .art.full { width: 150px; height: 208px; }
+    .result-inner { width: 300px; padding: 12px; }
+    .pname { font-size: 18px; }
+    .ptitle { font-size: 14px; }
+  }
+  @media (max-height: 720px) {
+    .thumb { width: 66px; height: 66px; }
+    .detail { padding: 14px; }
+    .detail-name { font-size: 22px; }
+    .thumb .art { width: 66px; height: 66px; }
+    .thumb .halo { width: 104px; height: 104px; left: -19px; top: -19px; }
+    .cell { padding: 4px 3px 6px; }
+    .book { padding: 14px; }
+    .book-head h2 { font-size: 22px; }
+  }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+    .cell img { width: 64px; height: 64px; }
+    .result-inner { width: 300px; }
+    .art { width: 180px; height: 180px; }
+    .art img { width: 164px; height: 164px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+<div class="crt"></div>
+
+<header class="topbar">
+  <h1 class="title">PIXEL <em>GACHA</em></h1>
+  <div class="tools">
+    <button class="pxbtn gold" id="btnBook">도감 <span class="cnt" id="bookCount">0/7</span></button>
+    <button class="pxbtn icon" id="btnSound" title="소리">♪</button>
+  </div>
+</header>
+
+<main>
+  <div class="machine-wrap">
+    <div class="machine" id="machine">
+      <div class="dome" id="dome">
+        <div class="shine"></div>
+        <div class="balls" id="balls"></div>
+      </div>
+      <div class="body">
+        <span class="screw s1"></span><span class="screw s2"></span>
+        <div class="brand">GACHA</div>
+        <div class="knob">
+          <span class="kbar kbar-v"></span>
+          <span class="kbar kbar-h"></span>
+        </div>
+        <div class="slot"></div>
+        <div class="coin-slot"></div>
+        <div class="price"><i class="coin-icon"></i>1</div>
+        <div class="vent"><i></i><i></i><i></i></div>
+      </div>
+      <div class="base"></div>
+    </div>
+  </div>
+  <p class="hint" id="hint">코인을 넣어주세요 · <b>EARTH + ↑</b></p>
+</main>
+
+<footer class="statusbar">
+  <span>PULL <b id="totalCount">0</b><span id="storageWarn" style="display:none;color:#ff8fb8"> · 기록 저장 안 됨</span></span>
+  <span class="pad" id="pad"><i class="dot"></i>EARTH + ↑</span>
+</footer>
+
+<!-- 연출 레이어 -->
+<div class="stage" id="stage">
+  <div class="coin"></div>
+  <div class="flash"></div>
+  <div class="capsule" id="capsule">
+    <div class="cap-top"></div>
+    <div class="cap-bot"></div>
+    <span class="cap-mark">?</span>
+  </div>
+  <div class="result" id="result">
+    <div class="result-inner" id="resultInner">
+      <div class="rarity" id="rarity"></div>
+      <div class="art" id="artBox">
+        <img class="art-halo" id="artHalo" src="assets/ui/halo.png" alt="">
+        <img id="artImg" alt="">
+      </div>
+      <div class="pname" id="pname"></div>
+      <div class="ptitle" id="ptitle"></div>
+      <div class="newbadge" id="newbadge">NEW!</div>
+      <button class="pxbtn" id="btnClose">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 굿즈 크게 보기 -->
+<div class="modal detail-modal" id="detail">
+  <div class="detail">
+    <div class="detail-art" id="detailArt">
+      <img class="art-halo" src="assets/ui/halo.png" alt="">
+      <img id="detailImg" alt="">
+    </div>
+    <div class="detail-rarity" id="detailRarity"></div>
+    <div class="detail-name" id="detailName"></div>
+    <div class="detail-title" id="detailTitle"></div>
+    <p class="detail-desc" id="detailDesc"></p>
+    <div class="detail-actions">
+      <button class="pxbtn gold" id="btnEvolve">진화하기</button>
+      <button class="pxbtn" id="btnDetailClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 도감 -->
+<div class="modal" id="modal">
+  <div class="book">
+    <div class="book-head">
+      <h2>도감</h2>
+      <button class="pxbtn" id="btnModalClose">닫기</button>
+    </div>
+    <p class="book-progress">수집 <b id="bookProgress">0</b> / <span id="bookTotal">12</span> · 같은 굿즈 3개를 모으면 <b>진화</b></p>
+    <p class="book-rate" id="bookRate"></p>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   굿즈 목록
+   - rarity: 1(일반) 2(레어) 3(레전드) / weight: 클수록 잘 나옴
+   ========================================================= */
+const ITEMS = [
+  { id: 'cat',      name: '냥냥', title: '흰 고양이',   file: 'assets/char/cat.webp',      rarity: 1, weight: 9,  desc: '가끔 꼬리를 흔든다.' },
+  { id: 'penguin',  name: '펭펭', title: '펭귄',        file: 'assets/char/penguin.webp',  rarity: 1, weight: 9,  desc: '뒤뚱뒤뚱.' },
+  { id: 'duck',     name: '꽥꽥', title: '오리',        file: 'assets/char/duck.webp',     rarity: 1, weight: 9,  desc: '물갈퀴가 자랑.' },
+  { id: 'slime',    name: '말랑', title: '슬라임',      file: 'assets/char/slime.webp',    rarity: 1, weight: 9,  desc: '만지면 말랑말랑.' },
+  { id: 'mushroom', name: '포롱', title: '버섯',        file: 'assets/char/mushroom.webp', rarity: 2, weight: 7,  desc: '비 온 뒤에 자란다.' },
+  { id: 'star',     name: '반짝', title: '별',          file: 'assets/char/star.webp',     rarity: 2, weight: 7,  desc: '밤하늘에서 떨어졌다.' },
+  { id: 'snowman',  name: '눈눈', title: '눈사람',      file: 'assets/char/snowman.webp',  rarity: 2, weight: 6,  desc: '크리스마스 한정.' },
+  { id: 'bear',     name: '곰곰', title: '북극곰',      file: 'assets/char/bear.webp',     rarity: 2, weight: 6,  desc: '목도리를 두르고 있다.' },
+  { id: 'blackcat', name: '까망', title: '검은 고양이', file: 'assets/char/blackcat.webp', rarity: 3, weight: 0.09, desc: '할로윈의 밤에 나타난다.' },
+  { id: 'ghost',    name: '부우', title: '유령',        file: 'assets/char/ghost.webp',    rarity: 3, weight: 0.09, desc: '부드럽고 조용하다.' },
+  { id: 'titan',    name: '심연', title: '심연의 무언가',         file: 'assets/char/titan.webp',    rarity: 3, weight: 0.07, full: true, desc: '바라보면 안 된다.' },
+  { id: 'levi',     name: '리바이', title: '인류 최강병사',    file: 'assets/char/levi.webp',     rarity: 3, weight: 0.06, tall: true, desc: '회전하며 베어낸다.' },
+  { id: 'rei',      name: '레이', title: '푸른 바람',      file: 'assets/char/rei.webp',      rarity: 3, weight: 0.3132, full: true, desc: '바람이 불어온다.' },
+];
+
+const RARITY_NAME = { 1: 'COMMON', 2: 'RARE', 3: 'LEGEND' };
+
+const WEIGHT_SUM = () => ITEMS.reduce((s, it) => s + it.weight, 0);
+const rateOf = (it) => it.weight / WEIGHT_SUM() * 100;
+const rarityRate = (r) =>
+  ITEMS.filter(it => it.rarity === r).reduce((s, it) => s + it.weight, 0) / WEIGHT_SUM() * 100;
+const STARS = { 1: '★', 2: '★★', 3: '★★★' };
+
+/* ---------- 저장 ---------- */
+const SAVE_KEY = 'pixel-gacha-v2';
+const EVOLVE_COST = 3;               // 같은 굿즈 3개 -> 진화
+let save = { total: 0, owned: {}, evolved: {} };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) save = Object.assign(save, JSON.parse(raw));
+} catch (e) {}
+function persist() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+
+/* ---------- DOM ---------- */
+const $ = (id) => document.getElementById(id);
+const stage = $('stage');
+const machine = $('machine');
+const hint = $('hint');
+const pad = $('pad');
+const resultInner = $('resultInner');
+const artBox = $('artBox');
+const artImg = $('artImg');
+const capsuleEl = $('capsule');
+const rarityEl = $('rarity');
+const pnameEl = $('pname');
+const ptitleEl = $('ptitle');
+const newbadge = $('newbadge');
+const modal = $('modal');
+const grid = $('grid');
+const detail = $('detail');
+const detailArt = $('detailArt');
+const detailImg = $('detailImg');
+const detailName = $('detailName');
+const detailTitle = $('detailTitle');
+const detailRarity = $('detailRarity');
+const detailDesc = $('detailDesc');
+const btnEvolve = $('btnEvolve');
+
+/* ---------- 가챠 기계 만들기 ---------- */
+(function buildDome() {
+  const dome = $('dome');
+  const ROWS = 22;
+  const top = [236, 249, 255];
+  const bot = [148, 208, 246];
+  let html = '';
+  for (let i = 0; i < ROWS; i++) {
+    const t = i / (ROWS - 1);
+    const frac = Math.sqrt(1 - Math.pow(1 - t, 2));
+    let w = 30 + frac * 70;                  // %
+    w = Math.round(w / 4) * 4;               // 4% 단위로 끊어서 픽셀 느낌
+    const c = top.map((v, k) => Math.round(v + (bot[k] - v) * t));
+    html += `<div class="row" style="width:${w}%;background:rgb(${c.join(',')})"></div>`;
+  }
+  dome.insertAdjacentHTML('afterbegin', html);
+
+  const colors = ['#ff8f7c', '#ffd34e', '#5ce1b9', '#a98bff', '#ff8fb8', '#8fd7ff'];
+  const balls = $('balls');
+  const spots = [
+    [6, 4], [15, 10], [26, 3], [36, 12], [46, 5], [56, 14], [66, 4], [75, 11],
+    [10, 22], [22, 26], [33, 20], [44, 28], [55, 21], [66, 27], [77, 20],
+    [18, 38], [30, 40], [42, 36], [54, 41], [66, 37],
+  ];
+  spots.forEach(([x, y], i) => {
+    const b = document.createElement('i');
+    b.className = 'ball';
+    b.style.left = x + '%';
+    b.style.bottom = y + '%';
+    b.style.width = b.style.height = (20 + (i % 3) * 3) + 'px';
+    b.style.background = colors[i % colors.length];
+    b.style.animationDelay = (-Math.random() * 2.4).toFixed(2) + 's';
+    b.style.animationDuration = (2.1 + Math.random() * 1.4).toFixed(2) + 's';
+    balls.appendChild(b);
+  });
+})();
+
+/* =========================================================
+   사운드 (WebAudio 칩튠)
+   ========================================================= */
+const Sound = {
+  ctx: null,
+  on: true,
+  bgmOn: true,
+  step: 0,
+  nextTime: 0,
+  timer: null,
+
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.9;
+    this.master.connect(this.ctx.destination);
+    this.bgmGain = this.ctx.createGain();
+    this.bgmGain.gain.value = 0.30;
+    this.bgmGain.connect(this.master);
+    this.sfxGain = this.ctx.createGain();
+    this.sfxGain.gain.value = 0.55;
+    this.sfxGain.connect(this.master);
+  },
+
+  resume() {
+    this.init();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx && this.bgmOn && !this.timer) this.startBgm();
+  },
+
+  // 기본 사각파 한 음
+  tone(freq, dur, { type = 'square', vol = 0.2, to = null, when = 0, dest } = {}) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + when;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(dest || this.sfxGain);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  },
+
+  // 노이즈 (타격감)
+  noise(dur, vol = 0.2, when = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + when;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource();
+    const g = this.ctx.createGain();
+    src.buffer = buf;
+    g.gain.value = vol;
+    src.connect(g).connect(this.sfxGain);
+    src.start(t);
+  },
+
+  // 웅장한 패드(현악/브라스 느낌): 디튠된 톱니파 + 로우패스 + 느린 어택
+  pad(freq, when, dur, vol) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + when;
+    const o1 = this.ctx.createOscillator();
+    const o2 = this.ctx.createOscillator();
+    o1.type = 'sawtooth'; o2.type = 'sawtooth';
+    o1.frequency.value = freq;
+    o2.frequency.value = freq * 1.006;          // 살짝 어긋나게 해서 두께감
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(900, t);
+    lp.frequency.linearRampToValueAtTime(2600, t + dur * .5);
+    lp.Q.value = 0.7;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.14);
+    g.gain.linearRampToValueAtTime(vol * 0.75, t + dur * 0.65);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o1.connect(lp); o2.connect(lp); lp.connect(g).connect(this.sfxGain);
+    o1.start(t); o2.start(t);
+    o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+  },
+
+  // 북(팀파니) 한 방
+  drum(when, vol = 0.32) {
+    this.tone(72, 0.42, { type: 'sine', vol, to: 44, when });
+    this.noise(0.16, vol * 0.5, when);
+  },
+
+  // 전설 전용: 웅장한 팡파레 (BGM 은 잠시 줄임)
+  epic() {
+    if (!this.ctx || !this.bgmGain) return;
+    const t0 = this.ctx.currentTime + 0.06;
+    const at = (x) => t0 + x - this.ctx.currentTime;
+
+    // 배경음 줄이기
+    const bg = this.bgmGain.gain;
+    bg.cancelScheduledValues(t0);
+    bg.setValueAtTime(bg.value, t0);
+    bg.linearRampToValueAtTime(0.05, t0 + 0.2);
+    bg.setValueAtTime(0.05, t0 + 5.4);
+    bg.linearRampToValueAtTime(0.30, t0 + 6.4);
+
+    // 낮은 드론
+    this.tone(noteFreq('C2'), 6.2, { type: 'sine', vol: .10, when: at(0) });
+
+    // 팀파니
+    [0, 1.2, 2.4, 3.6, 4.8].forEach((t) => this.drum(at(t)));
+
+    // 코드 진행 (C - Ab - Eb - Bb - C)
+    const chords = [
+      ['C3', 'G3', 'C4', 'Eb4'],
+      ['Ab2', 'Eb3', 'Ab3', 'C4'],
+      ['Eb3', 'Bb3', 'Eb4', 'G4'],
+      ['Bb2', 'F3', 'Bb3', 'D4'],
+      ['C3', 'G3', 'C4', 'E4', 'G4'],
+    ];
+    chords.forEach((ch, i) => {
+      const t = i * 1.2, dur = i === 4 ? 1.8 : 1.45;
+      ch.forEach((n, k) => this.pad(noteFreq(n), at(t), dur, .045 + k * .004));
+    });
+
+    // 멜로디
+    const mel = [
+      ['G4', 0.00, .22], ['C5', 0.22, .22], ['Eb5', 0.46, .30], ['G5', 0.80, .55],
+      ['F5', 1.45, .26], ['Eb5', 1.72, .26], ['C5', 2.00, .45],
+      ['Bb4', 2.55, .26], ['C5', 2.82, .40], ['Eb5', 3.30, .35],
+      ['G5', 3.70, .35], ['F5', 4.05, .30], ['Eb5', 4.35, .30], ['C5', 4.65, .70],
+      ['C6', 5.20, .55],
+    ];
+    mel.forEach(([n, w, d]) =>
+      this.tone(noteFreq(n), d, { type: 'square', vol: .075, when: at(w) }));
+
+    // 마지막 심벌
+    this.noise(1.2, .10, at(4.8));
+  },
+
+  sfx(name) {
+    if (!this.on) return;
+    this.init();
+    const T = (f, d, o) => this.tone(f, d, o);
+    try {
+    switch (name) {
+      case 'coin':
+        T(1046, .06, { vol: .18 });
+        T(1568, .10, { vol: .18, when: .06 });
+        break;
+      case 'crank':
+        this.noise(.05, .12);
+        T(180, .08, { type: 'sawtooth', vol: .10, to: 120 });
+        break;
+      case 'roll':
+        T(320, .12, { vol: .14, to: 200 });
+        T(240, .12, { vol: .12, when: .12, to: 160 });
+        break;
+      case 'open':
+        [523, 659, 784, 1046].forEach((f, i) =>
+          T(f, .09, { vol: .16, when: i * .055 }));
+        this.noise(.12, .08, .1);
+        break;
+      case 'rare':
+        [523, 659, 784, 1046, 1318].forEach((f, i) =>
+          T(f, .12, { vol: .17, when: i * .07 }));
+        break;
+      case 'legend':
+        [392, 523, 659, 784, 1046, 1318, 1568].forEach((f, i) =>
+          T(f, .16, { vol: .17, when: i * .085 }));
+        this.noise(.2, .12, .1);
+        break;
+      case 'epic':
+        this.epic();
+        break;
+      case 'evolve':
+        [523, 659, 784, 1046, 1318, 1568].forEach((f, i) =>
+          T(f, .16, { vol: .18, when: i * .06 }));
+        this.noise(.15, .1, .05);
+        break;
+      case 'click':
+        T(880, .04, { vol: .10 });
+        break;
+      case 'close':
+        T(660, .05, { vol: .10 });
+        T(440, .07, { vol: .10, when: .05 });
+        break;
+    }
+    } catch (err) { /* 오디오 실패해도 화면은 계속 */ }
+  },
+
+  /* ---------- 배경음 ---------- */
+  startBgm() {
+    if (!this.ctx || this.timer) return;
+    this.step = 0;
+    this.nextTime = this.ctx.currentTime + 0.1;
+    this.timer = setInterval(() => this.schedule(), 40);
+  },
+  stopBgm() {
+    clearInterval(this.timer);
+    this.timer = null;
+  },
+  schedule() {
+    if (!this.ctx || !this.on || !this.bgmOn) return;
+    const stepDur = 60 / 132 / 4;          // 16분음표
+    while (this.nextTime < this.ctx.currentTime + 0.15) {
+      this.playStep(this.step, this.nextTime);
+      this.nextTime += stepDur;
+      this.step = (this.step + 1) % 32;
+    }
+  },
+  playStep(step, when) {
+    const LEAD = [
+      'E5','G5','A5','G5','E5','D5','C5','D5',
+      'E5','G5','A5','C6','B5','G5','E5','D5',
+      'C5','E5','G5','E5','A5','G5','E5','C5',
+      'D5','E5','G5','B5','A5','G5','E5','D5',
+    ];
+    const BASS = ['C3', 'A2', 'F2', 'G2'];
+    const n = LEAD[step];
+    if (n) this.tone(noteFreq(n), .11, { type: 'square', vol: .045, when: when - this.ctx.currentTime, dest: this.bgmGain });
+    if (step % 8 === 0) {
+      const b = BASS[(step / 8) | 0];
+      this.tone(noteFreq(b), .32, { type: 'triangle', vol: .16, when: when - this.ctx.currentTime, dest: this.bgmGain });
+    }
+    if (step % 4 === 2) this.tone(1200, .02, { type: 'square', vol: .012, when: when - this.ctx.currentTime, dest: this.bgmGain });
+  },
+};
+
+const NOTE_MAP = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
+function noteFreq(n) {
+  const m = n.match(/^([A-G]#?)(\d)$/);
+  const midi = (+m[2] + 1) * 12 + NOTE_MAP[m[1]];
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+/* =========================================================
+   게임 로직
+   ========================================================= */
+let busy = false;
+let currentPrize = null;
+
+const hintText = '코인을 넣어주세요 · <b>EARTH + ↑</b>';
+function setHint(html) { hint.innerHTML = html; }
+
+const rand = (a, b) => a + Math.random() * (b - a);
+
+function pickItem() {
+  const total = ITEMS.reduce((s, it) => s + it.weight, 0);
+  let r = Math.random() * total;
+  for (const it of ITEMS) {
+    r -= it.weight;
+    if (r <= 0) return it;
+  }
+  return ITEMS[ITEMS.length - 1];
+}
+
+function updateHud() {
+  $('bookRate').innerHTML =
+    `확률 · 일반 ${rarityRate(1).toFixed(1)}% · 레어 ${rarityRate(2).toFixed(1)}% · `
+    + `<b>전설 ${rarityRate(3).toFixed(2)}%</b>`;
+  $('totalCount').textContent = save.total;
+  const owned = ITEMS.filter(it => (save.owned[it.id] || 0) > 0 || save.evolved[it.id]).length;
+  $('bookCount').textContent = `${owned}/${ITEMS.length}`;
+  $('bookProgress').textContent = owned;
+}
+
+function resetStage() {
+  stage.className = 'stage';
+  document.querySelectorAll('.px-particle').forEach(el => el.remove());
+  machine.classList.remove('shake', 'spin');
+  newbadge.classList.remove('show');
+}
+
+function spawnParticles(count, palette) {
+  for (let i = 0; i < count; i++) {
+    const p = document.createElement('i');
+    p.className = 'px-particle';
+    const ang = Math.random() * Math.PI * 2;
+    const dist = rand(90, 220);
+    p.style.setProperty('--x', Math.cos(ang) * dist + 'px');
+    p.style.setProperty('--y', Math.sin(ang) * dist + 'px');
+    p.style.background = palette[i % palette.length];
+    p.style.width = p.style.height = (rand(5, 11) | 0) + 'px';
+    p.style.animationDelay = (Math.random() * .1) + 's';
+    stage.appendChild(p);
+    setTimeout(() => p.remove(), 1200);
+  }
+}
+
+function draw() {
+  if (busy || modal.classList.contains('open') || detail.classList.contains('open')) return;
+  busy = true;
+
+  const item = pickItem();
+  currentPrize = item;
+
+  // 뽑은 캡슐 색은 등급마다 다름
+  const CAP_COLORS = { 1: ['#5ce1b9', '#eafff8'], 2: ['#8fd7ff', '#eef9ff'], 3: ['#ffd34e', '#fff8dc'] };
+  const [capA, capB] = CAP_COLORS[item.rarity];
+  capsuleEl.style.setProperty('--cap-a', capA);
+  capsuleEl.style.setProperty('--cap-b', capB);
+  capsuleEl.className = 'capsule' + (item.rarity === 3 ? ' legend' : item.rarity === 2 ? ' rare' : '');
+
+  resetStage();
+  void stage.offsetWidth;
+
+  Sound.sfx('coin');
+  setHint('동전 투입!');
+  stage.className = 'stage step-coin';
+  machine.classList.add('shake');
+
+  // 1) 동전 → 손잡이
+  setTimeout(() => {
+    Sound.sfx('crank');
+    machine.classList.add('spin');
+  }, 420);
+
+  // 2) 캡슐 나옴
+  setTimeout(() => {
+    stage.className = 'stage step-roll';
+    Sound.sfx('roll');
+  }, 760);
+
+  // 3) 캡슐 흔들
+  setTimeout(() => {
+    stage.className = 'stage step-shake';
+  }, 1360);
+
+  // 4) 오픈
+  setTimeout(() => {
+    stage.className = 'stage step-open';
+    Sound.sfx('open');
+    machine.classList.remove('shake', 'spin');
+  }, 1860);
+
+  // 5) 결과
+  setTimeout(() => reveal(item), 2340);
+}
+
+function reveal(item) {
+  const isNew = !save.owned[item.id];
+  save.total += 1;
+  save.owned[item.id] = (save.owned[item.id] || 0) + 1;
+  persist();
+
+  const isEv = !!save.evolved[item.id];
+  artBox.className = 'art' + (item.full ? ' full' : '') + (item.tall ? ' tall' : '') + (isEv ? ' evolved' : '');
+  artImg.src = item.file;
+  artImg.alt = item.name;
+  pnameEl.textContent = item.name;
+  ptitleEl.textContent = item.title + ' · ' + RARITY_NAME[item.rarity];
+  rarityEl.textContent = STARS[item.rarity];
+  rarityEl.className = 'rarity' + (item.rarity === 2 ? ' rare' : item.rarity === 3 ? ' legend' : '');
+  resultInner.className = 'result-inner' + (item.rarity === 2 ? ' rare' : item.rarity === 3 ? ' legend' : '');
+  newbadge.classList.toggle('show', isNew);
+
+  stage.className = 'stage step-result';
+
+  if (item.rarity === 3) {
+    Sound.sfx('epic');
+    spawnParticles(34, ['#ffd34e', '#ff8fb8', '#a98bff', '#ffffff']);
+    resultInner.classList.add('shake');
+    setTimeout(() => resultInner.classList.remove('shake'), 950);
+  } else if (item.rarity === 2) {
+    Sound.sfx('rare');
+    spawnParticles(20, ['#8fd7ff', '#a98bff', '#ffffff']);
+  } else {
+    spawnParticles(10, ['#5ce1b9', '#ffe6c7']);
+  }
+
+  setHint(isNew ? '<b>NEW!</b> 도감에 등록됐어요' : '또 나왔어요! 도감에서 확인해보세요');
+  updateHud();
+  renderBook();
+  busy = false;
+}
+
+/* ---------- 도감 ---------- */
+function renderBook(focusId) {
+  grid.innerHTML = '';
+  ITEMS.forEach(it => {
+    const owned = save.owned[it.id] || 0;
+    const isEv = !!save.evolved[it.id];
+    const unlocked = owned > 0 || isEv;
+    const canEvolve = !isEv && owned >= EVOLVE_COST;
+
+    const cell = document.createElement('button');
+    cell.className = 'cell r' + it.rarity
+      + (unlocked ? ' owned' : ' locked')
+      + (it.full ? ' full' : '')
+      + (it.tall ? ' tall' : '')
+      + (isEv ? ' evolved' : '');
+    cell.dataset.id = it.id;
+    cell.innerHTML = `
+      <span class="count">x${owned}</span>
+      <span class="thumb">
+        <img class="halo" src="assets/ui/halo.png" alt="">
+        <img class="art" src="${it.file}" alt="${unlocked ? it.name : '???'}" loading="lazy">
+        ${canEvolve ? `<span class="evolve-tag">진화 ${owned}/${EVOLVE_COST}</span>` : ''}
+      </span>
+      <span class="cname">${unlocked ? it.name : '???'}</span>
+      <span class="crar">${STARS[it.rarity]}</span>
+    `;
+    cell.addEventListener('click', () => { Sound.sfx('click'); openDetail(it); });
+    grid.appendChild(cell);
+    if (focusId === it.id) cell.classList.add('just-evolved');
+  });
+}
+
+/* ---------- 굿즈 크게 보기 ---------- */
+let detailItem = null;
+
+function openDetail(it) {
+  const owned = save.owned[it.id] || 0;
+  const isEv = !!save.evolved[it.id];
+  const unlocked = owned > 0 || isEv;
+  detailItem = it;
+
+  detailImg.src = it.file;
+  detailImg.alt = unlocked ? it.name : '???';
+  detailArt.className = 'detail-art'
+    + (it.full ? ' full' : '')
+    + (isEv ? ' evolved' : '')
+    + (unlocked ? '' : ' locked');
+
+  detailRarity.textContent =
+    `${STARS[it.rarity]}  ${RARITY_NAME[it.rarity]}  ·  ${rateOf(it).toFixed(2)}%`;
+  detailName.textContent = unlocked ? it.name : '???';
+  detailTitle.textContent = unlocked ? it.title : '아직 못 뽑은 굿즈';
+  detailDesc.textContent = unlocked
+    ? it.desc + (owned ? ` · 보유 x${owned}` : ' · 진화 완료')
+    : '뽑으면 여기서 크게 볼 수 있어요.';
+
+  const canEvolve = !isEv && owned >= EVOLVE_COST;
+  btnEvolve.style.display = canEvolve ? '' : 'none';
+  btnEvolve.textContent = `진화하기 (${Math.min(owned, EVOLVE_COST)}/${EVOLVE_COST})`;
+
+  detail.classList.add('open');
+}
+
+function closeDetail() {
+  detail.classList.remove('open');
+}
+
+/* ---------- 진화: 같은 굿즈 3개 ---------- */
+function evolve(it) {
+  if (save.evolved[it.id]) return;
+  if ((save.owned[it.id] || 0) < EVOLVE_COST) return;
+  save.owned[it.id] -= EVOLVE_COST;
+  save.evolved[it.id] = true;
+  persist();
+  Sound.sfx('evolve');
+  renderBook(it.id);
+  updateHud();
+  if (detail.classList.contains('open')) openDetail(it);
+}
+
+function openBook() {
+  Sound.sfx('click');
+  renderBook();
+  modal.classList.add('open');
+}
+function closeBook() {
+  Sound.sfx('close');
+  modal.classList.remove('open');
+  setHint(hintText);
+}
+
+/* ---------- 입력 ---------- */
+const TRIGGER_KEYS = ['ArrowUp'];
+
+function unlockAudio() {
+  Sound.resume();
+}
+
+window.addEventListener('keydown', (e) => {
+  unlockAudio();
+  if (e.key === 'Escape') {
+    if (detail.classList.contains('open')) { closeDetail(); return; }
+    if (modal.classList.contains('open')) { closeBook(); return; }
+  }
+  if (e.repeat) return;
+
+  if (TRIGGER_KEYS.includes(e.key)) {
+    e.preventDefault();
+    pad.classList.add('live');
+    clearTimeout(pad._t);
+    pad._t = setTimeout(() => pad.classList.remove('live'), 240);
+    if (modal.classList.contains('open')) closeBook();
+    draw();
+  } else if (e.key === ' ' || e.key === 'Enter') {
+    // 테스트용 (실제 운영 땐 지워도 됩니다)
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+    e.preventDefault();
+    if (modal.classList.contains('open')) return;
+    if (stage.classList.contains('step-result')) { closeResult(); return; }
+    draw();
+  }
+}, { passive: false });
+
+function closeResult() {
+  Sound.sfx('close');
+  resetStage();
+  setHint(hintText);
+  busy = false;
+}
+
+$('btnClose').addEventListener('click', closeResult);
+
+$('btnDetailClose').addEventListener('click', () => { Sound.sfx('close'); closeDetail(); });
+detail.addEventListener('click', (e) => { if (e.target === detail) { Sound.sfx('close'); closeDetail(); } });
+btnEvolve.addEventListener('click', () => { if (detailItem) evolve(detailItem); });
+$('btnBook').addEventListener('click', openBook);
+$('btnModalClose').addEventListener('click', closeBook);
+modal.addEventListener('click', (e) => { if (e.target === modal) closeBook(); });
+
+$('btnSound').addEventListener('click', () => {
+  Sound.resume();
+  Sound.on = !Sound.on;
+  $('btnSound').textContent = Sound.on ? '♪' : '×';
+  if (Sound.master) Sound.master.gain.value = Sound.on ? 0.9 : 0;
+  if (Sound.on) Sound.sfx('click');
+  else { Sound.stopBgm(); }
+  if (Sound.on && Sound.bgmOn) Sound.startBgm();
+});
+
+// 창 포커스 안내
+window.addEventListener('blur', () => setHint('화면을 한 번 클릭해 주세요'));
+window.addEventListener('focus', () => setHint(hintText));
+
+// 저장 가능 여부 확인 (file:// 로 열면 브라우저에 따라 막힐 수 있음)
+let storageOK = true;
+try {
+  localStorage.setItem('__probe', '1');
+  localStorage.removeItem('__probe');
+} catch (e) { storageOK = false; }
+
+// 시작
+$('bookTotal').textContent = ITEMS.length;
+renderBook();
+updateHud();
+if (!storageOK) {
+  $('storageWarn').style.display = 'inline';
+  $('storageWarn').title = '로컬 서버(python3 -m http.server)로 열면 도감이 저장됩니다';
+}
+</script>
+</body>
+</html>

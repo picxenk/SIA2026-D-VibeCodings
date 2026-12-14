@@ -34,6 +34,7 @@
   .no { font-size: .8rem; color: var(--g2); }
   .body h2 { font-size: 1.2rem; margin: 8px 0 6px; }
   .body p { font-size: .9rem; line-height: 1.5; color: var(--g2); }
+  .body .author { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--g2); font-size: .8rem; }
   nav { display: flex; justify-content: center; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
   nav button {
     font-family: "Press Start 2P", monospace; font-size: .75rem; cursor: pointer;
@@ -59,62 +60,82 @@
 <script>
 const games = {
 "W10": [
-  { team: "1조", dir: "w10_team01", file: "index.html", color: "#ff6b35", title: "Pizza Rush",
+  { team: "1조", dir: "w10_team01", file: "index.html", color: "#ff6b35", title: "Pizza Rush", creators: "권세보, 김영준",
     desc: "도우 → 소스 → 치즈 → 토핑! 손님 주문대로 피자를 만들어 오븐에 구워내는 요리 미니게임.", tag: "캐주얼 · 요리" },
-  { team: "2조", dir: "w10_team02", file: "index.html", color: "#5b6cff", title: "전쟁시대",
+  { team: "2조", dir: "w10_team02", file: "index.html", color: "#5b6cff", title: "전쟁시대", creators: "허정행, 조현수",
     desc: "곤충에서 외계인까지 진화하며 적 기지를 부수는 『Age of War』 감성 횡스크롤 디펜스.", tag: "전략 · 디펜스" },
-  { team: "3조", dir: "w10_team03", file: "index.html", color: "#2bb3c0", title: "별빛 낚시",
+  { team: "3조", dir: "w10_team03", file: "index.html", color: "#2bb3c0", title: "별빛 낚시", creators: "안성균, 이현서",
     desc: "호숫가에서 찌를 던지고 물고기를 낚아 낚싯대를 업그레이드! 도감 12종을 채워보세요.", tag: "픽셀아트 · 힐링" },
-  { team: "4조", dir: "w10_team04", file: "index.html", color: "#f2b500", title: "슈와 몽이: 별빛 수호대",
+  { team: "4조", dir: "w10_team04", file: "index.html", color: "#f2b500", title: "슈와 몽이: 별빛 수호대", creators: "안소미, 최명희",
     desc: "키보드 하나로 두 명이 함께! 별빛을 잃은 마을을 구하는 2인 협동 액션 RPG.", tag: "2인 협동 · RPG" },
-  { team: "5조", dir: "w10_team05", file: "START_GAME.html", color: "#8a5a9e", pos: "center bottom", title: "다 모였네",
+  { team: "5조", dir: "w10_team05", file: "START_GAME.html", color: "#8a5a9e", pos: "center bottom", title: "다 모였네", creators: "박윤재, 조일준",
     desc: "사라진 가족, 버려진 집, 그리고 도착한 편지 한 통. \"이제 너만 남았어.\" (공포 연출 주의)", tag: "호러 · 스토리" },
-  { team: "6조", dir: "w10_team06", file: "index.html", color: "#e04848", title: "Prison Break 3D",
+  { team: "6조", dir: "w10_team06", file: "index.html", color: "#e04848", title: "Prison Break 3D", creators: "윤성원, 손가원",
     desc: "교도관의 시야를 피해 지하 감방에서 지상까지 탈출하는 1인칭 3D 잠행 게임.", tag: "1인칭 · 잠입" },
-  { team: "7조", dir: "w10_team07", file: "index.html", color: "#3fae5a", title: "몬스터 배틀 아레나",
+  { team: "7조", dir: "w10_team07", file: "index.html", color: "#3fae5a", title: "몬스터 배틀 아레나", creators: "차화준",
     desc: "6종의 몬스터를 모으고 타입 상성을 활용해 6개 스테이지를 돌파하는 턴제 배틀.", tag: "턴제 · 배틀" },
 ],
 "W11": [
-  { team: "1조", dir: "w11_team01", file: "index.html", title: "HandPose Keypoints",
+  { team: "1조", dir: "w11_team01", file: "index.html", title: "HandPose Keypoints", creators: "김영준, 이도희",
     desc: "웹캠으로 손 21개 키포인트와 제스처를 실시간 인식하는 비전 데모. 몸짓 분석 버전도 함께.", tag: "비전 · 데모" },
-  { team: "2조", dir: "w11_team02", file: "index.html", title: "용의 결투",
+  { team: "2조", dir: "w11_team02", file: "index.html", title: "용의 결투", creators: "황은비, 허정행",
     desc: "양손으로 두 마리의 용을 조종해 맞붙는 2인 대전 게임.", tag: "핸드포즈 · 대전" },
-  { team: "3조", dir: "w11_team03", file: "index.html", title: "Creep Chords",
+  { team: "3조", dir: "w11_team03", file: "index.html", title: "Creep Chords", creators: "박규태, 조현수, 임시안",
     desc: "펼친 손가락 개수로 라디오헤드 Creep의 코드를 연주한다. 수화 '사랑해' 버전도 있음.", tag: "핸드포즈 · 음악" },
-  { team: "4조", dir: "w11_team04", file: "index.html", title: "HandPose Shooter",
+  { team: "4조", dir: "w11_team04", file: "index.html", title: "HandPose Shooter", creators: "강한별, 이현서",
     desc: "손을 따라 움직이는 전투기! 검지 마법으로 적을 부수고 핀치로 폭탄을 터뜨리는 슈팅.", tag: "핸드포즈 · 슈팅" },
-  { team: "5조", dir: "w11_team05", file: "index.html", title: "Pause Pose",
+  { team: "5조", dir: "w11_team05", file: "index.html", title: "Pause Pose", creators: "이지은, 박윤재",
     desc: "손을 펴고 오므리고 위아래로 움직여 연주하는 테레민형 손 악기.", tag: "핸드포즈 · 악기" },
-  { team: "6조", dir: "w11_team06", file: "index.html", title: "발음 챌린지",
+  { team: "6조", dir: "w11_team06", file: "index.html", title: "발음 챌린지", creators: "김민석, 최명희",
     desc: "학용품·도시·음식 중 고르고, 나오는 단어 5개를 정확히 발음해 통과하는 음성 게임.", tag: "음성인식 · 퀴즈" },
-  { team: "7조", dir: "w11_team07", file: "index.html", title: "Space Radio",
+  { team: "7조", dir: "w11_team07", file: "index.html", title: "Space Radio", creators: "박시윤, 배은서, 차화준",
     desc: "손끝으로 가상 기타·피아노를 연주해 외계 신호의 잠금 3개를 해제하는 사운드 퍼즐.", tag: "핸드포즈 · 퍼즐" },
-  { team: "8조", dir: "w11_team08", file: "index.html", title: "가위바위보 · 묵찌빠",
+  { team: "8조", dir: "w11_team08", file: "index.html", title: "가위바위보 · 묵찌빠", creators: "안성균, 김건호",
     desc: "웹캠에 비친 두 사람의 손을 인식해 가위바위보와 묵찌빠 대결!", tag: "핸드포즈 · 2인" },
-  { team: "9조", dir: "w11_team09", file: "index.html", title: "RING DODGE",
+  { team: "9조", dir: "w11_team09", file: "index.html", title: "RING DODGE", creators: "윤성원, 조일준",
     desc: "상대 펀치를 읽고 피하면 자동 카운터! 고개를 움직여 피하는 얼굴 인식 모드도 지원.", tag: "페이스메쉬 · 복싱" },
 ],
 "W12": [
-  { team: "1조", dir: "w12_team01", file: "index.html", title: "PicoPaint: 물놀이",
+  { team: "1조", dir: "w12_team01", file: "index.html", title: "PicoPaint: 물놀이", creators: "황은비, 이도희",
     desc: "분무기·양동이·수건으로 1-bit 그림에 물을 뿌리고, 젖은 종이와 흘러내리는 페인트를 연출하는 물놀이 모드.", tag: "1-bit · 물놀이" },
-  { team: "2조", dir: "w12_team02", file: "index.html", title: "PicoPaint: 휴식 알림",
+  { team: "2조", dir: "w12_team02", file: "index.html", title: "PicoPaint: 휴식 알림", creators: "박규태, 강한별",
     desc: "20분 그리면 도구 아이콘이 도망다니고, 포토부스에서 4×4 디더 셀카까지 찍는 1-bit 그림판.", tag: "1-bit · 인터랙션" },
-  { team: "3조", dir: "w12_team03", file: "index.html", title: "PicoPaint Walker",
+  { team: "3조", dir: "w12_team03", file: "index.html", title: "PicoPaint Walker", creators: "김영준, 조현수",
     desc: "그린 그림이 그대로 발판! 1-bit 캐릭터 Walker를 소환해 그림 속을 달리고 점프하는 미니게임.", tag: "1-bit · 플랫포머" },
-  { team: "4조", dir: "w12_team04", file: "index.html", title: "PicoPaint: 음성 제어",
+  { team: "4조", dir: "w12_team04", file: "index.html", title: "PicoPaint: 음성 제어", creators: "조호진, 허정행, 차화준",
     desc: "마이크에 대고 '왼쪽 위에 별 그려'라고 말하면 도형을 그려주는 음성 인식 그림판.", tag: "1-bit · 음성인식" },
-  { team: "5조", dir: "w12_team05", file: "index.html", title: "PicoPaint: 소리 그림",
+  { team: "5조", dir: "w12_team05", file: "index.html", title: "PicoPaint: 소리 그림", creators: "김민석, 최명희",
     desc: "소리 크기와 음정으로 점을 뿌리고, '후~' 불면 그림이 번지는 마이크 연동 그림판.", tag: "1-bit · 사운드" },
-  { team: "6조", dir: "w12_team06-1", file: "index.html", title: "PicoPaint: 고양이",
+  { team: "6조", dir: "w12_team06-1", file: "index.html", title: "PicoPaint: 고양이", creators: "이현서, 권세보",
     desc: "고양이 부르기 버튼을 누르면 고양이가 걸어와 그림을 그리고, 계속 앉아 방해하는 1-bit 그림판.", tag: "1-bit · 고양이" },
-  { team: "6조", dir: "w12_team06-2", file: "index.html", title: "PicoPaint MIDI",
+  { team: "6조", dir: "w12_team06-2", file: "index.html", title: "PicoPaint MIDI", creators: "이현서, 권세보",
     desc: "그림을 MIDI 노트로 변환해 피아노롤로 미리듣고 .mid 파일로 내려받아 Ableton Live에서 연주.", tag: "1-bit · MIDI" },
-  { team: "7조", dir: "w12_team07", file: "index.html", title: "PicoPaint",
+  { team: "7조", dir: "w12_team07", file: "index.html", title: "PicoPaint", creators: "박시윤, 손가원",
     desc: "MacPaint(1984) 오마주. 12개 도구와 10가지 디더 패턴으로 그리는 흑백 1-bit 드로잉 앱.", tag: "1-bit · 드로잉" },
-  { team: "8조", dir: "w12_team08", file: "index.html", title: "PicoPaint: 폴더블",
+  { team: "8조", dir: "w12_team08", file: "index.html", title: "PicoPaint: 폴더블", creators: "조일준, 이지은",
     desc: "화면이 가운데 힌지로 접히는 폴더블 연출과 격자·줄·점 필름을 겹쳐 보는 1-bit 그림판.", tag: "1-bit · 폴더블" },
-  { team: "9조", dir: "w12_team09", file: "index.html", title: "PicoPaint: AI",
+  { team: "9조", dir: "w12_team09", file: "index.html", title: "PicoPaint: AI", creators: "안성균, 박윤재",
     desc: "그림을 분석해 어울리는 칩튠을 만들고, 그림을 이모지 1-bit 픽셀로 바꿔주는 AI 그림판.", tag: "1-bit · AI" },
+],
+"W13": [
+  { team: "1조", dir: "w13_team01", file: "index.html", title: "비트 옷장", creators: "안소미, 강한별",
+    desc: "100 BPM 리듬에 맞춰 네 개의 옷장 슬롯을 멈추고, 전신 코디를 완성하는 Y2K 리듬 코디 게임.", tag: "리듬 · 코디" },
+  { team: "2조", dir: "w13_team02", file: "index.html", title: "왁스볼 릴리프", creators: "윤성원, 이도희",
+    desc: "엘리베이터 3개 층의 왁스볼을 클레이로 부수며 '오늘의 스트레스'를 내려놓는 Makey Makey 설치.", tag: "Makey Makey · 설치" },
+  { team: "3조", dir: "w13_team03", file: "index.html", title: "야간 배달 3D", creators: "이현서, 배은서, 김영준",
+    desc: "240p 저해상도 1인칭으로 B1~B3의 택배를 모으고, UNIT 06·05 추격자를 따돌리는 둠풍 추격 게임.", tag: "3D · 추격" },
+  { team: "4조", dir: "w13_team04", file: "click/index.html", title: "삭제 포토부스", creators: "임시안, 박규태",
+    desc: "네 컷을 찍고 반드시 한 컷을 2초 홀드로 지워야 출력되는 흑백·라임 셀프 포토부스.", tag: "포토부스 · 인터랙션" },
+  { team: "5조", dir: "w13_team05", file: "index.html", title: "무인 등대 관제반", creators: "허정행, 차화준",
+    desc: "3교대 동안 빔과 포그혼으로 지나가는 배를 인도하는 야간 근무 서바이벌 설치 게임.", tag: "시뮬레이션 · 설치" },
+  { team: "6조", dir: "w13_team06", file: "index.html", title: "PIXEL GACHA", creators: "조현수, 권세보, 김민석",
+    desc: "동전이 EARTH와 ↑ 패드에 닿으면 돌아가는 픽셀 가챠. 13종 굿즈와 진화·도감·칩튠 수록.", tag: "가챠 · 픽셀아트" },
+  { team: "7조", dir: "w13_team07", file: "consent-kiosk/index.html", title: "동의 키오스크", creators: "조호진, 박시윤",
+    desc: "두 사람이 손을 맞잡아야 회로가 닫히는 무인 동의 단말기. 계속 잡으면 동의, 놓으면 거절.", tag: "관계 · 설치" },
+  { team: "8조", dir: "w13_team08", file: "index.html", title: "무작위 운세 자판기", creators: "최명희, 김건호",
+    desc: "익명의 버튼 5개를 세 번 눌러 125가지 운세 중 하나를 뽑는 자판기. 흉도 6% 들어 있다.", tag: "운세 · 인터랙션" },
+  { team: "9조", dir: "w13_team09", file: "index.html", title: "좌석 현황", creators: "안성균, 조일준",
+    desc: "호일 패드를 한 번 터치할 때마다 재석/공석이 바뀌는 3좌석 대시보드. 일어나기 알림까지.", tag: "Makey Makey · 대시보드" },
 ],
 };
 const weeks = Object.keys(games);
@@ -128,6 +149,7 @@ function show(w) {
       <span class="no">No.${String(i + 1).padStart(2, "0")} · ${g.team} · ${g.tag}</span>
       <h2>${g.title}</h2>
       <p>${g.desc}</p>
+      ${g.creators ? `<p class="author">창작자 : ${g.creators}</p>` : ""}
     </div>
   </a>`).join("");
 }

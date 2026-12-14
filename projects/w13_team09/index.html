@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>좌석 현황 — 재석 / 공석</title>
+<style>
+  :root{
+    color-scheme:light;
+    --ink:#1b2127;
+    --sub:#6f7982;
+    --muted:#9aa3ab;
+    --line:#e6eaee;
+    --green:#0f8a5f;
+    --green-tint:#e8f6ef;
+    --alert:#c2410c;
+    --alert-tint:#fff3ea;
+    --page1:#f7f8f9;
+    --page2:#eef1f4;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    min-height:100dvh;
+    display:flex;
+    padding:28px 24px 34px;
+    background:linear-gradient(180deg,var(--page1),var(--page2));
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  .wrap{width:min(980px,100%); margin:auto}
+
+  /* ── 알림 배너 ────────────────────────── */
+  .alert-bar{
+    display:flex; align-items:center; gap:10px;
+    margin:0 0 14px; padding:12px 16px;
+    border-radius:14px;
+    background:linear-gradient(180deg,#c2410c,#a8380a);
+    color:#fff;
+    font-size:14.5px; font-weight:700; letter-spacing:-.01em;
+    box-shadow:0 16px 36px -20px rgba(194,65,12,.95);
+    animation:barDrop .3s cubic-bezier(.2,.85,.3,1);
+  }
+  .alert-bar[hidden]{display:none}
+  .alert-bar .ico{
+    display:grid; place-items:center; flex-shrink:0;
+    width:24px; height:24px; border-radius:50%;
+    background:rgba(255,255,255,.2);
+    font-size:14px; font-weight:800;
+  }
+  .alert-bar .names{
+    margin-left:auto;
+    font-size:13px; font-weight:600; opacity:.92;
+  }
+  @keyframes barDrop{
+    from{opacity:0; transform:translateY(-10px)}
+    to{opacity:1; transform:none}
+  }
+
+  /* 알림 중 화면 가장자리 경고 */
+  body::after{
+    content:"";
+    position:fixed; inset:0;
+    pointer-events:none;
+    z-index:60;
+    opacity:0;
+    box-shadow:inset 0 0 0 3px rgba(194,65,12,.55),
+               inset 0 0 110px -30px rgba(194,65,12,.55);
+    transition:opacity .35s ease;
+  }
+  body.has-alert::after{
+    opacity:1;
+    animation:edgePulse 1.4s ease-in-out infinite;
+  }
+  @keyframes edgePulse{
+    0%,100%{opacity:.55}
+    50%{opacity:1}
+  }
+
+  /* ── 상단 ─────────────────────────────── */
+  .page-head{
+    display:flex; align-items:flex-start; justify-content:space-between;
+    gap:16px; margin-bottom:18px;
+  }
+  h1{margin:0 0 9px; font-size:21px; font-weight:800; letter-spacing:-.02em}
+  .summary{display:flex; gap:6px; align-items:center}
+  .chip{
+    display:inline-flex; align-items:center; gap:5px;
+    padding:4px 10px 4px 9px;
+    border:1px solid var(--line); border-radius:99px;
+    background:#fff; color:var(--sub);
+    font-size:12.5px; font-weight:500;
+  }
+  .chip b{font-variant-numeric:tabular-nums; font-weight:700; color:var(--ink)}
+  .chip.on b{color:var(--green)}
+  .chip i{width:6px; height:6px; border-radius:50%; background:var(--muted); display:inline-block}
+  .chip.on{border-color:rgba(15,138,95,.22); background:var(--green-tint)}
+  .chip.on i{background:var(--green)}
+
+  .actions{display:flex; gap:2px; flex-shrink:0}
+  .actions button{
+    width:34px; height:34px;
+    display:grid; place-items:center;
+    border:0; background:transparent; border-radius:9px;
+    color:var(--muted); font-size:15px; line-height:1; cursor:pointer;
+    transition:background .15s, color .15s;
+  }
+  .actions button:hover{background:#eef1f3; color:var(--ink)}
+  .actions button:focus-visible{outline:2px solid var(--green); outline-offset:2px}
+
+  /* ── 좌석 그리드 ───────────────────────── */
+  .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+
+  .seat{
+    --accent:#8e98a1;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:18px 18px 16px;
+    min-height:200px;
+    display:flex; flex-direction:column; gap:8px;
+    cursor:pointer;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+    transition:background .3s ease, border-color .3s ease, box-shadow .3s ease;
+  }
+  .seat:hover{border-color:#d5dbe1}
+  .seat:active{transform:scale(.985)}
+  .seat[data-state="occupied"]{
+    --accent:var(--green);
+    background:#fbfefc;
+    border-color:rgba(15,138,95,.26);
+    box-shadow:0 12px 30px -24px rgba(15,138,95,.9);
+  }
+  .seat[data-state="occupied"]:hover{border-color:rgba(15,138,95,.42)}
+  .seat.alert{
+    --accent:var(--alert);
+    background:var(--alert-tint);
+    border-color:rgba(194,65,12,.32);
+    box-shadow:0 12px 32px -22px rgba(194,65,12,.95);
+  }
+  .seat.alert:hover{border-color:rgba(194,65,12,.5)}
+  .seat.alert{
+    animation:alertShake .5s ease-out, alertGlow 1.15s ease-in-out .5s infinite;
+  }
+  .seat.alert .seat-state{animation:alertPulse 1.1s ease-in-out infinite}
+
+  .seat-top{display:flex; align-items:center; gap:7px}
+  .seat-top .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--accent); flex-shrink:0;
+    transition:background .3s ease;
+  }
+  .seat-top .name{font-size:12.5px; font-weight:600; color:var(--sub); letter-spacing:.01em}
+  .seat-top kbd{
+    margin-left:auto;
+    font-family:inherit; font-size:11.5px; font-weight:600;
+    color:#8b959d; background:#f5f7f8;
+    border:1px solid var(--line); border-radius:6px;
+    min-width:30px; padding:1px 7px; text-align:center;
+    transition:color .3s ease, background .3s ease, border-color .3s ease;
+  }
+  .seat[data-state="occupied"] kbd{
+    color:var(--green); background:var(--green-tint); border-color:rgba(15,138,95,.18);
+  }
+  .seat.alert kbd{
+    color:var(--alert); background:#fff; border-color:rgba(194,65,12,.22);
+  }
+
+  .seat-state{
+    margin-top:2px;
+    font-size:clamp(34px,3.8vw,46px);
+    font-weight:800; letter-spacing:-.04em; line-height:1.08;
+    color:var(--accent);
+    transition:color .3s ease;
+  }
+  .seat-sub{
+    font-size:12.5px; line-height:1.45;
+    color:var(--sub);
+    min-height:18px;
+  }
+  .seat.alert .seat-sub{color:#9a4a1c; font-weight:600}
+  .seat[data-state="vacant"] .seat-progress{opacity:0}
+
+  .seat-progress{
+    height:4px; border-radius:2px;
+    background:#e9edf0;
+    overflow:hidden;
+    transition:opacity .3s ease;
+  }
+  .seat-progress i{
+    display:block; height:100%; width:0;
+    border-radius:2px;
+    background:var(--accent);
+    transition:width .12s linear, background .3s ease;
+  }
+
+  .seat-time{
+    margin-top:auto;
+    min-height:18px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12.5px; font-weight:600;
+    font-variant-numeric:tabular-nums;
+    color:var(--accent);
+    opacity:.8;
+  }
+  .seat[data-state="vacant"] .seat-time{color:var(--muted); opacity:.6; font-weight:500}
+
+  @keyframes tap{
+    0%{transform:scale(1)}
+    45%{transform:scale(.965)}
+    100%{transform:scale(1)}
+  }
+  @keyframes alertPulse{
+    0%,100%{opacity:1}
+    50%{opacity:.72}
+  }
+  @keyframes alertShake{
+    0%,100%{transform:translateX(0)}
+    15%{transform:translateX(-4px)}
+    30%{transform:translateX(4px)}
+    45%{transform:translateX(-3px)}
+    60%{transform:translateX(3px)}
+    75%{transform:translateX(-1px)}
+  }
+  @keyframes alertGlow{
+    0%,100%{box-shadow:0 12px 32px -22px rgba(194,65,12,.7), 0 0 0 0 rgba(194,65,12,.14)}
+    50%{box-shadow:0 12px 32px -22px rgba(194,65,12,.7), 0 0 0 7px rgba(194,65,12,.16)}
+  }
+  .seat.tap{animation:tap .22s ease-out}
+
+  /* ── 하단 안내 ─────────────────────────── */
+  .hint{
+    margin:18px 0 0;
+    text-align:center;
+    font-size:12.5px; line-height:1.9;
+    color:var(--muted);
+  }
+  .hint b{color:var(--sub); font-weight:600}
+  .hint kbd{
+    font-family:inherit; font-size:11.5px; font-weight:600;
+    padding:1px 6px; margin:0 1px;
+    border:1px solid var(--line); border-bottom-width:2px;
+    border-radius:5px; background:#fafbfb; color:var(--sub);
+  }
+
+  /* ── 설정 창 ───────────────────────────── */
+  dialog{
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:0;
+    width:min(400px,calc(100vw - 32px));
+    max-width:calc(100vw - 24px);
+    background:#fff; color:var(--ink);
+    box-shadow:0 30px 80px -20px rgba(20,30,40,.35);
+  }
+  dialog::backdrop{background:rgba(20,26,32,.32); backdrop-filter:blur(2px)}
+  .sheet{padding:24px 24px 20px}
+  .sheet h3{margin:0 0 4px; font-size:16px; letter-spacing:-.01em}
+  .sheet p.desc{margin:0 0 14px; font-size:12.5px; line-height:1.6; color:var(--muted)}
+  .row{
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    padding:11px 0; border-top:1px solid var(--line);
+    font-size:14px;
+  }
+  .row span{color:var(--sub)}
+  .row input[type="number"]{
+    width:82px; padding:7px 10px;
+    border:1px solid var(--line); border-radius:8px;
+    font:inherit; font-size:14px; text-align:right;
+    background:#fafbfb; color:var(--ink);
+    appearance:textfield; -moz-appearance:textfield;
+  }
+  .row input[type="number"]::-webkit-inner-spin-button,
+  .row input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none; margin:0}
+  .row input[type="checkbox"]{width:20px; height:20px; accent-color:var(--green)}
+  .row input:focus-visible,
+  .sheet button:focus-visible{outline:2px solid var(--green); outline-offset:2px}
+
+  .note{
+    margin-top:12px; padding:10px 12px;
+    background:#f7f9fa; border-radius:9px;
+    font-size:12px; line-height:1.65; color:var(--muted);
+  }
+  .keymap{margin-top:16px; border-top:1px solid var(--line); padding-top:12px}
+  .keymap-title{font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.04em; margin-bottom:6px}
+  .keymap div.km{
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:13px; color:var(--sub); padding:5px 0;
+  }
+  .keymap kbd{
+    font-family:inherit; font-size:11.5px; font-weight:600;
+    padding:1px 8px; min-width:30px; text-align:center;
+    border:1px solid var(--line); border-radius:5px; background:#fafbfb; color:var(--sub);
+  }
+
+  .sheet .foot{display:flex; gap:8px; margin-top:18px}
+  .sheet .foot button{
+    flex:1; padding:11px; border-radius:10px;
+    font:inherit; font-size:14px; font-weight:600; cursor:pointer;
+    border:1px solid var(--line); background:#fff; color:var(--sub);
+  }
+  .sheet .foot button.primary{background:var(--ink); border-color:var(--ink); color:#fff}
+
+  @media (max-width:760px){
+    body{padding:20px 16px 28px}
+    .grid{grid-template-columns:repeat(2,1fr); gap:10px}
+    .seat{padding:15px 15px 13px; border-radius:17px; min-height:0}
+    .seat:last-child{grid-column:1 / -1}
+    .seat-state{font-size:clamp(28px,7vw,36px)}
+  }
+  @media (max-width:430px){
+    .grid{grid-template-columns:1fr}
+    .seat:last-child{grid-column:auto}
+    .seat-state{font-size:32px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important; animation:none !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="alert-bar" id="alertBar" role="alert" hidden>
+    <span class="ico" aria-hidden="true">!</span>
+    <span>일어날 시간입니다</span>
+    <span class="names" id="alertNames"></span>
+  </div>
+
+  <header class="page-head">
+    <div>
+      <h1>좌석 현황</h1>
+      <div class="summary" aria-live="polite">
+        <span class="chip on"><i></i><b id="cntOn">0</b> 재석</span>
+        <span class="chip"><i></i><b id="cntOff">3</b> 공석</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="fsBtn" type="button" title="전체 화면" aria-label="전체 화면">&#9974;</button>
+      <button id="setBtn" type="button" title="설정" aria-label="설정">&#9881;</button>
+    </div>
+  </header>
+
+  <main class="grid" id="grid"></main>
+
+  <p class="hint">
+    앉은 뒤 설정한 시간이 지나면 <b>일어나세요</b>가 표시됩니다 ·
+    호일을 <b>한 번 터치</b>하면 <b>재석 ↔ 공석</b> 전환 (카드 터치도 가능)
+  </p>
+</div>
+
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <form method="dialog" class="sheet">
+    <h3 id="sheetTitle">설정</h3>
+    <p class="desc">앉은 뒤 몇 초 만에 일어나기 알림을 띄울지, 터치가 중복 인식되지 않도록 할지 조정합니다. 변경 사항은 이 브라우저에 저장됩니다.</p>
+
+    <div class="row">
+      <span>터치 중복 방지 (초)</span>
+      <input type="number" id="guardIn" min="0" max="3" step="0.1" inputmode="decimal">
+    </div>
+    <div class="row">
+      <span>일어나기 알림 (초)</span>
+      <input type="number" id="remindIn" min="3" max="120" step="1" inputmode="numeric">
+    </div>
+    <div class="row">
+      <span>소리</span>
+      <input type="checkbox" id="soundIn">
+    </div>
+    <div class="row">
+      <span>화면 꺼짐 방지</span>
+      <input type="checkbox" id="wakeIn">
+    </div>
+
+    <div class="note">
+      일어나기 알림은 앉은 시점부터 세는 시간입니다. 터치가 한 번에 여러 번 인식되면 중복 방지 값을 조금씩 올려 보세요.
+    </div>
+
+    <div class="keymap">
+      <div class="keymap-title">좌석별 입력 키</div>
+      <div id="keymapList"></div>
+    </div>
+
+    <div class="foot">
+      <button type="button" id="resetBtn">기본값</button>
+      <button type="submit" class="primary" value="close">완료</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ── 좌석 정의 ────────────────────────── */
+  var SEATS = [
+    { name: "의자 1", key: " ",         label: "Space" },
+    { name: "의자 2", key: "ArrowUp",   label: "\u2191" },
+    { name: "의자 3", key: "ArrowDown", label: "\u2193" }
+  ];
+
+  /* ── 설정 ─────────────────────────────── */
+  var STORAGE_KEY = "seat-status-touch-v1";
+  var DEFAULTS = { guard: 0.5, remind: 10, sound: true, wake: true };
+  var cfg = load();
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return Object.assign({}, DEFAULTS);
+      var v = JSON.parse(raw);
+      return {
+        guard: clamp(num(v.guard, DEFAULTS.guard), 0, 3),
+        remind: clamp(num(v.remind, DEFAULTS.remind), 3, 120),
+        sound: v.sound !== false,
+        wake: v.wake !== false
+      };
+    } catch (e) {
+      return Object.assign({}, DEFAULTS);
+    }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+  function num(v, d) { return typeof v === "number" && isFinite(v) ? v : d; }
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function pad(n) { return n < 10 ? "0" + n : String(n); }
+  function format(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    return pad(Math.floor(total / 3600)) + ":" +
+           pad(Math.floor(total / 60) % 60) + ":" +
+           pad(total % 60);
+  }
+
+  /* ── 요소 ─────────────────────────────── */
+  var grid       = document.getElementById("grid");
+  var cntOn      = document.getElementById("cntOn");
+  var cntOff     = document.getElementById("cntOff");
+  var sheet      = document.getElementById("sheet");
+  var guardIn    = document.getElementById("guardIn");
+  var remindIn   = document.getElementById("remindIn");
+  var soundIn    = document.getElementById("soundIn");
+  var wakeIn     = document.getElementById("wakeIn");
+  var fsBtn      = document.getElementById("fsBtn");
+  var setBtn     = document.getElementById("setBtn");
+  var resetBtn   = document.getElementById("resetBtn");
+  var keymapList = document.getElementById("keymapList");
+  var alertBar   = document.getElementById("alertBar");
+  var alertNames = document.getElementById("alertNames");
+  var alertKey   = "";
+
+  /* ── 좌석 UI 생성 ─────────────────────── */
+  var seats = SEATS.map(function (def, idx) {
+    var el = document.createElement("article");
+    el.className = "seat";
+    el.dataset.state = "vacant";
+    el.setAttribute("role", "button");
+    el.setAttribute("aria-label", def.name + " · 터치하면 재석/공석이 바뀝니다");
+
+    var top = document.createElement("div");
+    top.className = "seat-top";
+    top.innerHTML =
+      '<span class="dot"></span>' +
+      '<span class="name"></span>' +
+      '<kbd></kbd>';
+    top.querySelector(".name").textContent = def.name;
+    top.querySelector("kbd").textContent = def.label;
+
+    var stateEl = document.createElement("div");
+    stateEl.className = "seat-state";
+    stateEl.textContent = "공석";
+
+    var subEl = document.createElement("div");
+    subEl.className = "seat-sub";
+    subEl.textContent = "";
+
+    var barWrap = document.createElement("div");
+    barWrap.className = "seat-progress";
+    var barEl = document.createElement("i");
+    barWrap.appendChild(barEl);
+
+    var timeEl = document.createElement("div");
+    timeEl.className = "seat-time";
+    timeEl.textContent = "\u2014";
+
+    el.appendChild(top);
+    el.appendChild(stateEl);
+    el.appendChild(subEl);
+    el.appendChild(barWrap);
+    el.appendChild(timeEl);
+    grid.appendChild(el);
+
+    return {
+      idx: idx,
+      def: def,
+      el: el,
+      stateEl: stateEl,
+      subEl: subEl,
+      barEl: barEl,
+      timeEl: timeEl,
+      alert: false,
+      alertSoundAt: 0,
+      keyDown: false,        // 물리 키가 눌린 상태(중복 keydown 무시용)
+      state: "vacant",
+      occupiedSince: null,
+      lastToggle: -Infinity  // 마지막으로 상태가 바뀐 시각
+    };
+  });
+
+  var byKey = {};
+  seats.forEach(function (s) { byKey[s.def.key] = s; });
+
+  seats.forEach(function (s) {
+    var row = document.createElement("div");
+    row.className = "km";
+    var n = document.createElement("span");
+    n.textContent = s.def.name;
+    var k = document.createElement("kbd");
+    k.textContent = s.def.label;
+    row.appendChild(n);
+    row.appendChild(k);
+    keymapList.appendChild(row);
+  });
+
+  /* ── 알림 배너 동기화 ─────────────────── */
+  function syncAlertBar() {
+    var names = [];
+    seats.forEach(function (s) { if (s.alert) names.push(s.def.name); });
+    var key = names.join(",");
+    if (key === alertKey) return;
+    alertKey = key;
+
+    if (!names.length) {
+      alertBar.hidden = true;
+      document.body.classList.remove("has-alert");
+    } else {
+      alertNames.textContent = names.join(" · ");
+      alertBar.hidden = false;
+      document.body.classList.add("has-alert");
+    }
+  }
+
+  /* ── 상태 변경 (터치 토글) ────────────── */
+  function setState(s, next, t) {
+    if (s.state === next) return;
+    s.state = next;
+    s.el.dataset.state = next;
+
+    if (next === "occupied") {
+      s.occupiedSince = t;
+      s.alert = false;
+      s.el.classList.remove("alert");
+      s.stateEl.textContent = "재석";
+      s.subEl.textContent = Math.ceil(cfg.remind) + "초 후 일어나기";
+      s.barEl.style.width = "0%";
+    } else {
+      s.occupiedSince = null;
+      s.alert = false;
+      s.el.classList.remove("alert");
+      s.stateEl.textContent = "공석";
+      s.subEl.textContent = "";
+      s.barEl.style.width = "0%";
+      s.timeEl.textContent = "\u2014";
+    }
+    updateSummary();
+    syncAlertBar();
+  }
+
+  function toggleSeat(s, t) {
+    // 접점 떨림·반복 입력 방지: 짧은 시간 안의 재입력은 무시
+    if (t - s.lastToggle < cfg.guard * 1000) return;
+    s.lastToggle = t;
+
+    if (s.state === "occupied") {
+      setState(s, "vacant", t);
+      playStand(s.idx);
+    } else {
+      setState(s, "occupied", t);
+      playSit(s.idx);
+    }
+
+    // 터치 피드백
+    s.el.classList.remove("tap");
+    void s.el.offsetWidth;   // 애니메이션 재시작
+    s.el.classList.add("tap");
+  }
+  grid.addEventListener("animationend", function (e) {
+    if (e.target.classList) e.target.classList.remove("tap");
+  });
+
+  /* ── 소리 (Web Audio 합성) ────────────── */
+  var actx = null;
+
+  function audio() {
+    if (!cfg.sound) return null;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!actx) {
+      try { actx = new AC(); } catch (e) { return null; }
+    }
+    if (actx.state === "suspended") {
+      try { actx.resume(); } catch (e) {}
+    }
+    return actx;
+  }
+
+  function beep(freq, delay, dur, gain, type) {
+    var c = audio();
+    if (!c) return;
+    var t0 = c.currentTime + delay;
+    var osc = c.createOscillator();
+    var g = c.createGain();
+    osc.type = type || "triangle";
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+  }
+
+  // 좌석마다 다른 음높이 (E5 · G5 · A5)
+  function seatTone(i) { return [659.25, 783.99, 880][i % 3]; }
+
+  function playSit(i) {
+    var f = seatTone(i);
+    beep(f, 0, 0.10, 0.10, "triangle");
+    beep(f * 1.5, 0.085, 0.14, 0.09, "triangle");
+  }
+
+  function playStand(i) {
+    beep(seatTone(i) * 0.75, 0, 0.12, 0.05, "sine");
+  }
+
+  function playAlert() {
+    // 빠르게 상승하는 2음 경보 × 4 + 마지막 고음 (약 1.5초)
+    var pattern = [
+      [880.0, 1108.7],
+      [987.8, 1244.5],
+      [1108.7, 1396.9],
+      [1244.5, 1568.0]
+    ];
+    for (var r = 0; r < pattern.length; r++) {
+      var at = r * 0.30;
+      beep(pattern[r][0], at, 0.075, 0.06, "square");
+      beep(pattern[r][1], at + 0.10, 0.075, 0.06, "square");
+    }
+    beep(1760.0, 1.22, 0.28, 0.05, "square");
+  }
+
+  function setAlert(s, on) {
+    if (s.alert === on) return;
+    s.alert = on;
+    s.el.classList.toggle("alert", on);
+
+    if (on) {
+      s.alertSoundAt = performance.now();
+      playAlert();
+      s.stateEl.textContent = "일어나세요";
+      s.subEl.textContent = "일어난 뒤 호일을 터치하세요";
+      s.barEl.style.width = "100%";
+    } else {
+      s.stateEl.textContent = "재석";
+    }
+    syncAlertBar();
+  }
+
+  function updateSummary() {
+    var on = 0;
+    seats.forEach(function (s) { if (s.state === "occupied") on++; });
+    cntOn.textContent = on;
+    cntOff.textContent = seats.length - on;
+  }
+
+  /* ── 타이머 루프 (약 100ms) ───────────── */
+  var lastTick = 0;
+  function tick(t) {
+    if (t - lastTick >= 90) {
+      lastTick = t;
+      for (var i = 0; i < seats.length; i++) {
+        var s = seats[i];
+        if (s.state === "occupied" && s.occupiedSince !== null) {
+          var total = cfg.remind * 1000;
+          var elapsed = t - s.occupiedSince;
+          var remain = total - elapsed;
+
+          if (remain <= 0) {
+            setAlert(s, true);
+            if (t - s.alertSoundAt >= 5000) {
+              s.alertSoundAt = t;
+              playAlert();
+            }
+          } else {
+            setAlert(s, false);
+            var label = Math.ceil(remain / 1000) + "초 후 일어나기";
+            if (s.subEl.textContent !== label) s.subEl.textContent = label;
+            s.barEl.style.width = Math.min(100, (elapsed / total) * 100).toFixed(1) + "%";
+          }
+          s.timeEl.textContent = format(elapsed);
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ── 키 입력 (누르는 순간 1회 토글) ───── */
+  var MODIFIER_KEYS = { Shift: 1, Control: 1, Alt: 1, Meta: 1, CapsLock: 1, Tab: 1 };
+
+  window.addEventListener("keydown", function (e) {
+    if (sheet.open) return;
+
+    if (e.code === "Space" || e.key === " " || e.key.indexOf("Arrow") === 0) {
+      e.preventDefault();   // 페이지 스크롤·버튼 클릭 방지
+    }
+    if (MODIFIER_KEYS[e.key]) return;
+    if (e.repeat) return;   // 키를 누르고 있을 때 반복 입력 무시
+
+    var s = byKey[e.key];
+    if (!s) return;
+    if (s.keyDown) return;  // 이미 눌린 상태면 무시
+    s.keyDown = true;
+
+    toggleSeat(s, performance.now());
+  }, { passive: false });
+
+  window.addEventListener("keyup", function (e) {
+    var s = byKey[e.key];
+    if (s) s.keyDown = false;
+  });
+
+  function releaseAll() {
+    seats.forEach(function (s) { s.keyDown = false; });
+  }
+  window.addEventListener("blur", releaseAll);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) releaseAll();
+    else requestWakeLock();
+  });
+
+  /* ── 카드 터치 (테스트용) ─────────────── */
+  seats.forEach(function (s) {
+    s.el.addEventListener("pointerdown", function (e) {
+      if (sheet.open) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      toggleSeat(s, performance.now());
+    });
+  });
+  grid.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  /* ── 화면 꺼짐 방지 ───────────────────── */
+  var wakeLock = null;
+  async function requestWakeLock() {
+    if (!cfg.wake || !("wakeLock" in navigator)) return;
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", function () { wakeLock = null; });
+    } catch (err) { /* 미지원/거부 시 무시 */ }
+  }
+  function releaseWakeLock() {
+    if (wakeLock) { try { wakeLock.release(); } catch (e) {} wakeLock = null; }
+  }
+
+  /* ── 설정 UI ──────────────────────────── */
+  function syncForm() {
+    guardIn.value = cfg.guard;
+    remindIn.value = cfg.remind;
+    soundIn.checked = cfg.sound;
+    wakeIn.checked = cfg.wake;
+  }
+
+  guardIn.addEventListener("change", function () {
+    cfg.guard = clamp(parseFloat(guardIn.value) || 0, 0, 3);
+    guardIn.value = cfg.guard;
+    save();
+  });
+  remindIn.addEventListener("change", function () {
+    cfg.remind = clamp(parseFloat(remindIn.value) || DEFAULTS.remind, 3, 120);
+    remindIn.value = cfg.remind;
+    save();
+  });
+  soundIn.addEventListener("change", function () {
+    cfg.sound = soundIn.checked;
+    save();
+    if (cfg.sound) {
+      audio();
+      playSit(0);   // 켤 때 확인음
+    } else if (actx) {
+      try { actx.suspend(); } catch (e) {}
+    }
+  });
+  wakeIn.addEventListener("change", function () {
+    cfg.wake = wakeIn.checked;
+    save();
+    if (cfg.wake) requestWakeLock();
+    else releaseWakeLock();
+  });
+  resetBtn.addEventListener("click", function () {
+    cfg = Object.assign({}, DEFAULTS);
+    save();
+    syncForm();
+    releaseWakeLock();
+    if (cfg.wake) requestWakeLock();
+  });
+
+  setBtn.addEventListener("click", function () {
+    syncForm();
+    if (typeof sheet.showModal === "function") sheet.showModal();
+    else sheet.setAttribute("open", "");
+  });
+
+  /* ── 전체 화면 ────────────────────────── */
+  fsBtn.addEventListener("click", function () {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(function () {});
+      }
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  });
+  document.addEventListener("fullscreenchange", function () {
+    fsBtn.textContent = document.fullscreenElement ? "\u2715" : "\u26F6";
+  });
+
+  /* ── 시작 ─────────────────────────────── */
+  syncForm();
+  updateSummary();
+  requestWakeLock();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#d9b8ff" />
+  <meta name="description" content="비트 옷장 - 100 BPM 리듬 코디 게임" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ff4d9f'/%3E%3Cpath fill='%23d9ff4d' d='M15 3h2v8h8v2h-4v5h6v2h-8v8h-2v-8H8v-2h6v-5H9V9h6V3z'/%3E%3C/svg%3E" />
+  <title>비트 옷장 · BEAT CLOSET</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-scene="title">
+  <div class="world" aria-hidden="true">
+    <div class="world-grid"></div>
+    <div class="orb orb-lilac"></div>
+    <div class="orb orb-pink"></div>
+    <div class="orb orb-lime"></div>
+    <div class="floating-shapes">
+      <span class="float-star float-a"></span>
+      <span class="float-star float-b"></span>
+      <span class="float-heart float-c"></span>
+      <span class="float-star float-d"></span>
+      <span class="float-heart float-e"></span>
+      <span class="float-star float-f"></span>
+      <span class="float-ring float-g"></span>
+      <span class="float-star float-h"></span>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-chip" aria-label="비트 옷장">
+        <span class="brand-spark pixel-star" aria-hidden="true"></span>
+        <span>BEAT CLOSET</span>
+        <span class="brand-code">100 BPM</span>
+      </div>
+      <button id="muteBtn" class="mute-btn" type="button" aria-pressed="false" aria-label="소리 끄기">
+        <span id="muteIcon" class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span id="muteLabel">소리 켜짐</span>
+      </button>
+    </header>
+
+    <main class="screen-stack">
+      <!-- ───────────────────────── TITLE ───────────────────────── -->
+      <section id="titleScreen" class="screen title-screen" aria-labelledby="gameTitle">
+        <div class="title-layout">
+          <div class="title-visual">
+            <div class="title-sticker sticker-shadow">TOY COORDI MACHINE</div>
+            <div class="title-device plastic-shell">
+              <div class="device-glare"></div>
+              <div class="title-device-top">
+                <span class="live-dot"></span>
+                <span>MY LITTLE FITTING ROOM</span>
+                <span class="tiny-chrome">NO. 01</span>
+              </div>
+              <div class="title-char-stage">
+                <span class="stage-star stage-star-a pixel-star" aria-hidden="true"></span>
+                <span class="stage-star stage-star-b pixel-star" aria-hidden="true"></span>
+                <span class="stage-star stage-star-c pixel-star" aria-hidden="true"></span>
+                <div class="title-char-bob">
+                  <canvas id="titleCanvas" width="72" height="108" aria-label="샘플 코디를 입은 비트 옷장 캐릭터"></canvas>
+                </div>
+                <div class="stage-shadow" aria-hidden="true"></div>
+                <div class="title-bubble">오늘도<br>귀엽게!</div>
+              </div>
+              <div class="title-device-bottom">
+                <span class="chrome-pill">★ SAMPLE LOOK</span>
+                <span class="device-model">BC-2000</span>
+              </div>
+            </div>
+            <span class="sticker-tape tape-left" aria-hidden="true"></span>
+            <span class="sticker-tape tape-right" aria-hidden="true"></span>
+          </div>
+
+          <div class="title-copy">
+            <p class="eyebrow"><span class="pixel-star"></span> RHYTHM DRESS-UP GAME <span class="pixel-star"></span></p>
+            <h1 id="gameTitle" class="logo">
+              <span class="logo-line logo-line-top">비트</span>
+              <span class="logo-line logo-line-bottom">옷장</span>
+              <span class="logo-en">BEAT CLOSET</span>
+            </h1>
+            <p class="tagline">박자에 맞춰 두드리고,<br><strong>세상에 하나뿐인 코디</strong>를 완성해!</p>
+
+            <div class="instruction-card">
+              <div class="instruction-row">
+                <span class="keycap">SPACE</span>
+                <span class="or">또는</span>
+                <span class="mini-star-badge pixel-star" aria-hidden="true"></span>
+                <span class="button-word">별 버튼</span>
+              </div>
+              <ul class="howto-list">
+                <li><span>01</span> 두 박자 카운트인을 들어요</li>
+                <li><span>02</span> 점이 가운데 선에 닿을 때 두드려요</li>
+                <li><span>03</span> 헤어부터 신발까지 네 번 멈춰요</li>
+              </ul>
+            </div>
+
+            <button id="startBtn" class="action-primary title-start" type="button">
+              <span class="action-star pixel-star" aria-hidden="true"></span>
+              <span class="action-copy"><small>READY?</small>시작하기</span>
+              <span class="action-chevron">→</span>
+            </button>
+            <p class="device-callout"><span class="pixel-star"></span> 별 버튼을 두드려 시작!</p>
+            <p class="mini-note">스페이스바 · 클릭 · 터치 모두 같은 버튼이에요</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ───────────────────────── PLAY ───────────────────────── -->
+      <section id="playScreen" class="screen play-screen" aria-label="코디 플레이 화면" hidden>
+        <div class="play-left">
+          <article class="character-device plastic-shell">
+            <div class="device-glare"></div>
+            <div class="device-topline">
+              <span class="live-dot"></span>
+              <span>LIVE FITTING ROOM</span>
+              <span class="device-counter"><span id="slotCounter">01</span> / 04</span>
+            </div>
+
+            <div class="character-stage">
+              <span class="stage-star stage-star-a pixel-star" aria-hidden="true"></span>
+              <span class="stage-star stage-star-b pixel-star" aria-hidden="true"></span>
+              <span class="stage-star stage-star-c pixel-star" aria-hidden="true"></span>
+              <span class="stage-star stage-star-d pixel-star" aria-hidden="true"></span>
+              <div class="character-bob" id="characterBob">
+                <canvas id="charCanvas" width="72" height="108" aria-label="현재 코디를 입은 캐릭터"></canvas>
+                <div id="charSparkles" class="perfect-sparkle-layer" aria-hidden="true"></div>
+              </div>
+              <div class="stage-shadow" aria-hidden="true"></div>
+              <div id="charSpeech" class="speech-bubble" aria-live="polite">오늘은 뭘 입을까?</div>
+            </div>
+
+            <div class="equipped-wrap">
+              <div class="equipped-title"><span>MY LOOK</span><span class="tiny-chrome">4 PIECES</span></div>
+              <div id="equippedStrip" class="equipped-strip" aria-label="확정된 코디"></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="play-right">
+          <article class="control-device plastic-shell">
+            <div class="device-glare"></div>
+            <div class="slot-heading">
+              <div>
+                <div class="slot-step" id="slotStep">SLOT 01</div>
+                <h2 id="slotName">헤어</h2>
+              </div>
+              <p id="slotHint" class="slot-hint">두 박자 카운트인 준비!</p>
+              <div id="slotProgress" class="slot-progress" aria-label="코디 진행도"></div>
+            </div>
+
+            <div class="reel-block">
+              <div class="reel-label-row">
+                <span>ITEM REEL</span>
+                <span id="reelStatus">SPINNING...</span>
+              </div>
+              <div class="reel-window" id="reelWindow">
+                <div class="reel-track" id="reelTrack"></div>
+                <div class="reel-focus" aria-hidden="true">
+                  <span class="focus-chevron left"></span>
+                  <span class="focus-chevron right"></span>
+                </div>
+                <div class="countin-overlay" id="countinOverlay" hidden>
+                  <span class="countin-kicker">READY</span>
+                  <span class="countin-number" id="countinNumber">2</span>
+                </div>
+              </div>
+              <div class="reel-caption">
+                <span class="caption-label">현재 릴</span>
+                <strong id="reelItemName">두근두근…</strong>
+              </div>
+            </div>
+
+            <div class="rhythm-zone">
+              <div class="rhythm-meta">
+                <span id="rhythmLabel">READY…</span>
+                <span class="hit-window">PERFECT ±<b id="perfectWindow">90</b>ms</span>
+              </div>
+              <div class="beat-lane" id="beatLane" aria-hidden="true">
+                <span class="lane-tick tick-1"></span>
+                <span class="lane-tick tick-2"></span>
+                <span class="lane-tick tick-3"></span>
+                <span class="lane-tick tick-4"></span>
+                <span class="lane-tick tick-5"></span>
+                <span class="judge-line"></span>
+                <span class="beat-dot" id="beatDot"></span>
+              </div>
+              <div class="guidance-row">
+                <span class="guide-star pixel-star" id="guideStar" aria-hidden="true"></span>
+                <span id="guideText">박자에 맞춰 별 버튼을 두드려!</span>
+              </div>
+
+              <button id="stopBtn" class="stop-button" type="button" aria-label="박자에 맞춰 별 버튼 두드리기">
+                <span class="stop-button-gloss"></span>
+                <span class="stop-star-wrap">
+                  <span id="stopStar" class="stop-star pixel-star" aria-hidden="true"></span>
+                </span>
+                <span class="stop-label">STOP!</span>
+                <span class="stop-sub">두드려!</span>
+              </button>
+
+              <p class="keyboard-hint"><span class="keycap tiny">SPACE</span> 로도 멈출 수 있어요 · 점과 선을 보고 맞춰요</p>
+              <div id="judgmentPop" class="judgment-pop" aria-live="assertive"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ───────────────────────── RESULT ───────────────────────── -->
+      <section id="resultScreen" class="screen result-screen" aria-labelledby="resultTitle" hidden>
+        <div class="result-layout">
+          <div class="result-photo-wrap">
+            <div class="result-sticker sticker-shadow">
+              <span class="sticker-tape result-tape-left" aria-hidden="true"></span>
+              <span class="sticker-tape result-tape-right" aria-hidden="true"></span>
+              <div class="photo-header">
+                <span>BEAT CLOSET</span>
+                <span class="photo-heart">♥</span>
+                <span>PHOTO 001</span>
+              </div>
+              <div class="result-stage">
+                <div class="photo-grid" aria-hidden="true"></div>
+                <div class="result-char-bob">
+                  <canvas id="resultCanvas" width="72" height="108" aria-label="완성된 전신 코디"></canvas>
+                  <div id="resultSparkles" class="perfect-sparkle-layer" aria-hidden="true"></div>
+                </div>
+                <div class="result-stage-shadow" aria-hidden="true"></div>
+                <span class="result-spark result-spark-a pixel-star" aria-hidden="true"></span>
+                <span class="result-spark result-spark-b pixel-star" aria-hidden="true"></span>
+                <span class="result-spark result-spark-c pixel-star" aria-hidden="true"></span>
+              </div>
+              <div class="photo-footer">
+                <span id="photoDate">2026.12.01</span>
+                <span class="photo-code">★ BC-2000 ★</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-info">
+            <p class="eyebrow"><span class="pixel-star"></span> OUTFIT COMPLETE <span class="pixel-star"></span></p>
+            <h2 id="resultTitle" class="result-title">오늘의 코디<br><span>완성!</span></h2>
+            <div class="perfect-score">
+              <span class="perfect-score-label">PERFECT</span>
+              <strong id="perfectCount">0</strong>
+              <span class="perfect-score-total">/ 4</span>
+              <span id="perfectHearts" class="perfect-hearts" aria-hidden="true"></span>
+            </div>
+            <div id="resultItems" class="result-items" aria-label="확정된 아이템 목록"></div>
+            <button id="retryBtn" class="action-primary retry-button" type="button">
+              <span class="action-star pixel-star" aria-hidden="true"></span>
+              <span class="action-copy"><small>ONE MORE?</small>다시 돌리기</span>
+              <span class="action-chevron">↻</span>
+            </button>
+            <p class="device-callout"><span class="pixel-star"></span> 별 버튼을 두드려 다시 시작!</p>
+            <p class="mini-note">새로운 조합이 첫 슬롯부터 시작돼요</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="srStatus" class="sr-only" aria-live="polite"></div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>

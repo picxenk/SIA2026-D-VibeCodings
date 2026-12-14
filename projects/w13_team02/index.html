@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>오늘의 스트레스를 풀어보세요 — 왁스볼 릴리프</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   TOKENS
+   ============================================================ */
+:root{
+  --cream:      #f3ece1;
+  --cream-dim:  rgba(243,236,225,.56);
+  --cream-faint: rgba(243,236,225,.34);
+  --brass:      #c9a86a;
+  --brass-dim:  rgba(201,168,106,.45);
+  --led:        #ffc06b;
+
+  --wax-red:    #b5443a;
+  --wax-green:  #5c7a49;
+  --wax-brown:  #7b5538;
+
+  --ball-s: clamp(94px, min(18vw, 24vh), 220px);
+
+  --font-sans: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-serif: "Noto Serif KR", "AppleMyungjo", "Batang", Georgia, serif;
+  --font-mono: "Space Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+}
+
+*{ box-sizing:border-box; }
+html{ background:#08090a; }
+html,body{ margin:0; padding:0; }
+
+body{
+  min-height:100svh;
+  color:var(--cream);
+  font-family:var(--font-sans);
+  font-weight:400;
+  background:#0a0b0d;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+
+button{ font-family:inherit; }
+
+/* ============================================================
+   ELEVATOR BACKDROP
+   ============================================================ */
+.backdrop{
+  position:fixed; inset:0; z-index:0; overflow:hidden;
+  background:#0b0c0e;
+  pointer-events:none;
+}
+
+/* brushed steel walls + panel seams */
+.wall{
+  position:absolute; inset:0;
+  background:
+    linear-gradient(90deg,
+      transparent 0 11.92%, rgba(0,0,0,.42) 11.92% 12.02%, transparent 12.02% 87.98%,
+      rgba(0,0,0,.42) 87.98% 88.08%, transparent 88.08%),
+    linear-gradient(180deg, #272b2f 0%, #1d2024 36%, #141619 68%, #0c0d0f 100%);
+}
+.wall::before{
+  content:""; position:absolute; inset:0;
+  background:
+    repeating-linear-gradient(90deg,
+      rgba(255,255,255,.020) 0 1px,
+      rgba(0,0,0,.035) 1px 2px,
+      transparent 2px 5px),
+    repeating-linear-gradient(90deg,
+      rgba(0,0,0,.10) 0 1px,
+      transparent 1px 140px);
+  mix-blend-mode:overlay;
+  opacity:.8;
+}
+.wall::after{
+  content:""; position:absolute; inset:0;
+  background:
+    radial-gradient(ellipse 62% 50% at 50% -12%, rgba(196,220,234,.20), transparent 62%),
+    radial-gradient(ellipse 120% 95% at 50% 42%, transparent 26%, rgba(0,0,0,.52) 100%);
+}
+
+/* ceiling */
+.ceiling{
+  position:absolute; top:0; left:0; right:0; height:15vh;
+  background:linear-gradient(180deg, #040506 0%, rgba(4,5,6,.72) 26%, rgba(4,5,6,0) 100%);
+}
+.ceiling::after{
+  content:""; position:absolute; left:14%; right:14%; top:0; height:6px;
+  background:linear-gradient(90deg, transparent, rgba(232,244,250,.35) 16%, #f4fbff 50%, rgba(232,244,250,.35) 84%, transparent);
+  filter:blur(5px);
+  opacity:.55;
+  border-radius:50%;
+}
+
+/* light falling into the cabin */
+.light-beam{
+  position:absolute; inset:0;
+  background:
+    radial-gradient(ellipse 44% 46% at 50% -6%, rgba(214,232,242,.22), transparent 66%),
+    radial-gradient(ellipse 22% 30% at 50% 18%, rgba(255,238,214,.06), transparent 70%);
+}
+
+/* floor */
+.floor{
+  position:absolute; left:0; right:0; bottom:0; height:23%;
+  background:linear-gradient(180deg, #191b1e 0%, #111316 26%, #080909 100%);
+  border-top:1px solid rgba(255,255,255,.06);
+  box-shadow:inset 0 40px 90px rgba(0,0,0,.55);
+}
+.floor::before{
+  content:""; position:absolute; left:0; right:0; top:0; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.14) 22%, rgba(255,255,255,.2) 50%, rgba(255,255,255,.14) 78%, transparent);
+  opacity:.5;
+}
+.floor::after{
+  content:""; position:absolute; left:50%; top:-16%; width:46%; height:96%;
+  transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 30%, rgba(214,178,124,.13), transparent 64%);
+  filter:blur(14px);
+}
+
+/* handrails */
+.handrail{
+  position:absolute; top:47%; height:9px; width:19vw;
+  border-radius:5px;
+  background:linear-gradient(180deg, #3d4147 0%, #26292e 42%, #131518 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 10px 22px rgba(0,0,0,.55);
+  opacity:.6;
+}
+.handrail.left{ left:-2vw; }
+.handrail.right{ right:-2vw; }
+
+/* vignette + film grain */
+.vignette{
+  position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse 88% 72% at 50% 46%, transparent 38%, rgba(0,0,0,.58) 100%);
+}
+.bg-grain{
+  position:absolute; inset:0; pointer-events:none;
+  opacity:.055; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  background-size:180px 180px;
+}
+
+/* ============================================================
+   SVG DEFS (hidden)
+   ============================================================ */
+.defs{ position:absolute; width:0; height:0; overflow:hidden; }
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.scene{
+  position:relative; z-index:2;
+  min-height:100svh;
+  display:flex; flex-direction:column;
+}
+
+/* ---------- header ---------- */
+.masthead{
+  position:relative; z-index:4;
+  padding:clamp(22px, 5vh, 54px) clamp(18px, 5vw, 64px) 0;
+  text-align:center;
+  pointer-events:none;
+}
+.eyebrow{
+  display:flex; align-items:center; justify-content:center; gap:14px;
+  margin:0 0 clamp(10px, 1.8vh, 18px);
+  font-family:var(--font-mono);
+  font-size:10px; font-weight:700;
+  letter-spacing:.42em;
+  color:rgba(201,168,106,.62);
+  text-transform:uppercase;
+}
+.eyebrow::before, .eyebrow::after{
+  content:""; display:block; width:clamp(18px, 5vw, 54px); height:1px;
+  background:linear-gradient(90deg, transparent, rgba(201,168,106,.5));
+}
+.eyebrow::after{ background:linear-gradient(90deg, rgba(201,168,106,.5), transparent); }
+
+.masthead h1{
+  margin:0;
+  font-family:var(--font-serif);
+  font-weight:500;
+  font-size:clamp(22px, 3.1vw, 41px);
+  line-height:1.32;
+  letter-spacing:-.015em;
+  color:var(--cream);
+  text-shadow:0 0 32px rgba(255,228,184,.16), 0 2px 20px rgba(0,0,0,.45);
+}
+.masthead .sub{
+  margin:clamp(9px, 1.5vh, 15px) auto 0;
+  max-width:54ch;
+  font-size:clamp(11px, 1.05vw, 14px);
+  font-weight:300;
+  line-height:1.75;
+  letter-spacing:.015em;
+  color:var(--cream-dim);
+  word-break:keep-all;
+}
+
+/* ---------- floor indicator ---------- */
+.indicator{
+  position:absolute; z-index:5;
+  top:clamp(16px, 3.4vh, 38px);
+  right:clamp(14px, 3.4vw, 44px);
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+}
+.ind-panel{
+  display:flex; align-items:center; gap:10px;
+  padding:8px 12px 8px 14px;
+  border-radius:9px;
+  background:linear-gradient(180deg, #17191c 0%, #0d0f11 100%);
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:0 12px 26px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07);
+}
+.ind-value{
+  font-family:var(--font-mono);
+  font-size:22px; font-weight:700; line-height:1;
+  color:var(--led);
+  text-shadow:0 0 10px rgba(255,192,107,.55), 0 0 26px rgba(255,192,107,.22);
+  display:flex; align-items:baseline;
+  min-width:40px; justify-content:center;
+  font-variant-numeric:tabular-nums;
+}
+.ind-unit{ font-size:11px; margin-left:1px; opacity:.72; }
+.ind-arrows{ display:flex; flex-direction:column; gap:4px; }
+.arw{ font-size:8px; line-height:1; color:rgba(255,192,107,.26); transition:color .2s; }
+.indicator[data-dir="down"] .arw.down{ animation:arrow-blink .34s ease-in-out 3; }
+.indicator[data-dir="up"] .arw.up{ animation:arrow-blink .34s ease-in-out 3; }
+@keyframes arrow-blink{
+  0%,100%{ color:rgba(255,192,107,.26); }
+  50%{ color:var(--led); text-shadow:0 0 10px rgba(255,192,107,.7); }
+}
+.ind-state{
+  font-family:var(--font-mono);
+  font-size:8px; font-weight:700;
+  letter-spacing:.24em;
+  color:rgba(243,236,225,.3);
+}
+
+/* ---------- stage ---------- */
+.stage{
+  position:relative; z-index:2;
+  flex:1 1 auto;
+  display:grid; place-items:center;
+  padding:clamp(8px, 2vh, 24px) 16px;
+  min-height:calc(var(--ball-s) + 44px);
+}
+.stage.is-shaking{ animation:stage-shake .5s cubic-bezier(.36,.07,.19,.97); }
+@keyframes stage-shake{
+  0%,100%{ transform:translate(0,0); }
+  15%{ transform:translate(-6px, 4px) rotate(-.25deg); }
+  32%{ transform:translate(5px,-5px) rotate(.2deg); }
+  52%{ transform:translate(-4px, 3px); }
+  72%{ transform:translate(3px,-2px); }
+  88%{ transform:translate(-1px, 1px); }
+}
+.stage-glow{
+  position:absolute; z-index:0;
+  width:min(84vw, 900px); height:72%;
+  border-radius:50%;
+  background:radial-gradient(ellipse at 50% 48%, rgba(255,223,176,.12) 0%, rgba(255,210,150,.05) 40%, transparent 72%);
+  filter:blur(10px);
+  pointer-events:none;
+}
+
+/* ---------- wax balls : 3 colors / 3 floors ---------- */
+.ball-row{
+  position:relative; z-index:2;
+  grid-area:1 / 1;
+  display:flex; align-items:center; justify-content:center;
+  gap:clamp(12px, 4.2vw, 60px);
+  width:100%;
+}
+.ball-slot{
+  position:relative;
+  flex:0 0 auto;
+  width:var(--ball-s);
+  display:flex; flex-direction:column; align-items:center;
+  transition:opacity .45s ease, transform .5s cubic-bezier(.2,.8,.25,1);
+}
+.ball-slot.is-broken{ pointer-events:none; }
+.ball-layer{
+  position:relative;
+  width:100%; aspect-ratio:1;
+  display:grid; place-items:center;
+}
+.halo{
+  position:absolute; z-index:0;
+  width:140%; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle, rgba(255,231,193,.09) 0%, rgba(255,215,160,.035) 40%, transparent 68%);
+  pointer-events:none;
+}
+
+.ball-wrap{
+  position:relative; z-index:1;
+  width:100%; height:100%;
+  display:grid; place-items:center;
+}
+
+.ball{
+  position:relative;
+  width:100%; height:100%;
+  border-radius:50%;
+  cursor:pointer;
+  isolation:isolate;
+  animation:ball-float 7.5s ease-in-out infinite;
+  transform-origin:50% 50%;
+  will-change:transform;
+  outline:none;
+}
+@keyframes ball-float{
+  0%,100%{ transform:translateY(-5px) rotate(-.4deg); }
+  50%{ transform:translateY(7px) rotate(.5deg); }
+}
+
+/* 왁스볼 — Canvas 2D 로 그린 실제 같은 입체 왁스 덩어리 */
+.wax-surface{
+  position:absolute; inset:0;
+  pointer-events:none;
+}
+.wax-canvas{
+  display:block;
+  width:100%; height:100%;
+  filter:drop-shadow(0 16px 20px rgba(0,0,0,.45));
+}
+
+/* cracks */
+.cracks{
+  position:absolute; inset:0; z-index:8;
+  width:100%; height:100%;
+  opacity:0;
+  overflow:visible;
+  pointer-events:none;
+}
+.cracks path{
+  fill:none;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-dasharray:100;
+  stroke-dashoffset:100;
+}
+.crack-dark path{ stroke:rgba(22,11,7,.9); stroke-width:1.15; }
+.crack-light path{ stroke:rgba(255,238,214,.5); stroke-width:.45; }
+.ball.is-hit .cracks{ opacity:1; }
+.ball.is-hit .cracks path{ animation:crack-draw .17s ease-out forwards; }
+@keyframes crack-draw{ to{ stroke-dashoffset:0; } }
+
+/* hit reaction */
+.ball.is-hit{ animation:ball-hit .24s cubic-bezier(.3,.7,.4,1); }
+@keyframes ball-hit{
+  0%{ transform:scale(1); }
+  26%{ transform:scale(1.06,.92) rotate(-1.4deg); }
+  58%{ transform:scale(.965,1.045) rotate(.9deg); }
+  100%{ transform:scale(1); }
+}
+/* vanish after the break */
+.ball.is-gone{
+  animation:none;
+  opacity:0;
+  transform:scale(.55) rotate(-4deg);
+  filter:blur(8px);
+  transition:opacity .09s ease-out, transform .12s ease-in, filter .12s ease-in;
+  pointer-events:none;
+}
+/* wax re-forms */
+.ball.is-reform{ animation:ball-reform 1.05s cubic-bezier(.2,.85,.25,1) both; }
+@keyframes ball-reform{
+  0%{ opacity:0; transform:scale(.32) rotate(-9deg); filter:blur(18px) brightness(1.9) saturate(1.25); }
+  58%{ opacity:1; transform:scale(1.045) rotate(2deg); filter:blur(0) brightness(1.14); }
+  100%{ opacity:1; transform:scale(1) rotate(0); filter:none; }
+}
+
+.ball-shadow{
+  position:absolute; z-index:0;
+  left:50%; bottom:-8%;
+  width:76%; height:11%;
+  transform:translateX(-50%);
+  background:radial-gradient(closest-side, rgba(0,0,0,.62) 0%, rgba(0,0,0,.28) 52%, transparent 100%);
+  filter:blur(9px);
+  pointer-events:none;
+  animation:shadow-breathe 7.5s ease-in-out infinite;
+}
+@keyframes shadow-breathe{
+  0%,100%{ transform:translateX(-50%) scale(1); opacity:.85; }
+  50%{ transform:translateX(-50%) scale(.9); opacity:.62; }
+}
+
+/* 세 덩어리가 서로 다르게 떠 보이도록 */
+.ball-slot:nth-child(2) .ball,
+.ball-slot:nth-child(2) .ball-shadow{ animation-delay:-2.4s; }
+.ball-slot:nth-child(3) .ball,
+.ball-slot:nth-child(3) .ball-shadow{ animation-delay:-4.8s; }
+.ball-slot.is-broken .ball-shadow{ animation:none; opacity:0; transition:opacity .3s ease; }
+.ball-slot.is-broken .halo{ opacity:0; transition:opacity .4s ease; }
+
+/* ---------- message ---------- */
+.message{
+  position:absolute; inset:0; z-index:3;
+  display:grid; place-content:center; justify-items:center;
+  gap:clamp(8px, 1.4vh, 16px);
+  padding:clamp(20px, 4vw, 54px);
+  text-align:center;
+  opacity:0; visibility:hidden;
+  transform:translateY(14px);
+  transition:opacity .55s ease, transform .55s cubic-bezier(.2,.8,.2,1), visibility 0s linear .55s;
+  pointer-events:none;
+  max-width:760px;
+}
+.message.is-visible{
+  opacity:1; visibility:visible;
+  transform:translateY(0);
+  transition:opacity .6s ease, transform .6s cubic-bezier(.2,.8,.2,1), visibility 0s;
+  pointer-events:auto;
+}
+.msg-eyebrow{
+  margin:0;
+  font-family:var(--font-mono);
+  font-size:9.5px; font-weight:700;
+  letter-spacing:.34em;
+  color:rgba(201,168,106,.66);
+}
+.message h2{
+  margin:0;
+  font-family:var(--font-serif);
+  font-weight:500;
+  font-size:clamp(23px, 3vw, 42px);
+  line-height:1.42;
+  letter-spacing:-.015em;
+  color:var(--cream);
+  text-shadow:0 0 40px rgba(255,226,180,.16);
+}
+.msg-sub{
+  margin:0;
+  font-size:clamp(11px, 1.05vw, 14px);
+  font-weight:300;
+  line-height:1.8;
+  color:var(--cream-dim);
+}
+.reset{
+  display:inline-flex; align-items:center; gap:10px;
+  margin-top:clamp(6px, 1.4vh, 14px);
+  padding:14px 22px 14px 26px;
+  border-radius:999px;
+  border:1px solid var(--brass-dim);
+  background:linear-gradient(180deg, #2e3237 0%, #1b1e21 55%, #141619 100%);
+  color:var(--cream);
+  font-size:13px; font-weight:500;
+  letter-spacing:.03em;
+  cursor:pointer;
+  box-shadow:0 16px 34px -12px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.12), inset 0 -2px 4px rgba(0,0,0,.6);
+  transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.reset:hover{
+  transform:translateY(-2px);
+  border-color:rgba(201,168,106,.9);
+  box-shadow:0 22px 40px -12px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.16), 0 0 22px rgba(201,168,106,.14);
+}
+.reset:active{ transform:translateY(1px) scale(.985); }
+.reset-icon{ font-size:15px; color:var(--brass); }
+.reset kbd{
+  font-family:var(--font-mono);
+  font-size:9px; font-weight:700;
+  padding:3px 6px;
+  border-radius:5px;
+  border:1px solid rgba(255,255,255,.14);
+  background:rgba(0,0,0,.3);
+  color:var(--cream-faint);
+  letter-spacing:.04em;
+}
+.msg-hint{
+  margin:2px 0 0;
+  font-size:10.5px;
+  font-weight:300;
+  letter-spacing:.02em;
+  color:rgba(243,236,225,.3);
+}
+
+/* ---------- console / clay pads ---------- */
+.console{
+  position:relative; z-index:4;
+  display:flex; flex-direction:column; align-items:center;
+  gap:clamp(8px, 1.2vh, 12px);
+  padding:0 clamp(12px, 4vw, 44px) clamp(16px, 3.4vh, 34px);
+}
+.deck{
+  display:flex; flex-direction:column; align-items:center;
+  gap:clamp(10px, 1.6vh, 16px);
+  padding:clamp(12px, 1.9vh, 18px) clamp(16px, 3vw, 30px) clamp(12px, 1.9vh, 18px);
+  border-radius:22px;
+  background:linear-gradient(180deg, rgba(43,47,52,.92) 0%, rgba(24,26,30,.94) 52%, rgba(18,20,23,.96) 100%);
+  border:1px solid rgba(255,255,255,.085);
+  box-shadow:
+    0 40px 70px -28px rgba(0,0,0,.95),
+    inset 0 1px 0 rgba(255,255,255,.11),
+    inset 0 -2px 8px rgba(0,0,0,.55);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.deck-head{
+  display:flex; align-items:center; gap:10px;
+  font-family:var(--font-mono);
+  font-size:8.5px; font-weight:700;
+  letter-spacing:.3em;
+  color:rgba(243,236,225,.32);
+  white-space:nowrap;
+}
+.deck-head::before, .deck-head::after{
+  content:""; display:block; width:clamp(14px, 3vw, 30px); height:1px;
+  background:rgba(255,255,255,.13);
+}
+
+.pads{
+  display:flex; align-items:flex-start;
+  gap:clamp(14px, 2.8vw, 38px);
+}
+.slot{
+  display:flex; flex-direction:column; align-items:center; gap:9px;
+}
+.pad{
+  position:relative;
+  width:clamp(68px, 8.4vw, 100px);
+  aspect-ratio:1;
+  padding:0;
+  border:none;
+  border-radius:50%;
+  cursor:pointer;
+  display:grid; place-items:center;
+  background:radial-gradient(circle at 36% 28%, #4d5258 0%, #2c3034 55%, #17191c 100%);
+  box-shadow:
+    0 7px 0 #0d0e10,
+    0 14px 24px -6px rgba(0,0,0,.75),
+    inset 0 2px 2px rgba(255,255,255,.16),
+    inset 0 -3px 6px rgba(0,0,0,.65);
+  transition:transform .1s ease, box-shadow .1s ease, opacity .3s ease, filter .3s ease;
+}
+.pad::before{
+  /* machined ring */
+  content:""; position:absolute; inset:7%;
+  border-radius:50%;
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.45);
+  pointer-events:none;
+}
+.pad::after{
+  /* brass halo */
+  content:""; position:absolute; inset:-7px;
+  border-radius:50%;
+  border:1px solid rgba(201,168,106,.16);
+  transition:border-color .2s ease, box-shadow .2s ease;
+  pointer-events:none;
+}
+.pad:hover::after{
+  border-color:rgba(201,168,106,.6);
+  box-shadow:0 0 22px rgba(201,168,106,.22);
+}
+.pad:focus-visible{
+  outline:none;
+}
+.pad:focus-visible::after{
+  border-color:var(--brass);
+  box-shadow:0 0 0 3px rgba(201,168,106,.22);
+}
+.pad:active, .pad.is-pressed{
+  transform:translateY(5px);
+  box-shadow:
+    0 2px 0 #0d0e10,
+    0 6px 12px -4px rgba(0,0,0,.7),
+    inset 0 2px 6px rgba(0,0,0,.7);
+}
+.pad.is-disabled{
+  opacity:.42;
+  filter:saturate(.35);
+  cursor:default;
+}
+.pad.is-disabled::after{ border-color:rgba(201,168,106,.1); box-shadow:none; }
+.pad.is-cleared{
+  opacity:.3;
+  filter:saturate(.25) brightness(.8);
+  cursor:default;
+}
+.pad.is-cleared::after{ border-color:rgba(201,168,106,.08); box-shadow:none; }
+.slot.is-cleared .slot-label b{ color:rgba(243,236,225,.2); }
+.slot.is-cleared .slot-label .key{ opacity:.45; }
+
+/* clay dome */
+.clay{
+  position:relative;
+  width:66%; aspect-ratio:1;
+  border-radius:49% 51% 47% 53% / 52% 46% 54% 48%;
+  box-shadow:
+    inset -5px -7px 12px rgba(0,0,0,.48),
+    inset 4px 5px 9px rgba(255,255,255,.24),
+    0 4px 9px rgba(0,0,0,.45);
+  overflow:hidden;
+}
+.clay::before{
+  /* fingerprint / pressed-clay rings */
+  content:""; position:absolute; inset:0;
+  background:
+    repeating-radial-gradient(circle at 42% 38%, rgba(255,255,255,.10) 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse 58% 40% at 34% 28%, rgba(255,255,255,.30), transparent 70%);
+  opacity:.55;
+  mix-blend-mode:overlay;
+}
+.clay::after{
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(circle at 50% 50%, transparent 38%, rgba(0,0,0,.32) 100%);
+  border-radius:inherit;
+}
+.pad[data-floor="1"] .clay{ background:radial-gradient(circle at 33% 27%, #d9776a 0%, #b5443a 46%, #7d2a24 100%); }
+.pad[data-floor="2"] .clay{ background:radial-gradient(circle at 33% 27%, #96b47a 0%, #5c7a49 46%, #36492c 100%); }
+.pad[data-floor="3"] .clay{ background:radial-gradient(circle at 33% 27%, #bd9068 0%, #7b5538 46%, #4b3220 100%); }
+
+.slot-label{
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  line-height:1;
+}
+.slot-label b{
+  font-family:var(--font-mono);
+  font-size:11px; font-weight:700;
+  letter-spacing:.14em;
+  color:rgba(201,168,106,.8);
+}
+.slot-label .key{
+  font-family:var(--font-mono);
+  font-size:8px; font-weight:700;
+  letter-spacing:.1em;
+  padding:3px 6px;
+  border-radius:4px;
+  color:rgba(243,236,225,.42);
+  background:rgba(255,255,255,.045);
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:inset 0 -1px 0 rgba(0,0,0,.4);
+}
+
+.wiring{
+  margin:0;
+  font-family:var(--font-mono);
+  font-size:8.5px;
+  letter-spacing:.16em;
+  text-align:center;
+  color:rgba(243,236,225,.26);
+  line-height:1.8;
+}
+.wiring b{ color:rgba(201,168,106,.5); font-weight:400; }
+
+/* ---------- debris & flash ---------- */
+.debris-layer{
+  position:fixed; inset:0; z-index:1;
+  pointer-events:none;
+  overflow:hidden;
+}
+.shard{
+  position:fixed;
+  display:block;
+  opacity:0;
+  transform:translate(-50%,-50%);
+  will-change:transform, opacity;
+  box-shadow:
+    inset -3px -4px 7px rgba(0,0,0,.5),
+    inset 2px 2px 4px rgba(255,255,255,.22);
+  border-radius:1px;
+}
+.dust{
+  position:fixed;
+  display:block;
+  border-radius:50%;
+  opacity:0;
+  transform:translate(-50%,-50%);
+  box-shadow:0 0 7px rgba(255,214,160,.4);
+  will-change:transform, opacity;
+}
+.flash{
+  position:fixed; inset:0; z-index:6;
+  pointer-events:none;
+  opacity:0;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 900px){
+  .handrail{ display:none; }
+}
+
+@media (max-width: 640px){
+  .masthead h1{ font-size:clamp(21px, 6vw, 27px); }
+  .masthead .sub{ max-width:34ch; font-size:11px; }
+  .eyebrow{ font-size:8px; letter-spacing:.32em; }
+  .ind-panel{ padding:6px 8px 6px 10px; gap:8px; }
+  .ind-value{ font-size:17px; min-width:32px; }
+  .ind-state{ font-size:7px; }
+  .deck{ border-radius:18px; }
+  .pads{ gap:clamp(10px, 4vw, 20px); }
+  .pad{ width:clamp(60px, 17vw, 78px); }
+  .wiring{ font-size:7.5px; letter-spacing:.1em; }
+  .msg-hint{ font-size:9.5px; }
+  .message h2 br{ display:none; }
+}
+
+@media (max-height: 660px){
+  .masthead{ padding-top:16px; }
+  .masthead .sub{ display:none; }
+  .eyebrow{ margin-bottom:8px; }
+  .console{ padding-bottom:12px; }
+  .deck{ gap:8px; padding:10px 16px; }
+  .slot-label .key{ display:none; }
+  .pad{ width:clamp(54px, 7vw, 74px); }
+  .message{ gap:8px; }
+  .reset{ padding:11px 18px; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .ball, .ball-shadow{ animation:none; }
+  .stage.is-shaking{ animation:none; }
+  .message{ transition-duration:.01s; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ============================================================
+     ELEVATOR BACKGROUND
+     ============================================================ -->
+<div class="backdrop" aria-hidden="true">
+  <div class="wall"></div>
+  <div class="light-beam"></div>
+  <div class="ceiling"></div>
+  <div class="floor"></div>
+  <span class="handrail left"></span>
+  <span class="handrail right"></span>
+  <div class="vignette"></div>
+  <div class="bg-grain"></div>
+</div>
+
+<!-- ============================================================
+     SCENE
+     ============================================================ -->
+<div class="scene">
+
+  <!-- 층 표시 -->
+  <aside class="indicator" id="indicator" data-dir="" aria-label="층 표시">
+    <div class="ind-panel">
+      <span class="ind-value"><span id="indMain">3</span><span class="ind-unit" id="indUnit">F</span></span>
+      <span class="ind-arrows" aria-hidden="true">
+        <span class="arw up">▲</span>
+        <span class="arw down">▼</span>
+      </span>
+    </div>
+    <span class="ind-state" id="indState">READY</span>
+  </aside>
+
+  <!-- 상단 안내 문구 -->
+  <header class="masthead">
+    <p class="eyebrow">Stress Elevator</p>
+    <h1>오늘의 스트레스를 풀어보세요!</h1>
+    <p class="sub">세 가지 색의 왁스볼에 무거운 마음을 담았습니다. 클레이를 눌러 하나씩 내려놓으세요.</p>
+  </header>
+
+  <!-- 무대 -->
+  <main class="stage" id="stage">
+    <div class="stage-glow" aria-hidden="true"></div>
+
+    <!-- 층별 색 왁스볼 3개 (레드 / 그린 / 브라운) -->
+    <div class="ball-row" id="ballRow" aria-label="층별 왁스볼"></div>
+
+    <!-- 내려놓음 메시지 -->
+    <section class="message" id="message" aria-live="polite" aria-hidden="true">
+      <p class="msg-eyebrow" id="msgEyebrow">RELEASED · 3 FLOORS</p>
+      <h2>오늘의 스트레스를<br>내려놓았습니다.</h2>
+      <p class="msg-sub">세 층을 모두 내려놓았습니다. 이제 가볍게 숨을 쉬어 보세요.</p>
+      <button class="reset" id="resetBtn" type="button">
+        <span class="reset-icon" aria-hidden="true">↺</span>
+        다시 체험하기
+        <kbd>R</kbd>
+      </button>
+      <p class="msg-hint">클레이를 다시 누르면 처음 상태로 돌아갑니다.</p>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       CONTROLS : 3층 버튼 (클레이 / Makey Makey 입력)
+       ============================================================ -->
+  <footer class="console">
+    <div class="deck">
+      <div class="deck-head" id="deckHead" aria-live="polite">내려놓을 층을 선택하세요</div>
+
+      <div class="pads">
+        <div class="slot">
+          <button class="pad" data-floor="1" type="button" aria-label="1층 레드 클레이 — 스트레스 내려놓기">
+            <span class="clay"></span>
+          </button>
+          <span class="slot-label"><b>1F</b><span class="key">SPACE</span></span>
+        </div>
+
+        <div class="slot">
+          <button class="pad" data-floor="2" type="button" aria-label="2층 그린 클레이 — 스트레스 내려놓기">
+            <span class="clay"></span>
+          </button>
+          <span class="slot-label"><b>2F</b><span class="key">↑</span></span>
+        </div>
+
+        <div class="slot">
+          <button class="pad" data-floor="3" type="button" aria-label="3층 브라운 클레이 — 스트레스 내려놓기">
+            <span class="clay"></span>
+          </button>
+          <span class="slot-label"><b>3F</b><span class="key">←</span></span>
+        </div>
+      </div>
+    </div>
+
+    <p class="wiring">
+      MAKEY MAKEY &nbsp;·&nbsp; 1F <b>SPACE</b> &nbsp;—&nbsp; 2F <b>↑</b> &nbsp;—&nbsp; 3F <b>←</b> &nbsp;·&nbsp; EARTH 접지
+    </p>
+  </footer>
+</div>
+
+<!-- 부서진 왁스 조각 / 잔여물 -->
+<div class="debris-layer" id="debris" aria-hidden="true"></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ══════════════════════════════════════════════════════════════
+     MAKEY MAKEY INPUT MAP — 3개의 층 / 3개의 클레이
+     ──────────────────────────────────────────────────────────────
+     1F  레드 클레이    →  SPACE / W / 1
+     2F  그린 클레이    →  ↑(ArrowUp) / F / 2
+     3F  브라운 클레이  →  ←(ArrowLeft) / G / 3
+     (보조 키는 일반 키보드로 테스트할 때 사용)
+
+     실제 배선
+       클레이 1 → Makey Makey "SPACE"
+       클레이 2 → Makey Makey "↑"
+       클레이 3 → Makey Makey "←"
+       접지(손/구리테이프) → Makey Makey "EARTH"
+
+     · Makey Makey의 "CLICK" 입력을 쓰는 경우,
+       화면의 클레이 버튼이나 왁스볼을 마우스로 클릭해도 동작합니다.
+     ══════════════════════════════════════════════════════════════ */
+  const MAKEY_KEYS = {
+    Space: 1, KeyW: 1, Digit1: 1, Numpad1: 1,
+    ArrowUp: 2, KeyF: 2, Digit2: 2, Numpad2: 2,
+    ArrowLeft: 3, KeyG: 3, Digit3: 3, Numpad3: 3
+  };
+
+  /* e.code 가 비어 있거나 다른 환경을 위한 보조 매핑 (e.key 기준) */
+  const MAKEY_KEYS_BY_KEY = {
+    ' ': 1, 'Spacebar': 1, 'w': 1, 'W': 1, '1': 1,
+    'ArrowUp': 2, 'Up': 2, 'f': 2, 'F': 2, '2': 2,
+    'ArrowLeft': 3, 'Left': 3, 'g': 3, 'G': 3, '3': 3
+  };
+
+  /* ══════════════════════════════════════════════════════════════
+     FLOOR CONFIG — 층마다 하나의 색을 가진 왁스볼
+     ══════════════════════════════════════════════════════════════ */
+  const FLOORS = {
+    1: {
+      name: 'RED', label: '레드',
+      wax: [196, 62, 48],
+      palette: ['#b5443a', '#7d2a24', '#dd7164', '#f2a795'],
+      pitch: 1.00, seed: 0
+    },
+    2: {
+      name: 'GREEN', label: '그린',
+      wax: [104, 136, 66],
+      palette: ['#5b7a49', '#36492c', '#8fae72', '#bed4a2'],
+      pitch: 1.18, seed: 11
+    },
+    3: {
+      name: 'BROWN', label: '브라운',
+      wax: [162, 108, 64],
+      palette: ['#7a5538', '#4b3220', '#b78a60', '#d9b58c'],
+      pitch: 1.34, seed: 23
+    }
+  };
+
+  /* 파편 색상 — 각 층의 왁스 색 계열만 사용 */
+  const DEBRIS_COLORS = {
+    1: ['#b5443a', '#9c3029', '#d4675a', '#7d2a24', '#e08a7c'],
+    2: ['#5b7a49', '#4a6439', '#8fae72', '#36492c', '#b6c99a'],
+    3: ['#7a5538', '#65462c', '#a87c55', '#4b3220', '#d0ab82']
+  };
+
+  /* ── DOM ───────────────────────────────────────────────────── */
+  const stage    = document.getElementById('stage');
+  const ballRow  = document.getElementById('ballRow');
+  const message  = document.getElementById('message');
+  const msgEyebrow = document.getElementById('msgEyebrow');
+  const resetBtn = document.getElementById('resetBtn');
+  const debris   = document.getElementById('debris');
+  const flashEl  = document.getElementById('flash');
+  const indicator = document.getElementById('indicator');
+  const indMain  = document.getElementById('indMain');
+  const indUnit  = document.getElementById('indUnit');
+  const indState = document.getElementById('indState');
+  const deckHead = document.getElementById('deckHead');
+  const pads     = Array.from(document.querySelectorAll('.pad'));
+
+  /* ── STATE ─────────────────────────────────────────────────── */
+  let state = 'ready';          // ready | breaking | released | resetting
+  let pendingBurst = null;      // 타격 순간의 볼 좌표 (화면 흔들림 영향 제외)
+  let resetTimer = null;
+  const broken = new Set();     // 이미 부순 층
+  const ballEls = {};           // floor -> { slot, ball, canvas }
+
+  /* ══════════════════════════════════════════════════════════════
+     WAX BALL RENDERER — Canvas 2D
+     · 손으로 뭉친 듯 불규칙한 윤곽
+     · 층마다 하나의 색 (레드 / 그린 / 브라운)
+     · 노이즈 요철 + 스페큘러 하이라이트 = 단단한 왁스 질감
+     ══════════════════════════════════════════════════════════════ */
+  function hash2(x, y) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function vnoise(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
+    const uy = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+    const a = hash2(ix, iy), b = hash2(ix + 1, iy);
+    const c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  }
+
+  function fbm(x, y, octaves) {
+    let sum = 0, amp = 0.5, f = 1, norm = 0;
+    for (let i = 0; i < octaves; i++) {
+      sum += amp * vnoise(x * f, y * f);
+      norm += amp;
+      amp *= 0.5;
+      f *= 2.04;
+    }
+    return sum / norm;
+  }
+
+  function renderWaxBall(canvas, floor) {
+    const meta = FLOORS[floor];
+    const seed = meta.seed;
+    const [waxR, waxG, waxB] = meta.wax;
+
+    const W = canvas.width, H = canvas.height;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(W, H);
+    const data = img.data;
+
+    const cx = W * 0.5, cy = H * 0.5;
+    const R = W * 0.437;
+    const invR = 1 / R;
+
+    /* ---- 1) 표면 높이 맵 (볼마다 다른 결) ---- */
+    const height = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) {
+      const v = (y - cy) * invR;
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const u = (x - cx) * invR;
+        const r2 = u * u + v * v;
+        if (r2 > 1.15) continue;
+        height[row + x] =
+          fbm(u * 1.9 + 4.1 + seed * 0.43, v * 1.9 + 7.3 + seed * 0.29, 3) * 0.82 +
+          fbm(u * 5.4 + 1.3 + seed * 0.71, v * 5.4 + 2.8 + seed * 0.37, 2) * 0.18;
+      }
+    }
+
+    /* ---- 2) 컬러 + 라이팅 ---- */
+    const Lx = -0.50, Ly = -0.60, Lz = 0.62;
+    let hx = Lx, hy = Ly, hz = Lz + 1;
+    const hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
+    hx /= hl; hy /= hl; hz /= hl;
+
+    for (let y = 0; y < H; y++) {
+      const v = (y - cy) * invR;
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const u = (x - cx) * invR;
+        const r2 = u * u + v * v;
+        if (r2 > 1.15) continue;
+
+        const r = Math.sqrt(r2);
+        const ang = Math.atan2(v, u);
+        const edge = 0.970
+          + 0.017 * Math.sin(ang * 3 + 1.35 + seed * 0.90)
+          + 0.011 * Math.sin(ang * 5 - 0.70 + seed * 0.55)
+          + 0.007 * Math.sin(ang * 8 + 2.20 + seed * 1.30);
+
+        let alpha = (edge - r) / (1.8 * invR);
+        if (alpha <= 0) continue;
+        if (alpha > 1) alpha = 1;
+
+        const idx = row + x;
+
+        let nz = Math.sqrt(Math.max(0, 1 - Math.min(1, r2)));
+        if (r2 >= 1) nz = 0.0001;
+        let nx = u, ny = v;
+
+        // 노이즈 높이 맵의 기울기로 표면 노멀을 흔든다
+        const hL = height[idx - 1] || 0;
+        const hR = height[idx + 1] || 0;
+        const hU = height[idx - W] || 0;
+        const hD = height[idx + W] || 0;
+        const gx = (hR - hL) * R * 0.5;
+        const gy = (hD - hU) * R * 0.5;
+        nx -= gx * 0.11;
+        ny -= gy * 0.11;
+
+        const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+
+        // 같은 색 안에서도 은은하게 얼룩지는 왁스
+        const tint = 0.84 + height[idx] * 0.34;
+
+        // 키 라이트 (좌상단) + 바닥 반사광 (우하단)
+        const ndl = nx * Lx + ny * Ly + nz * Lz;
+        const diff = Math.max(0, (ndl + 0.14) / 1.14);
+        const fill = Math.max(0, nx * 0.60 + ny * 0.46 + nz * 0.66) * 0.09;
+        const lit = (0.13 + diff * 1.22 + fill) * tint;
+
+        const ndh = Math.max(0, nx * hx + ny * hy + nz * hz);
+        const spec = (Math.pow(ndh, 160) * 1.05 + Math.pow(ndh, 24) * 0.10 + Math.pow(ndh, 18) * 0.028) *
+                     (0.55 + height[idx] * 0.85);
+
+        const fres = Math.pow(1 - Math.min(1, nz), 2.6);
+        const rim = fres * (0.18 + diff * 0.55);
+
+        const bounce = Math.max(0, ny) * Math.max(0, nz) * 0.12;
+
+        let cr = waxR * lit + 255 * spec + 255 * rim * 0.44 + 190 * bounce;
+        let cg = waxG * lit + 248 * spec + 196 * rim * 0.34 + 118 * bounce;
+        let cb = waxB * lit + 236 * spec + 152 * rim * 0.22 + 70 * bounce;
+
+        const o = idx * 4;
+        data[o]     = cr > 255 ? 255 : cr;
+        data[o + 1] = cg > 255 ? 255 : cg;
+        data[o + 2] = cb > 255 ? 255 : cb;
+        data[o + 3] = alpha * 255;
+      }
+    }
+
+    ctx.putImageData(img, 0, 0);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     BUILD 3 WAX BALLS
+     ══════════════════════════════════════════════════════════════ */
+  const CRACKS_MARKUP = `
+    <svg class="cracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <g class="crack-light" transform="translate(0.55,0.7)">
+        <path pathLength="100" d="M 8 18 L 21 27 L 18 41 L 33 48 L 30 64 L 42 72 L 39 88"/>
+        <path pathLength="100" d="M 21 27 L 38 22 L 50 33 L 64 26 L 74 38 L 94 34"/>
+        <path pathLength="100" d="M 33 48 L 49 43 L 57 55 L 74 50 L 81 63"/>
+        <path pathLength="100" d="M 30 64 L 47 60 L 55 72 L 70 68 L 78 80"/>
+        <path pathLength="100" d="M 42 72 L 52 82 L 66 78"/>
+      </g>
+      <g class="crack-dark">
+        <path pathLength="100" d="M 8 18 L 21 27 L 18 41 L 33 48 L 30 64 L 42 72 L 39 88"/>
+        <path pathLength="100" d="M 21 27 L 38 22 L 50 33 L 64 26 L 74 38 L 94 34"/>
+        <path pathLength="100" d="M 33 48 L 49 43 L 57 55 L 74 50 L 81 63"/>
+        <path pathLength="100" d="M 30 64 L 47 60 L 55 72 L 70 68 L 78 80"/>
+        <path pathLength="100" d="M 42 72 L 52 82 L 66 78"/>
+      </g>
+    </svg>`;
+
+  function buildBalls() {
+    [1, 2, 3].forEach((floor) => {
+      const meta = FLOORS[floor];
+      const slot = document.createElement('div');
+      slot.className = 'ball-slot';
+      slot.dataset.floor = String(floor);
+
+      slot.innerHTML = `
+        <div class="ball-layer">
+          <div class="halo" aria-hidden="true"></div>
+          <div class="ball-wrap">
+            <div class="ball" id="ball${floor}" role="button" tabindex="0"
+                 aria-label="${floor}층 ${meta.label} 왁스볼 — 클릭해서 부수기">
+              <div class="wax-surface">
+                <canvas class="wax-canvas" width="480" height="480" aria-hidden="true"></canvas>
+                ${CRACKS_MARKUP}
+              </div>
+            </div>
+            <div class="ball-shadow" aria-hidden="true"></div>
+          </div>
+        </div>`;
+
+      ballRow.appendChild(slot);
+
+      const ballEl = slot.querySelector('.ball');
+      const canvas = slot.querySelector('canvas');
+      ballEls[floor] = { slot, ball: ballEl, canvas };
+
+      ballEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        pressFloor(floor);
+      });
+      ballEl.addEventListener('keydown', (e) => {
+        if (e.code === 'Enter' || e.key === 'Enter') {
+          e.preventDefault();
+          pressFloor(floor);
+        }
+      });
+    });
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     AUDIO — Web Audio 로 합성한 왁스 크랙 / 파열음 / 엘리베이터 딩
+     ══════════════════════════════════════════════════════════════ */
+  let ac = null, masterGain = null, noiseBuffer = null;
+
+  function ensureAudio() {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    if (!ac) {
+      ac = new Ctor();
+      masterGain = ac.createGain();
+      masterGain.gain.value = 0.62;
+      masterGain.connect(ac.destination);
+
+      const len = Math.floor(ac.sampleRate * 2);
+      noiseBuffer = ac.createBuffer(1, len, ac.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+
+  function tone({ freq = 440, to = null, dur = 0.3, gain = 0.2, type = 'sine', delay = 0 }) {
+    if (!ac) return;
+    const t0 = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (to) osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g).connect(masterGain);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.06);
+  }
+
+  function noise({ dur = 0.2, freq = 2000, to = null, q = 0.8, gain = 0.2, type = 'bandpass', delay = 0 }) {
+    if (!ac || !noiseBuffer) return;
+    const t0 = ac.currentTime + delay;
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuffer;
+
+    const filter = ac.createBiquadFilter();
+    filter.type = type;
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(freq, t0);
+    if (to) filter.frequency.exponentialRampToValueAtTime(Math.max(40, to), t0 + dur);
+
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+    src.connect(filter).connect(g).connect(masterGain);
+    src.start(t0, Math.random() * 0.4, dur + 0.06);
+  }
+
+  /* 클레이를 눌렀을 때 — 단단한 왁스가 갈라지는 소리 */
+  function playCrack(floor) {
+    ensureAudio();
+    if (!ac) return;
+    const p = FLOORS[floor].pitch;
+
+    tone({ freq: 150, to: 42, dur: 0.32, gain: 0.55 });
+    noise({ dur: 0.12, freq: 1400 * p, to: 340, q: 0.7, gain: 0.34 });
+    noise({ dur: 0.3, freq: 240, q: 1.2, gain: 0.22, type: 'lowpass' });
+
+    for (let i = 0; i < 7; i++) {
+      noise({
+        dur: 0.03 + Math.random() * 0.07,
+        freq: 1600 + Math.random() * 4400,
+        q: 1.3,
+        gain: 0.09 + Math.random() * 0.15,
+        delay: 0.01 + Math.random() * 0.16
+      });
+    }
+  }
+
+  /* 볼이 완전히 부서질 때 — 쏟아지는 왁스 파편 */
+  function playShatter(floor) {
+    if (!ac) return;
+    const p = FLOORS[floor].pitch;
+
+    noise({ dur: 0.68, freq: 6200 * p, to: 260, q: 0.5, gain: 0.3, type: 'lowpass' });
+    tone({ freq: 92, to: 28, dur: 0.62, gain: 0.42 });
+
+    for (let i = 0; i < 12; i++) {
+      noise({
+        dur: 0.02 + Math.random() * 0.05,
+        freq: 1200 + Math.random() * 5200,
+        q: 0.9,
+        gain: 0.05 + Math.random() * 0.11,
+        delay: 0.02 + Math.random() * 0.55
+      });
+    }
+    tone({ freq: 2400, to: 3500, dur: 0.26, gain: 0.04, type: 'triangle', delay: 0.05 });
+  }
+
+  /* 처음으로 돌아갈 때 — 엘리베이터 도착음 */
+  function playDing() {
+    ensureAudio();
+    if (!ac) return;
+    tone({ freq: 783.99, dur: 1.1, gain: 0.11 });
+    tone({ freq: 1046.5, dur: 1.3, gain: 0.085, delay: 0.15 });
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     FLOOR DISPLAY
+     ══════════════════════════════════════════════════════════════ */
+  function setIndicator(main, unit, dir, label) {
+    indMain.textContent = main;
+    indUnit.textContent = unit;
+    if (label) indState.textContent = label;
+
+    indicator.dataset.dir = dir || '';
+    if (dir) {
+      void indicator.offsetWidth;
+      indicator.dataset.dir = dir;
+    }
+  }
+
+  function padFor(floor) {
+    return pads.find((p) => Number(p.dataset.floor) === floor) || null;
+  }
+
+  function firstUnbrokenFloor() {
+    return [1, 2, 3].find((f) => !broken.has(f)) || 0;
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     PRESS → CRACK → SHATTER (한 층씩) → 모두 부수면 메시지
+     ══════════════════════════════════════════════════════════════ */
+  function pressFloor(floor) {
+    // 이미 모든 볼을 내려놓은 상태라면, 클레이를 다시 누르면 처음으로
+    if (state === 'released') { reset(); return; }
+    if (state !== 'ready') return;
+    if (broken.has(floor)) return;
+
+    const entry = ballEls[floor];
+    if (!entry) return;
+
+    state = 'breaking';
+    ensureAudio();
+
+    // 화면 흔들림 전에 볼 좌표를 확정 (파편 시작점)
+    const r = entry.ball.getBoundingClientRect();
+    pendingBurst = {
+      cx: r.left + r.width / 2,
+      cy: r.top + r.height / 2,
+      R: r.width / 2
+    };
+
+    setIndicator(String(floor), 'F', 'down', 'DESCENDING');
+
+    pads.forEach((p) => {
+      p.classList.add('is-disabled');
+      if (Number(p.dataset.floor) === floor) p.classList.add('is-pressed');
+    });
+
+    entry.ball.classList.add('is-hit');
+    playCrack(floor);
+
+    stage.classList.remove('is-shaking');
+    void stage.offsetWidth;
+    stage.classList.add('is-shaking');
+
+    // 1) 균열 → 2) 파열
+    setTimeout(() => {
+      entry.ball.classList.remove('is-hit');
+      entry.ball.classList.add('is-gone');
+      entry.slot.classList.add('is-broken');
+      shatter(floor);
+      playShatter(floor);
+    }, 110);
+
+    // 3) 상태 정리
+    setTimeout(() => {
+      broken.add(floor);
+      updateBallPositions();
+
+      pads.forEach((p) => p.classList.remove('is-disabled', 'is-pressed'));
+      const pad = padFor(floor);
+      if (pad) {
+        pad.classList.add('is-cleared');
+        const slot = pad.closest('.slot');
+        if (slot) slot.classList.add('is-cleared');
+      }
+
+      if (broken.size >= 3) {
+        msgEyebrow.textContent = 'RELEASED · 3 FLOORS';
+        deckHead.textContent = '3 / 3 — 모두 내려놓았습니다';
+        setIndicator('B', '1', 'down', 'RELEASED');
+        showMessage();
+        state = 'released';
+      } else {
+        deckHead.textContent = broken.size + ' / 3 내려놓았습니다';
+        setIndicator(String(floor), 'F', '', 'READY');
+        state = 'ready';
+      }
+    }, 760);
+  }
+
+  function showMessage() {
+    message.classList.add('is-visible');
+    message.setAttribute('aria-hidden', 'false');
+    stage.classList.add('is-released');
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     SHATTER — 부서지는 왁스 파편 + 가루 + 플래시
+     ══════════════════════════════════════════════════════════════ */
+  function randomPoly() {
+    const r = (a, b) => (a + Math.random() * (b - a)).toFixed(1);
+    return 'polygon(' +
+      r(0, 28) + '% 0%, ' +
+      r(70, 100) + '% ' + r(0, 30) + '%, ' +
+      '100% ' + r(50, 86) + '%, ' +
+      r(60, 95) + '% 100%, ' +
+      r(20, 55) + '% ' + r(70, 100) + '%, ' +
+      '0% ' + r(30, 65) + '%)';
+  }
+
+  function shatter(floor) {
+    const meta = FLOORS[floor];
+    const { cx, cy, R } = pendingBurst || { cx: innerWidth / 2, cy: innerHeight / 2, R: 100 };
+
+    debris.replaceChildren();
+    flash(cx, cy, meta.palette[0]);
+
+    /* ── 큰 왁스 조각 ── */
+    const colors = DEBRIS_COLORS[floor];
+    const count = 22 + Math.floor(Math.random() * 8);
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('span');
+      el.className = 'shard';
+
+      const w = R * (0.12 + Math.random() * 0.38);
+      const h = w * (0.5 + Math.random() * 0.8);
+      const color = colors[Math.floor(Math.pow(Math.random(), 1.6) * colors.length)];
+      el.style.width = w + 'px';
+      el.style.height = h + 'px';
+      el.style.left = cx + 'px';
+      el.style.top = cy + 'px';
+      el.style.backgroundColor = color;
+      el.style.backgroundImage =
+        'linear-gradient(' + Math.round(Math.random() * 360) + 'deg, ' +
+        'rgba(255,240,220,.34) 0%, rgba(255,240,220,0) 42%, ' +
+        'rgba(28,14,7,.42) 100%)';
+      el.style.clipPath = randomPoly();
+      debris.appendChild(el);
+
+      const angle = Math.random() * Math.PI * 2;
+      const dist = R * (0.40 + Math.random() * 1.35);
+      const sx = Math.cos(angle) * dist * 0.32;
+      const sy = Math.sin(angle) * dist * 0.32;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist * 0.55 + R * (0.5 + Math.random() * 0.9);
+      const rot = (Math.random() - 0.5) * 780;
+
+      el.animate([
+        { transform: 'translate(-50%,-50%) translate(' + sx + 'px,' + sy + 'px) rotate(0deg) scale(.82)', opacity: 0 },
+        { transform: 'translate(-50%,-50%) translate(' + (dx * 0.58) + 'px,' + (dy * 0.26 - 38) + 'px) rotate(' + (rot * 0.36) + 'deg) scale(1.08)', opacity: 1, offset: 0.22 },
+        { transform: 'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg) scale(.42)', opacity: 0 }
+      ], {
+        duration: 950 + Math.random() * 780,
+        easing: 'cubic-bezier(.14,.62,.34,1)',
+        fill: 'forwards'
+      });
+
+      setTimeout(() => el.remove(), 1950);
+    }
+
+    /* ── 왁스 가루 ── */
+    for (let i = 0; i < 30; i++) {
+      const d = document.createElement('i');
+      d.className = 'dust';
+
+      const size = 1.5 + Math.random() * 4;
+      d.style.width = size + 'px';
+      d.style.height = size + 'px';
+      d.style.left = cx + 'px';
+      d.style.top = cy + 'px';
+      d.style.background = Math.random() > 0.4 ? meta.palette[2] : meta.palette[3];
+      debris.appendChild(d);
+
+      const a = Math.random() * Math.PI * 2;
+      const dist = R * (0.45 + Math.random() * 1.5);
+
+      d.animate([
+        { transform: 'translate(-50%,-50%) translate(0,0) scale(1)', opacity: 0 },
+        { transform: 'translate(-50%,-50%) translate(' + (Math.cos(a) * dist * 0.5) + 'px,' + (Math.sin(a) * dist * 0.5) + 'px) scale(1)', opacity: 0.9, offset: 0.16 },
+        { transform: 'translate(-50%,-50%) translate(' + (Math.cos(a) * dist) + 'px,' + (Math.sin(a) * dist + 80) + 'px) scale(.25)', opacity: 0 }
+      ], {
+        duration: 700 + Math.random() * 750,
+        easing: 'cubic-bezier(.2,.6,.4,1)',
+        fill: 'forwards'
+      });
+
+      setTimeout(() => d.remove(), 1550);
+    }
+  }
+
+  function flash(cx, cy, color) {
+    flashEl.style.background =
+      'radial-gradient(circle at ' + cx + 'px ' + cy + 'px, #fff 0%, ' + color + ' 16%, transparent 60%)';
+    flashEl.animate(
+      [{ opacity: 0 }, { opacity: 0.55, offset: 0.12 }, { opacity: 0 }],
+      { duration: 430, easing: 'ease-out' }
+    );
+  }
+
+  /* 부서진 볼을 제외하고 남은 볼들을 가운데로 모은다 */
+  function updateBallPositions() {
+    const gap = parseFloat(getComputedStyle(ballRow).columnGap) || 0;
+    const slotW = ballEls[1].slot.getBoundingClientRect().width;
+    const D = slotW + gap;
+
+    const key = Array.from(broken).sort().join(',');
+    let shift = 0;
+    if (key === '1') shift = -0.5;
+    else if (key === '3') shift = 0.5;
+    else if (key === '1,2') shift = -1;
+    else if (key === '2,3') shift = 1;
+
+    [1, 2, 3].forEach((floor) => {
+      const slot = ballEls[floor].slot;
+      slot.style.transform = broken.has(floor) ? '' : 'translateX(' + (shift * D) + 'px)';
+    });
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     RESET — 세 개의 왁스볼이 다시 뭉쳐진다
+     ══════════════════════════════════════════════════════════════ */
+  function reset() {
+    if (state !== 'released') return;
+    state = 'resetting';
+
+    message.classList.remove('is-visible');
+    message.setAttribute('aria-hidden', 'true');
+    stage.classList.remove('is-released');
+
+    pads.forEach((p) => p.classList.remove('is-disabled', 'is-pressed', 'is-cleared'));
+    document.querySelectorAll('.slot').forEach((s) => s.classList.remove('is-cleared'));
+    debris.replaceChildren();
+    broken.clear();
+    [1, 2, 3].forEach((f) => { ballEls[f].slot.style.transform = ''; });
+    deckHead.textContent = '내려놓을 층을 선택하세요';
+
+    [1, 2, 3].forEach((floor, i) => {
+      const { ball, slot } = ballEls[floor];
+      slot.classList.remove('is-broken');
+
+      ball.classList.remove('is-gone');
+      ball.style.animationDelay = (i * 110) + 'ms';
+      void ball.offsetWidth;
+      ball.classList.add('is-reform');
+
+      const onReformEnd = (e) => {
+        if (e.animationName !== 'ball-reform') return;
+        ball.classList.remove('is-reform');
+        ball.style.animationDelay = '';
+        ball.removeEventListener('animationend', onReformEnd);
+      };
+      ball.addEventListener('animationend', onReformEnd);
+    });
+
+    setIndicator('3', 'F', 'up', 'READY');
+    setTimeout(playDing, 200);
+
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      if (state === 'resetting') state = 'ready';
+    }, 1350);
+  }
+
+  /* ══════════════════════════════════════════════════════════════
+     BUILD + FIRST RENDER
+     ══════════════════════════════════════════════════════════════ */
+  buildBalls();
+  [1, 2, 3].forEach((floor) => renderWaxBall(ballEls[floor].canvas, floor));
+
+  /* ══════════════════════════════════════════════════════════════
+     INPUT WIRING
+     ══════════════════════════════════════════════════════════════ */
+  // 키보드 / Makey Makey 키 입력
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+
+    const floor = MAKEY_KEYS[e.code] || MAKEY_KEYS_BY_KEY[e.key];
+    if (floor) {
+      e.preventDefault();
+      pressFloor(floor);
+      return;
+    }
+    if ((e.code === 'KeyR' || e.code === 'Enter' || e.code === 'Escape') && state === 'released') {
+      e.preventDefault();
+      reset();
+    }
+  }, { passive: false });
+
+  // 화면의 클레이 패드 (Makey Makey "CLICK" 입력 호환)
+  pads.forEach((pad) => {
+    pad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      pressFloor(Number(pad.dataset.floor));
+    });
+    pad.addEventListener('keydown', (e) => {
+      if (e.code === 'Enter' || e.key === 'Enter') {
+        e.preventDefault();
+        pressFloor(Number(pad.dataset.floor));
+      }
+    });
+  });
+
+  // 무대 빈 곳 클릭 = 아직 안 부순 다음 층 (CLICK 입력 호환)
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.message')) return;
+    if (e.target.closest('.ball')) return;   // 볼 자체 핸들러에서 처리
+    if (state === 'released') { reset(); return; }
+    const next = firstUnbrokenFloor();
+    if (next) pressFloor(next);
+  });
+
+  resetBtn.addEventListener('click', reset);
+  window.addEventListener('resize', updateBallPositions);
+
+  // 첫 제스처에서 오디오 잠금 해제
+  window.addEventListener('pointerdown', ensureAudio, { once: true });
+  window.addEventListener('keydown', ensureAudio, { once: true });
+
+})();
+
+</script>
+</body>
+</html>

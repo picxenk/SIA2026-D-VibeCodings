@@ -1,0 +1,1305 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문지기 — 실외 배달 로봇 UNIT 07</title>
+<style>
+:root{
+  --bg:#05060a;
+  --ink:#d8e0da;
+  --dim:#7b8884;
+  --mint:#6ef2c4;
+  --mint-soft:#9dffdd;
+  --amber:#ffb45e;
+  --red:#ff5a4d;
+  --panel:rgba(12,16,18,.78);
+  --line:rgba(126,206,182,.14);
+  --mono:"SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans:"Helvetica Neue", "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--sans); overflow:hidden;
+  user-select:none; -webkit-user-select:none;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ================= layout ================= */
+.app{
+  position:relative; height:100dvh; overflow:hidden;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+}
+
+/* ================= hud ================= */
+.hud{
+  position:relative; z-index:6;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:13px 20px 8px;
+  font-family:var(--mono); font-size:10px; letter-spacing:.22em;
+  color:var(--dim); text-transform:uppercase;
+}
+.brand{display:flex; align-items:center; gap:10px}
+.brand b{color:var(--ink); font-weight:600; letter-spacing:.3em}
+.rec{
+  width:6px; height:6px; border-radius:50%; background:var(--red);
+  box-shadow:0 0 10px var(--red); animation:pulse 2.2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.hud-right{display:flex; align-items:center; gap:18px}
+.circuit{display:flex; align-items:center; gap:8px; transition:color .2s}
+.circuit .led{
+  width:7px; height:7px; border-radius:50%;
+  background:#1b2622; box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);
+  transition:all .2s;
+}
+.circuit.on{color:var(--mint)}
+.circuit.on .led{background:var(--mint); box-shadow:0 0 12px var(--mint)}
+.sound{
+  font-family:var(--mono); font-size:9px; letter-spacing:.18em;
+  background:transparent; color:var(--dim); border:1px solid var(--line);
+  border-radius:999px; padding:5px 11px; cursor:pointer;
+}
+.sound:hover{color:var(--ink); border-color:rgba(126,206,182,.4)}
+
+/* ================= stage ================= */
+.stage{
+  position:relative; overflow:hidden;
+  display:flex; align-items:flex-end; justify-content:center;
+  min-height:300px;
+}
+.sky{
+  position:absolute; inset:0;
+  background:
+    radial-gradient(60% 55% at 22% 8%, rgba(255,166,74,.15), transparent 62%),
+    radial-gradient(45% 45% at 78% 0%, rgba(90,140,170,.12), transparent 70%),
+    linear-gradient(180deg, #0a0d12 0%, #070a0e 45%, #05070a 100%);
+}
+.streetlamp{
+  position:absolute; top:-14%; left:14%; width:56vw; height:56vw; max-width:760px; max-height:760px;
+  background:radial-gradient(circle, rgba(255,170,80,.20), transparent 62%);
+  filter:blur(6px); pointer-events:none;
+}
+.fog{
+  position:absolute; left:-20%; right:-20%; bottom:0; height:70%;
+  background:
+    radial-gradient(50% 60% at 30% 100%, rgba(120,150,160,.10), transparent 70%),
+    radial-gradient(45% 55% at 75% 100%, rgba(90,120,130,.09), transparent 70%);
+  filter:blur(10px);
+}
+.rain{
+  position:absolute; inset:-12% 0 0; z-index:4; pointer-events:none;
+  opacity:.5; transition:opacity 1.4s ease;
+}
+.rain i{
+  position:absolute; top:-40px; width:1px; border-radius:1px;
+  background:linear-gradient(180deg, transparent, rgba(190,225,255,.75));
+  animation:fall linear infinite;
+}
+@keyframes fall{to{transform:translateY(130vh)}}
+
+.grain{
+  position:absolute; inset:0; width:100%; height:100%;
+  z-index:9; opacity:.055; pointer-events:none; mix-blend-mode:overlay;
+  animation:grainShift .7s steps(3) infinite;
+}
+@keyframes grainShift{
+  0%{transform:translate(0,0)}33%{transform:translate(-1.5%,1%)}66%{transform:translate(1%,-1.5%)}100%{transform:translate(0,0)}
+}
+.vignette{
+  position:absolute; inset:0; z-index:8; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 42%, transparent 34%, rgba(0,0,0,.55) 80%, rgba(0,0,0,.85) 100%);
+}
+.stage-fade{
+  position:absolute; left:0; right:0; bottom:0; height:26%; z-index:7; pointer-events:none;
+  background:linear-gradient(180deg, transparent, rgba(5,6,10,.92));
+}
+
+/* ================= robot ================= */
+.robot-wrap{
+  position:relative; z-index:3;
+  width:360px; height:322px;
+  margin-bottom:14px;
+  perspective:1100px;
+  transform-origin:bottom center;
+}
+.robot{
+  position:absolute; inset:0;
+  transform-style:preserve-3d;
+  transition:filter .3s;
+}
+.shadow{
+  position:absolute; left:50%; bottom:26px; transform:translateX(-50%);
+  width:320px; height:44px; border-radius:50%;
+  background:radial-gradient(ellipse, rgba(0,0,0,.75), transparent 70%);
+  filter:blur(7px); z-index:0;
+}
+.mat{
+  position:absolute; left:50%; bottom:8px; transform:translateX(-50%);
+  width:400px; height:104px; z-index:0;
+  border-radius:50%;
+  border:1px dashed rgba(110,242,196,.20);
+  background:radial-gradient(ellipse at 50% 34%, rgba(110,242,196,.10), transparent 66%);
+  display:grid; place-items:end center; padding-bottom:12px;
+  font-family:var(--mono); font-size:8px; letter-spacing:.34em;
+  color:rgba(110,242,196,.34); text-indent:.34em;
+  transition:background .25s, border-color .25s, box-shadow .25s;
+}
+.mat.on{
+  border-color:rgba(110,242,196,.62);
+  background:radial-gradient(ellipse at 50% 34%, rgba(110,242,196,.26), transparent 72%);
+  box-shadow:0 0 70px rgba(110,242,196,.16);
+}
+.mat.on span{color:rgba(150,255,220,.9)}
+
+/* wheels */
+.wheels{
+  position:absolute; left:14px; right:14px; top:196px; height:62px;
+  display:flex; justify-content:space-between; z-index:1;
+}
+.wheel{
+  width:60px; height:60px; border-radius:50%;
+  background:radial-gradient(circle at 50% 40%, #23282c 0 28%, #14181b 60%, #0a0c0e 100%);
+  border:1px solid #2c3338;
+  box-shadow:inset 0 0 0 7px rgba(255,255,255,.02), 0 6px 14px rgba(0,0,0,.7);
+}
+.wheel::after{
+  content:""; display:block; margin:21px; width:18px; height:18px; border-radius:50%;
+  background:#0b0e10; border:1px solid #2a3136;
+}
+
+/* body */
+.body{
+  position:absolute; left:0; top:0; width:360px; height:222px; z-index:2;
+  border-radius:36px;
+  background:
+    linear-gradient(180deg, #f4f0e4 0%, #e6e1d2 38%, #cfc9b8 78%, #b6b0a0 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,.9),
+    inset 0 -14px 24px rgba(0,0,0,.18),
+    0 30px 60px rgba(0,0,0,.6);
+}
+.body::after{
+  content:""; position:absolute; left:0; right:0; bottom:0; height:34px;
+  border-radius:0 0 36px 36px;
+  background:linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.22));
+}
+.body::before{
+  content:""; position:absolute; left:18px; right:18px; top:6px; height:2px;
+  border-radius:2px; background:rgba(255,255,255,.65);
+}
+
+/* lid */
+.lid{
+  position:absolute; left:0; top:-4px; width:360px; height:94px; z-index:4;
+  transform-origin:50% 100%;
+  transform:rotateX(0deg);
+  transition:transform 1.5s cubic-bezier(.55,.02,.3,1);
+  transform-style:preserve-3d;
+  border-radius:38px 38px 14px 14px;
+  background:
+    linear-gradient(180deg, #3c434a 0%, #262c32 46%, #171b20 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -8px 16px rgba(0,0,0,.45),
+    0 10px 22px rgba(0,0,0,.5);
+}
+.lid::before{
+  content:""; position:absolute; left:20px; right:20px; top:12px; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+}
+.lid::after{
+  content:""; position:absolute; left:50%; transform:translateX(-50%); bottom:11px;
+  width:120px; height:5px; border-radius:3px;
+  background:linear-gradient(90deg, transparent, rgba(110,242,196,.55), transparent);
+  filter:blur(.3px);
+}
+.robot.lid-open .lid{transform:rotateX(112deg)}
+.robot.lid-open .lid::after{opacity:.2}
+
+/* cargo / mirror */
+.cargo{
+  position:absolute; left:20px; right:20px; top:26px; height:84px; z-index:3;
+  border-radius:16px; overflow:hidden;
+  background:linear-gradient(180deg, #05080a, #0a1013);
+  box-shadow:inset 0 12px 26px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.05);
+  opacity:0; transition:opacity .6s ease .5s;
+}
+.robot.lid-open .cargo{opacity:1}
+.cargo::after{
+  content:""; position:absolute; left:8px; right:8px; top:0; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(110,242,196,.4), transparent);
+}
+.cargo-glow{
+  position:absolute; inset:0;
+  background:radial-gradient(ellipse at 50% 100%, rgba(110,242,196,.22), transparent 68%);
+}
+.mirror{
+  position:absolute; left:50%; top:12px; transform:translateX(-50%);
+  width:150px; height:60px; border-radius:8px;
+  background:linear-gradient(170deg, #16262a, #070c0d);
+  box-shadow:inset 0 0 0 1px rgba(126,206,182,.28), inset 0 0 24px rgba(0,0,0,.9);
+  overflow:hidden; opacity:.35;
+}
+.cargo.reveal .mirror{opacity:1; transition:opacity 1.2s ease}
+.figure{
+  position:absolute; left:50%; bottom:0; transform:translateX(-50%);
+  width:60px; height:58px; opacity:0; transition:opacity 1.4s ease .4s;
+}
+.cargo.reveal .figure{opacity:.92}
+.figure .head{
+  position:absolute; left:50%; top:4px; transform:translateX(-50%);
+  width:20px; height:22px; border-radius:50% 50% 46% 46%;
+  background:#162325; box-shadow:0 0 20px rgba(110,242,196,.26);
+}
+.figure .shoulders{
+  position:absolute; left:50%; bottom:-16px; transform:translateX(-50%);
+  width:58px; height:44px; border-radius:26px 26px 0 0;
+  background:#162325; box-shadow:0 0 26px rgba(110,242,196,.2);
+}
+.mirror::after{
+  content:"RECEIVER"; position:absolute; left:8px; bottom:5px;
+  font-family:var(--mono); font-size:6px; letter-spacing:.34em; color:rgba(110,242,196,.4);
+}
+
+/* panel */
+.led-strip{
+  position:absolute; left:50%; top:96px; transform:translateX(-50%);
+  display:flex; gap:6px; z-index:5;
+}
+.led-strip i{
+  width:26px; height:3px; border-radius:2px; background:#26332e;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+  transition:background .18s, box-shadow .18s;
+}
+.robot.grounded .led-strip i{background:rgba(110,242,196,.35)}
+.robot.receiving .led-strip i{
+  background:var(--mint-soft);
+  box-shadow:0 0 12px var(--mint), 0 0 26px rgba(110,242,196,.5);
+}
+.robot.receiving .led-strip i:nth-child(2),
+.robot.receiving .led-strip i:nth-child(4){opacity:.55}
+.screen{
+  position:absolute; left:50%; top:112px; transform:translateX(-50%);
+  width:176px; height:66px; border-radius:12px; z-index:5;
+  background:linear-gradient(180deg, #07100f, #040908);
+  box-shadow:inset 0 0 0 1px rgba(110,242,196,.22), inset 0 0 22px rgba(0,0,0,.9), 0 2px 0 rgba(255,255,255,.25);
+  display:grid; place-items:center; overflow:hidden;
+}
+.screen::after{
+  content:""; position:absolute; inset:0;
+  background:repeating-linear-gradient(180deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px);
+  pointer-events:none;
+}
+#screenText{
+  font-family:var(--mono); font-size:17px; letter-spacing:.26em; text-indent:.26em;
+  color:var(--mint); text-shadow:0 0 14px rgba(110,242,196,.65);
+  transition:color .2s;
+}
+#screenText.warn{color:var(--red); text-shadow:0 0 16px rgba(255,90,77,.7)}
+#screenText.big{font-size:13px; letter-spacing:.18em}
+.sensor{
+  position:absolute; left:32px; top:124px; width:15px; height:15px; border-radius:50%; z-index:5;
+  background:radial-gradient(circle at 40% 35%, #0b1512, #050a08);
+  box-shadow:inset 0 0 0 1px rgba(126,206,182,.25), 0 0 8px rgba(110,242,196,.15);
+}
+.sensor::after{
+  content:""; position:absolute; inset:4px; border-radius:50%;
+  background:var(--mint); opacity:.5; box-shadow:0 0 8px var(--mint);
+  animation:pulse 3.4s infinite;
+}
+.grille{
+  position:absolute; right:30px; top:118px; z-index:5;
+  display:grid; grid-template-columns:repeat(2,4px); gap:3px;
+}
+.grille i{width:4px; height:4px; border-radius:50%; background:rgba(20,28,26,.5); box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.brandmark{
+  position:absolute; left:50%; top:190px; transform:translateX(-50%); z-index:5;
+  font-family:var(--mono); font-size:9px; letter-spacing:.42em; text-indent:.42em;
+  color:rgba(50,60,56,.65);
+}
+.handle{
+  position:absolute; left:50%; top:206px; transform:translateX(-50%);
+  width:150px; height:7px; border-radius:4px; z-index:5;
+  background:linear-gradient(180deg, rgba(30,36,34,.5), rgba(60,68,64,.28));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);
+}
+.antenna{
+  position:absolute; left:64px; top:-34px; width:2px; height:40px; z-index:1;
+  background:linear-gradient(180deg, rgba(180,200,195,.55), rgba(120,140,135,.15));
+  border-radius:2px;
+}
+.antenna::after{
+  content:""; position:absolute; left:-2px; top:-5px; width:6px; height:6px; border-radius:50%;
+  background:var(--red); box-shadow:0 0 10px var(--red); animation:pulse 1.6s infinite;
+}
+.robot.knock{animation:knockShake .32s ease}
+@keyframes knockShake{
+  0%,100%{transform:translate(0,0)}
+  25%{transform:translate(0,3px) rotate(.4deg)}
+  60%{transform:translate(0,-1px) rotate(-.3deg)}
+}
+body.flicker .stage{animation:flick .5s steps(2) 1}
+@keyframes flick{
+  0%,100%{filter:none}
+  20%{filter:brightness(1.9) saturate(.4)}
+  35%{filter:brightness(.5)}
+  55%{filter:brightness(1.5)}
+  70%{filter:brightness(.7)}
+}
+
+/* ================= console ================= */
+.console{
+  position:relative; z-index:6;
+  display:grid; grid-template-columns:minmax(0,1fr) 322px; gap:12px;
+  padding:0 16px 16px;
+  min-width:0;
+}
+.panel{
+  background:var(--panel); border:1px solid var(--line); border-radius:14px;
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  padding:12px 14px;
+  box-shadow:0 18px 44px rgba(0,0,0,.45);
+  min-width:0;
+}
+.panel-head{
+  display:flex; align-items:center; gap:8px; margin-bottom:8px;
+  font-family:var(--mono); font-size:9px; letter-spacing:.2em; color:var(--dim);
+  text-transform:uppercase;
+}
+.panel-head .dot{width:5px;height:5px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.log{
+  height:118px; overflow-y:auto; padding-right:6px;
+  font-size:13px; line-height:1.75;
+  scrollbar-width:thin; scrollbar-color:#243330 transparent;
+  -webkit-mask-image:linear-gradient(180deg, transparent 0, #000 16px);
+  mask-image:linear-gradient(180deg, transparent 0, #000 16px);
+}
+.log::-webkit-scrollbar{width:5px}
+.log::-webkit-scrollbar-thumb{background:#243330; border-radius:4px}
+.line{white-space:pre-wrap; opacity:.96}
+.line.sys{font-family:var(--mono); font-size:10.5px; letter-spacing:.06em; color:var(--dim); line-height:1.9}
+.line.ok{color:var(--mint)}
+.line.warn{color:var(--amber)}
+.line.glitch{color:var(--red); font-family:var(--mono); font-size:12px; letter-spacing:.04em; animation:glitchText .28s steps(2) 2}
+.line.dim{color:var(--dim); font-style:italic}
+@keyframes glitchText{
+  0%,100%{transform:translate(0,0); text-shadow:none}
+  30%{transform:translate(-2px,0); text-shadow:2px 0 rgba(110,242,196,.5)}
+  60%{transform:translate(2px,0); text-shadow:-2px 0 rgba(255,90,77,.5)}
+}
+.cue{
+  display:flex; align-items:center; gap:9px;
+  margin-top:9px; padding-top:9px; border-top:1px solid rgba(126,206,182,.10);
+  font-family:var(--mono); font-size:11px; letter-spacing:.02em;
+  color:var(--mint); min-height:24px;
+  opacity:0; transform:translateY(3px); transition:opacity .25s, transform .25s;
+}
+.cue.show{opacity:1; transform:none}
+.cue .arrow{color:var(--mint); animation:pulse 1.1s infinite}
+.caret{width:7px; height:13px; background:var(--mint); opacity:.85; animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.meter{
+  height:3px; margin-top:8px; border-radius:2px; background:rgba(126,206,182,.12);
+  overflow:hidden; opacity:0; transition:opacity .2s;
+}
+.meter.show{opacity:1}
+.meter i{display:block; height:100%; width:0%; background:linear-gradient(90deg, #2c7a63, var(--mint)); transition:width .08s linear}
+
+/* inputs */
+.inputs .panel-head{justify-content:space-between}
+.legend{
+  font-family:var(--mono); font-size:8.5px; letter-spacing:.14em;
+  color:rgba(126,206,182,.5); text-transform:none; letter-spacing:.02em;
+}
+.chips{display:grid; grid-template-columns:1fr 1fr; gap:6px; min-width:0}
+.chip{
+  display:grid; grid-template-columns:8px 32px 1fr; align-items:center; gap:7px;
+  padding:7px 8px; border-radius:9px; text-align:left; font:inherit;
+  background:rgba(255,255,255,.022); border:1px solid rgba(126,206,182,.10);
+  color:var(--ink); cursor:pointer; touch-action:none; min-width:0;
+  transition:background .13s, border-color .13s, transform .08s;
+}
+.chip:active{transform:scale(.985)}
+.chip .led{
+  width:7px; height:7px; border-radius:50%; background:#1a2522;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.13);
+  transition:all .13s;
+}
+.chip .k{
+  display:grid; place-items:center;
+  font-family:var(--mono); font-size:8.5px; letter-spacing:.01em;
+  color:var(--dim); border:1px solid rgba(255,255,255,.14);
+  border-radius:4px; padding:2px 1px; min-height:18px;
+  background:rgba(0,0,0,.2);
+  transition:all .13s;
+}
+.chip .n{font-size:10.5px; line-height:1.25; color:#aebbb5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.chip .n em{display:block; font-style:normal; font-size:8px; letter-spacing:.12em; color:rgba(140,160,152,.55); font-family:var(--mono)}
+.chip.held{border-color:rgba(110,242,196,.4); background:rgba(110,242,196,.06)}
+.chip.held .k{color:var(--mint); border-color:rgba(110,242,196,.45)}
+.chip.live{
+  border-color:rgba(110,242,196,.62); background:rgba(110,242,196,.11);
+  box-shadow:0 0 0 1px rgba(110,242,196,.12), 0 0 22px rgba(110,242,196,.10) inset;
+}
+.chip.live .led{background:var(--mint); box-shadow:0 0 12px var(--mint)}
+.chip.live .n{color:#eafff6}
+.hint{
+  margin-top:8px; font-family:var(--mono); font-size:9px; letter-spacing:.03em;
+  color:rgba(140,160,152,.6); min-height:12px; transition:color .2s;
+}
+.hint.warn{color:var(--amber)}
+
+/* ================= overlays ================= */
+.overlay{
+  position:fixed; inset:0; z-index:40;
+  display:grid; place-items:center; padding:24px;
+  background:radial-gradient(ellipse at 50% 40%, rgba(6,8,11,.90), rgba(3,4,6,.985));
+  backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px);
+  transition:opacity .7s ease, visibility .7s;
+}
+.overlay.gone{opacity:0; visibility:hidden; pointer-events:none}
+.intro-card{
+  width:100%; max-width:620px; text-align:center;
+  animation:rise .9s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes rise{from{opacity:0; transform:translateY(14px)}to{opacity:1; transform:none}}
+.tag{
+  font-family:var(--mono); font-size:9px; letter-spacing:.3em; color:var(--dim);
+  margin-bottom:20px;
+}
+.intro-card h1{
+  margin:0; font-size:clamp(46px,9vw,78px); font-weight:200; letter-spacing:.14em;
+  text-indent:.14em; color:#f0f4f0;
+  text-shadow:0 0 44px rgba(110,242,196,.25);
+}
+.sub{
+  margin:10px 0 0; font-family:var(--mono); font-size:10px; letter-spacing:.24em;
+  color:var(--mint); text-transform:uppercase;
+}
+.desc{
+  margin:30px auto 0; max-width:420px;
+  font-size:14px; line-height:2; color:#b9c4be;
+}
+.rule{
+  margin:28px auto 0; max-width:460px; padding:16px 18px;
+  border:1px solid rgba(126,206,182,.16); border-radius:12px;
+  background:rgba(110,242,196,.035);
+  font-size:11.5px; line-height:2; color:#93a29b;
+}
+.rule b{color:var(--mint); font-weight:500}
+.k{
+  display:inline-grid; place-items:center; min-width:22px; height:20px; padding:0 5px;
+  margin:0 2px; border-radius:4px; border:1px solid rgba(126,206,182,.4);
+  font-family:var(--mono); font-size:10px; color:var(--mint);
+  background:rgba(110,242,196,.07);
+}
+.start{
+  margin-top:30px; padding:13px 46px;
+  background:transparent; color:var(--mint);
+  border:1px solid rgba(110,242,196,.45); border-radius:999px;
+  font-family:var(--mono); font-size:11px; letter-spacing:.26em; text-indent:.26em;
+  cursor:pointer; transition:all .22s;
+}
+.start:hover{
+  background:rgba(110,242,196,.1); border-color:var(--mint);
+  box-shadow:0 0 30px rgba(110,242,196,.18);
+}
+.start:focus{outline:none}
+.start:focus-visible{outline:1px solid var(--mint); outline-offset:5px}
+.fine{
+  margin-top:22px; font-family:var(--mono); font-size:8.5px; letter-spacing:.12em;
+  color:rgba(120,140,132,.55);
+}
+
+/* ending */
+.blackout{
+  position:fixed; inset:0; z-index:44; background:#000;
+  opacity:0; pointer-events:none; transition:opacity 2.2s ease;
+}
+.blackout.on{opacity:1; pointer-events:auto}
+.ending{
+  position:fixed; inset:0; z-index:46;
+  display:grid; place-items:center; padding:24px; text-align:center;
+  background:radial-gradient(ellipse at 50% 45%, #0a0c0e, #000 72%);
+  opacity:0; visibility:hidden; transition:opacity 1.2s ease;
+}
+.ending.show{opacity:1; visibility:visible}
+.ending-inner{max-width:560px}
+.end-kicker{
+  font-family:var(--mono); font-size:9px; letter-spacing:.4em; color:var(--red);
+  margin-bottom:24px;
+}
+.ending h2{
+  margin:0; font-size:clamp(28px,5vw,44px); font-weight:200;
+  letter-spacing:.08em; color:#eef3ef;
+}
+.end-body{
+  margin:20px auto 0; max-width:400px; font-size:13px; line-height:2;
+  color:#8f9c96;
+}
+.end-meta{
+  margin-top:36px; font-family:var(--mono); font-size:8.5px;
+  letter-spacing:.24em; color:rgba(120,140,132,.4);
+}
+.again{
+  margin-top:26px; padding:11px 38px; background:transparent;
+  color:#c9d5cf; border:1px solid rgba(200,220,210,.28); border-radius:999px;
+  font-family:var(--mono); font-size:10px; letter-spacing:.24em; text-indent:.24em;
+  cursor:pointer; transition:all .2s;
+}
+.again:hover{border-color:var(--mint); color:var(--mint); box-shadow:0 0 24px rgba(110,242,196,.15)}
+
+/* ================= responsive ================= */
+@media (max-width:880px){
+  .console{grid-template-columns:1fr; padding:0 12px 12px}
+  .inputs{order:-1}
+  .chips{grid-template-columns:repeat(3,1fr)}
+  .log{height:96px; font-size:12px}
+  .robot-wrap{transform:scale(.82)}
+  .hud{font-size:9px; padding:10px 14px 6px}
+  .hud-right{gap:10px}
+}
+@media (max-width:560px){
+  .console{padding:0 8px 8px; gap:8px}
+  .panel{padding:10px 11px; border-radius:12px}
+  .chips{grid-template-columns:1fr 1fr}
+  .robot-wrap{transform:scale(.66); margin-bottom:0}
+  .stage{min-height:220px}
+  .log{height:82px; font-size:11.5px; line-height:1.65}
+  .brand span:last-child{display:none}
+  .chip .n em{display:none}
+  .chip{grid-template-columns:8px 30px 1fr; padding:6px 7px}
+  .hud{padding:8px 10px 4px}
+  .hud-right{gap:8px}
+  .sound{padding:4px 8px; font-size:8px}
+  .intro-card h1{font-size:44px}
+  .desc{margin-top:20px; font-size:13px; line-height:1.8}
+  .rule{margin-top:20px; padding:12px; font-size:10.5px; line-height:1.9}
+  .tag{margin-bottom:12px}
+  .start{margin-top:22px; padding:12px 38px}
+  .fine{margin-top:16px}
+}
+@media (max-height:760px) and (min-width:881px){
+  .robot-wrap{transform:scale(.86)}
+  .log{height:92px}
+  .overlay{padding:16px}
+  .intro-card h1{font-size:52px}
+  .desc{margin-top:18px; line-height:1.85}
+  .rule{margin-top:18px; padding:12px 14px; line-height:1.8}
+  .start{margin-top:20px}
+  .fine{margin-top:14px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="brand"><span class="rec"></span><b>UNIT 07</b><span>문지기 / DOORMAN</span></div>
+    <div class="hud-right">
+      <div class="circuit" id="circuit"><span class="led"></span><span id="circuitText">OPEN</span></div>
+      <button class="sound" id="soundBtn" type="button">SOUND ON</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="sky"></div>
+    <div class="streetlamp"></div>
+    <div class="fog"></div>
+    <div class="rain" id="rain"></div>
+
+    <div class="robot-wrap" id="robotWrap">
+      <div class="robot" id="robot">
+        <div class="mat" id="mat"><span>PRESSURE MAT</span></div>
+        <div class="shadow"></div>
+
+        <div class="cargo" id="cargo">
+          <div class="cargo-glow"></div>
+          <div class="mirror">
+            <div class="figure"><span class="head"></span><span class="shoulders"></span></div>
+          </div>
+        </div>
+
+        <div class="body">
+          <div class="led-strip"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="screen"><span id="screenText">07</span></div>
+          <div class="sensor"></div>
+          <div class="grille"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="brandmark">UNIT 07</div>
+          <div class="handle"></div>
+        </div>
+
+        <div class="lid">
+          <div class="lid-face"></div>
+        </div>
+
+        <div class="wheels">
+          <span class="wheel"></span><span class="wheel"></span><span class="wheel"></span>
+        </div>
+        <div class="antenna"></div>
+      </div>
+    </div>
+
+    <div class="stage-fade"></div>
+    <div class="vignette"></div>
+    <svg class="grain" aria-hidden="true">
+      <filter id="grainFilter"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/></filter>
+      <rect width="100%" height="100%" filter="url(#grainFilter)"/>
+    </svg>
+  </main>
+
+  <footer class="console">
+    <section class="panel narration">
+      <div class="panel-head"><span class="dot"></span> UNIT 07 · 음성 기록</div>
+      <div class="log" id="log"></div>
+      <div class="cue" id="cue"><span class="arrow">▸</span><span id="cueText"></span><span class="caret" id="caret"></span></div>
+      <div class="meter" id="meter"><i id="meterFill"></i></div>
+    </section>
+
+    <aside class="panel inputs">
+      <div class="panel-head">
+        <span><span class="dot"></span> 전극 / ELECTRODES</span>
+        <span class="legend">회로 = 접지 + 전극</span>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="hint" id="hint">한 손은 접지(A) · 다른 손은 사물.</div>
+    </aside>
+  </footer>
+</div>
+
+<!-- intro -->
+<div class="overlay" id="intro">
+  <div class="intro-card">
+    <div class="tag">CC2 · W13 · D3 &nbsp;/&nbsp; MAKEY MAKEY</div>
+    <h1>문지기</h1>
+    <p class="sub">실외 배달 로봇 UNIT 07 — 심야의 수령</p>
+    <p class="desc">주문한 적 없는 배달이 도착했다.<br>로봇은 당신을 수령인이라고 부른다.</p>
+    <div class="rule">
+      <b>두 손으로 회로를 완성하세요.</b><br>
+      한 손은 로봇 프레임(접지), 다른 손은 사물(전극).<br>
+      <span class="k">A</span>를 누른 채 <span class="k">D</span> <span class="k">S</span> <span class="k">F</span> <span class="k">G</span>를 누르세요.<br>
+      <span class="k">Space</span>는 바닥 압력 매트.<br>
+      <span style="color:rgba(140,160,152,.75)">화면의 전극 카드는 클릭으로 고정됩니다.</span>
+    </div>
+    <button class="start" id="startBtn" type="button" autofocus>체험 시작</button>
+    <div class="fine">키보드 · MakeyMakey 동일 입력 &nbsp;/&nbsp; 사운드 사용 &nbsp;/&nbsp; 외부 파일 없음</div>
+  </div>
+</div>
+
+<div class="blackout" id="blackout"></div>
+
+<!-- ending -->
+<div class="ending" id="ending">
+  <div class="ending-inner">
+    <div class="end-kicker" id="endKicker">ENDING</div>
+    <h2 id="endTitle"></h2>
+    <p class="end-body" id="endBody"></p>
+    <div class="end-meta">UNIT 07 · 배송 완료 · 다음 수령인 대기</div>
+    <button class="again" id="againBtn" type="button">다시 시작</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   UNIT 07 — 문지기
+   ========================================================= */
+const $ = (s) => document.querySelector(s);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const logEl = $('#log');
+const cueEl = $('#cue');
+const cueTextEl = $('#cueText');
+const caretEl = $('#caret');
+const meterEl = $('#meter');
+const meterFill = $('#meterFill');
+const robotEl = $('#robot');
+const cargoEl = $('#cargo');
+const matEl = $('#mat');
+const rainEl = $('#rain');
+const screenEl = $('#screenText');
+
+let stage = 'idle';
+let started = false;
+let ended = false;
+let cupUsed = false;
+let muted = false;
+
+/* ---------------- input ---------------- */
+const pressed = new Set();   // 키보드: 누르고 있는 동안
+const latched = new Set();   // 화면 전극: 클릭으로 고정/해제
+/* e.code 기준 — 한글 입력기/비QWERTY 배열에서도 동작 */
+const KEYMAP = {
+  KeyA: 'ground', KeyD: 'door', KeyS: 'umbrella', KeyF: 'cup', KeyG: 'knock', Space: 'mat',
+  a: 'ground', d: 'door', s: 'umbrella', f: 'cup', g: 'knock', ' ': 'mat'
+};
+const OBJECTS = ['door', 'umbrella', 'cup', 'knock'];
+
+function keyName(e) {
+  return KEYMAP[e.code] || KEYMAP[(e.key || '').toLowerCase()] || null;
+}
+
+function held(name) {
+  return pressed.has(name) || latched.has(name);
+}
+
+function live(name) {
+  if (name === 'mat' || name === 'ground') return held(name);
+  return held('ground') && held(name);
+}
+
+let knocks = 0;
+
+function noteInput(name) {
+  if (STARTED_SOUND) audio.tick();
+  if (name === 'knock' && live('knock')) registerKnock();
+  refresh();
+}
+
+function press(name) {
+  if (pressed.has(name)) return;
+  pressed.add(name);
+  noteInput(name);
+}
+
+function release(name) {
+  if (!pressed.has(name)) return;
+  pressed.delete(name);
+  refresh();
+}
+
+/* 화면 전극은 마우스 하나로 두 개를 동시에 누를 수 없으므로 클릭=고정 */
+function toggleLatch(name) {
+  if (latched.has(name)) {
+    latched.delete(name);
+    refresh();
+    return;
+  }
+  latched.add(name);
+  noteInput(name);
+}
+
+function registerKnock() {
+  knocks++;
+  audio.knock();
+  robotEl.classList.remove('knock');
+  void robotEl.offsetWidth;
+  robotEl.classList.add('knock');
+  if (stage === 'knock') {
+    log('(두드림 ' + Math.min(knocks, 3) + ' / 3)', 'sys');
+  }
+}
+
+function refresh() {
+  const grounded = held('ground');
+  const receiving = OBJECTS.some(live);
+
+  document.querySelectorAll('.chip').forEach((chip) => {
+    const n = chip.dataset.name;
+    chip.classList.toggle('held', held(n));
+    chip.classList.toggle('live', live(n));
+  });
+
+  $('#circuit').classList.toggle('on', grounded || receiving);
+  $('#circuitText').textContent = receiving ? 'COMPLETE' : grounded ? 'GROUND' : 'OPEN';
+  robotEl.classList.toggle('grounded', grounded);
+  robotEl.classList.toggle('receiving', receiving);
+  matEl.classList.toggle('on', held('mat'));
+
+  const objHeld = OBJECTS.some((n) => held(n));
+  const warn = objHeld && !grounded;
+  $('#hint').textContent = warn
+    ? '⚠ 접지(A)가 없으면 회로가 완성되지 않습니다.'
+    : '키보드: 접지 유지 + 전극 · 화면: 클릭 고정';
+  $('#hint').classList.toggle('warn', warn);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (!started) return;
+  const name = keyName(e);
+  if (!name) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  press(name);
+});
+window.addEventListener('keyup', (e) => {
+  const name = keyName(e);
+  if (name) release(name);
+});
+window.addEventListener('blur', () => {
+  pressed.clear();
+  latched.clear();
+  refresh();
+});
+
+/* chips */
+const CHIPS = [
+  { name: 'ground',   key: 'A',     label: '접지',      sub: 'FRAME' },
+  { name: 'door',     key: 'D',     label: '현관 손잡이', sub: 'METAL' },
+  { name: 'umbrella', key: 'S',     label: '우산',      sub: 'ELECTRODE' },
+  { name: 'cup',      key: 'F',     label: '종이컵',    sub: 'ELECTRODE' },
+  { name: 'knock',    key: 'G',     label: '로봇 패널',  sub: 'KNOCK ×3' },
+  { name: 'mat',      key: 'SPACE', label: '압력 매트',  sub: 'FLOOR' }
+];
+const chipsEl = $('#chips');
+CHIPS.forEach((c) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'chip';
+  b.dataset.name = c.name;
+  b.innerHTML =
+    '<span class="led"></span>' +
+    '<span class="k">' + c.key + '</span>' +
+    '<span class="n">' + c.label + '<em>' + c.sub + '</em></span>';
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (c.name === 'knock') {
+      // 두드리기는 '고정'이 아니라 한 번의 탭
+      if (!held('ground')) {
+        const h = $('#hint');
+        h.textContent = '⚠ 접지(A)가 없으면 회로가 완성되지 않습니다.';
+        h.classList.add('warn');
+        setTimeout(() => refresh(), 1200);
+        return;
+      }
+      audio.tick();
+      registerKnock();
+      return;
+    }
+    toggleLatch(c.name);
+  });
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  chipsEl.appendChild(b);
+});
+
+/* ---------------- audio ---------------- */
+const audio = {
+  ctx: null,
+  master: null,
+  rainGain: null,
+  humGain: null,
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = muted ? 0 : 0.5;
+    this.master.connect(this.ctx.destination);
+
+    // hum
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 240;
+    const hg = this.ctx.createGain(); hg.gain.value = 0.05;
+    const o1 = this.ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 55;
+    const o2 = this.ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = 82.4;
+    const o3 = this.ctx.createOscillator(); o3.type = 'sine'; o3.frequency.value = 110.3;
+    o1.connect(lp); o2.connect(lp); o3.connect(lp);
+    lp.connect(hg); hg.connect(this.master);
+    o1.start(); o2.start(); o3.start();
+    this.humGain = hg;
+
+    // rain
+    const len = this.ctx.sampleRate * 2;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.55;
+    const rg = this.ctx.createGain(); rg.gain.value = 0.0;
+    src.connect(bp); bp.connect(rg); rg.connect(this.master);
+    src.start();
+    this.rainGain = rg;
+  },
+  setRain(v) {
+    if (!this.ctx || !this.rainGain) return;
+    const t = this.ctx.currentTime;
+    this.rainGain.gain.cancelScheduledValues(t);
+    this.rainGain.gain.linearRampToValueAtTime(v, t + 1.6);
+    rainEl.style.opacity = 0.35 + Math.min(0.6, v * 3.2);
+  },
+  beep(f = 880, d = 0.07, type = 'square', v = 0.1) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + d + 0.03);
+  },
+  tick() {
+    if (!this.ctx) return;
+    this.beep(1500, 0.02, 'square', 0.02);
+  },
+  knock() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(52, t + 0.18);
+    g.gain.setValueAtTime(0.34, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + 0.3);
+  },
+  servo() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(115, t);
+    o.frequency.linearRampToValueAtTime(72, t + 1.1);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.05, t + 0.15);
+    g.gain.linearRampToValueAtTime(0.0001, t + 1.15);
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 500;
+    o.connect(lp); lp.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + 1.2);
+  },
+  glitch() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const dur = 0.22;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = this.ctx.createBufferSource(); s.buffer = buf;
+    const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.value = 1800; bp.Q.value = 1.4;
+    const g = this.ctx.createGain(); g.gain.value = 0.16;
+    s.connect(bp); bp.connect(g); g.connect(this.master);
+    s.start(t);
+
+    const o = this.ctx.createOscillator();
+    const og = this.ctx.createGain();
+    o.type = 'square'; o.frequency.setValueAtTime(90, t);
+    o.frequency.exponentialRampToValueAtTime(38, t + 0.2);
+    og.gain.setValueAtTime(0.07, t);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(og); og.connect(this.master);
+    o.start(t); o.stop(t + 0.25);
+  }
+};
+
+const STARTED_SOUND = true;
+$('#soundBtn').addEventListener('click', (e) => {
+  muted = !muted;
+  $('#soundBtn').textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+  if (audio.master) {
+    audio.master.gain.setTargetAtTime(muted ? 0 : 0.5, audio.ctx.currentTime, 0.05);
+  }
+  e.currentTarget.blur();
+});
+
+/* ---------------- ui helpers ---------------- */
+function screen(text, mode = '') {
+  screenEl.textContent = text;
+  screenEl.className = mode;
+}
+
+async function log(text, cls = '') {
+  const line = document.createElement('div');
+  line.className = 'line' + (cls ? ' ' + cls : '');
+  logEl.appendChild(line);
+  const speed = cls === 'glitch' ? 9 : 15;
+  let i = 0;
+  await new Promise((resolve) => {
+    const t = setInterval(() => {
+      i++;
+      line.textContent = text.slice(0, i);
+      logEl.scrollTop = logEl.scrollHeight;
+      if (i >= text.length) { clearInterval(t); resolve(); }
+    }, speed);
+  });
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function cue(text) {
+  cueTextEl.textContent = text;
+  cueEl.classList.add('show');
+  caretEl.style.display = '';
+}
+function clearCue() {
+  cueEl.classList.remove('show');
+}
+
+function setMeter(v) {
+  meterFill.style.width = (Math.max(0, Math.min(1, v)) * 100).toFixed(1) + '%';
+}
+function showMeter(on) {
+  meterEl.classList.toggle('show', !!on);
+  if (!on) setMeter(0);
+}
+
+function flicker() {
+  document.body.classList.remove('flicker');
+  void document.body.offsetWidth;
+  document.body.classList.add('flicker');
+  setTimeout(() => document.body.classList.remove('flicker'), 560);
+}
+
+function holdFor(pred, ms, onProgress) {
+  return new Promise((resolve) => {
+    let acc = 0;
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(120, now - last);
+      last = now;
+      if (pred()) acc += dt;
+      if (onProgress) onProgress(Math.min(1, acc / ms));
+      if (acc >= ms) { clearInterval(timer); resolve(); }
+    }, 30);
+  });
+}
+
+async function waitKnocks(target) {
+  while (knocks < target) await sleep(40);
+}
+
+/* ---------------- story ---------------- */
+async function story() {
+  stage = 'boot';
+  await sleep(700);
+  screen('07');
+  await log('전원 인가. 자가 진단 완료.', 'sys');
+  await sleep(450);
+  await log('배달 완료 지점에 도착했습니다.');
+  await sleep(750);
+  await log('주문 내역을 확인할 수 없습니다.', 'warn');
+  await sleep(900);
+  await log('수령인 인증이 필요합니다.');
+  await sleep(450);
+
+  /* ---- 1 · 인증 ---- */
+  stage = 'auth';
+  cue('현관 손잡이를 잡으세요 — [A] 접지 유지 + [D] 손잡이');
+  await holdFor(() => live('door'), 650);
+  clearCue();
+  audio.beep(880, 0.06, 'square', 0.09);
+  await sleep(140);
+  audio.beep(1320, 0.1, 'square', 0.09);
+  screen('ID OK', '');
+  await log('손잡이 온도: 36.5°C.', 'sys');
+  flicker();
+  await sleep(420);
+  await log('수령인 인증 완료.', 'ok');
+  await sleep(250);
+  await log('수령인: 당신');
+  await sleep(650);
+  await log('주문: 1건 · 내용물: 미상');
+  await sleep(1000);
+
+  /* ---- 2 · 무게 ---- */
+  stage = 'weight';
+  await log('무게 확인이 필요합니다.');
+  cue('매트 위에 서 주세요 — [Space] 유지');
+  screen('SCALE');
+  showMeter(true);
+  await holdFor(() => live('mat'), 2600, setMeter);
+  showMeter(false);
+  await sleep(180);
+  await log('무게 감지: 61.4kg', 'sys');
+  await sleep(650);
+  flicker(); audio.glitch();
+  await log('감지된 인원: 2', 'glitch');
+  await sleep(1200);
+  await log('보정 중…', 'sys');
+  await sleep(1150);
+  await log('감지된 인원: 1');
+  await sleep(500);
+  await log('예상보다 가볍습니다.', 'warn');
+  await sleep(1050);
+
+  /* ---- 3 · 우산 ---- */
+  stage = 'umbrella';
+  audio.setRain(0.09);
+  screen('RAIN');
+  await log('강수 감지. 우산을 세워 주세요.');
+  cue('우산 손잡이를 잡으세요 — [A] + [S]');
+  await holdFor(() => live('umbrella'), 650);
+  clearCue();
+  audio.beep(760, 0.07, 'square', 0.09);
+  await sleep(120);
+  audio.beep(1040, 0.09, 'square', 0.09);
+  await log('우산 반납 완료.', 'ok');
+  await sleep(650);
+  await log('반납 기록: 3년 전.', 'warn');
+  await sleep(850);
+  flicker();
+  await log('기록과 현재가 일치하지 않습니다.', 'sys');
+  await sleep(1000);
+
+  /* ---- 4 · 뚜껑 ---- */
+  stage = 'knock';
+  screen('SEALED');
+  await log('수령 확인이 필요합니다.');
+  cue('뚜껑을 세 번 두드리세요 — [A] + [G] ×3');
+  knocks = 0;
+  await waitKnocks(3);
+  clearCue();
+  stage = 'open';
+  audio.servo();
+  robotEl.classList.add('lid-open');
+  screen('OPEN');
+  await sleep(950);
+  cargoEl.classList.add('reveal');
+  await log('뚜껑이 열렸습니다.', 'sys');
+  await sleep(850);
+  flicker(); audio.glitch();
+  await log('내용물: 수령인.', 'glitch');
+  await sleep(1500);
+
+  /* ---- 5 · 수거 ---- */
+  stage = 'collect';
+  await log('배송 완료.', 'ok');
+  await sleep(950);
+  await log('수거 모드로 전환합니다.', 'warn');
+  screen('COLLECT', 'warn');
+  audio.setRain(0.14);
+  await sleep(850);
+  await log('수거 대상: 1명.');
+  await sleep(850);
+  await log('최종 확인을 위해 매트 위에 서 주세요.');
+  cue('매트 위에 서세요 — [Space] 유지');
+  await holdFor(() => live('mat'), 900);
+  await log('확인되었습니다.');
+  await sleep(350);
+  await log('10초 안에 매트에서 내려오면 수거가 취소됩니다.');
+  await chooseEnding();
+}
+
+async function chooseEnding() {
+  let left = false;
+  const start = performance.now();
+  let prev = 11;
+  cue('수거 취소까지 10');
+  await new Promise((resolve) => {
+    const t = setInterval(() => {
+      if (!live('mat')) { left = true; clearInterval(t); resolve(); return; }
+      const sec = Math.max(0, Math.ceil(10 - (performance.now() - start) / 1000));
+      if (sec !== prev) {
+        prev = sec;
+        cue('수거 취소까지 ' + sec);
+        audio.beep(560 + sec * 18, 0.045, 'sine', 0.04);
+      }
+      if (sec <= 0) { clearInterval(t); resolve(); }
+    }, 60);
+  });
+  clearCue();
+  if (left) await endingA();
+  else await endingB();
+}
+
+async function endingA() {
+  stage = 'endA';
+  await log('매트 압력: 0.', 'sys');
+  await log('수거를 취소합니다.', 'ok');
+  screen('CANCEL');
+  await sleep(1300);
+  await log('수거 대상이 사라졌습니다.', 'sys');
+  await sleep(1400);
+  flicker(); audio.glitch();
+  screen('SCAN', 'warn');
+  await log('위치 재탐색.', 'glitch');
+  await sleep(850);
+  await log('수거 대상: 1명.', 'glitch');
+  await sleep(1100);
+  audio.knock();
+  await log('위치: 바로 뒤.', 'glitch');
+  await sleep(800);
+  showEnding('ENDING A', '배달은 완료되었습니다.', '당신은 수령인이 아니었습니다. 수거 대상이었습니다.');
+}
+
+async function endingB() {
+  stage = 'endB';
+  await log('동의로 간주합니다.', 'warn');
+  await sleep(500);
+  await log('수거를 시작합니다.', 'warn');
+  screen('COLLECT', 'warn');
+  audio.servo();
+  robotEl.classList.remove('lid-open');
+  audio.setRain(0.22);
+  await sleep(1500);
+  flicker();
+  await log('당신은 배달되었습니다.', 'glitch');
+  await sleep(900);
+  showEnding('ENDING B', '수령인: 다음 사람', '뚜껑이 닫혔습니다. 로봇은 다음 집으로 향합니다.');
+}
+
+function showEnding(kicker, title, body) {
+  ended = true;
+  clearCue();
+  $('#blackout').classList.add('on');
+  $('#endKicker').textContent = kicker;
+  $('#endTitle').textContent = title;
+  $('#endBody').textContent = body;
+  setTimeout(() => $('#ending').classList.add('show'), 1100);
+}
+
+/* ---------------- hidden electrode ---------------- */
+setInterval(() => {
+  if (!started || ended || cupUsed) return;
+  if (stage === 'idle' || stage === 'boot') return;
+  if (live('cup')) {
+    cupUsed = true;
+    whisper();
+  }
+}, 120);
+
+async function whisper() {
+  await log('(종이컵 너머에서 아주 작은 소리가 들린다.)', 'dim');
+  await sleep(750);
+  flicker();
+  audio.glitch();
+  screen('?', 'warn');
+  await log('…아직 안에 있어요.', 'glitch');
+  await sleep(900);
+  screen('07');
+}
+
+/* ---------------- boot ---------------- */
+function buildRain() {
+  for (let i = 0; i < 120; i++) {
+    const d = document.createElement('i');
+    d.style.left = (Math.random() * 100).toFixed(2) + '%';
+    d.style.height = (7 + Math.random() * 20).toFixed(1) + 'px';
+    d.style.opacity = (0.12 + Math.random() * 0.55).toFixed(2);
+    d.style.animationDuration = (0.55 + Math.random() * 0.95).toFixed(2) + 's';
+    d.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's';
+    rainEl.appendChild(d);
+  }
+}
+buildRain();
+
+$('#startBtn').addEventListener('click', (e) => {
+  started = true;
+  e.currentTarget.blur();
+  $('#intro').classList.add('gone');
+  audio.init();
+  audio.setRain(0.03);
+  setTimeout(() => story(), 500);
+});
+
+$('#againBtn').addEventListener('click', () => location.reload());
+
+/* initial */
+refresh();
+screen('07');
+</script>
+</body>
+</html>

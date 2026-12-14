@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>입력 테스트 — CLICK 패드 확인</title>
+  <style>
+    :root {
+      --ink: #080808;
+      --paper: #f2eee4;
+      --dim: #8b867b;
+      --line: rgba(242, 238, 228, 0.18);
+      --lime: #d8ff3e;
+      --red: #ff3b2f;
+      --mono: "SF Mono", Menlo, monospace;
+      --sans: "Helvetica Neue", "Apple SD Gothic Neo", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--sans);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    main { width: min(720px, 100%); }
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+    }
+    h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: -0.04em; }
+    .lede { margin: 0 0 22px; color: var(--dim); font-size: 13px; line-height: 1.6; }
+    .stage {
+      position: relative;
+      padding: 34px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.02);
+      text-align: center;
+    }
+    .dot {
+      width: 120px;
+      height: 120px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      border: 2px solid var(--line);
+      background: #101010;
+      transition: background 80ms linear, border-color 80ms linear, transform 80ms linear;
+    }
+    .dot.on {
+      background: var(--lime);
+      border-color: var(--lime);
+      transform: scale(0.94);
+    }
+    .dot.done {
+      background: var(--red);
+      border-color: var(--red);
+    }
+    .state {
+      font-family: var(--mono);
+      font-size: 15px;
+      letter-spacing: 0.04em;
+    }
+    .ms {
+      margin-top: 6px;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .meter {
+      height: 4px;
+      margin: 22px 0 6px;
+      background: var(--line);
+      overflow: hidden;
+    }
+    #fill {
+      width: 0;
+      height: 100%;
+      background: var(--lime);
+      transition: width 40ms linear;
+    }
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--dim);
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+    .log {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      min-height: 120px;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.7;
+      color: var(--paper-dim, #c8c2b4);
+      text-align: left;
+      overflow: hidden;
+    }
+    .log div:first-child { color: var(--lime); }
+    .hint {
+      margin-top: 14px;
+      color: var(--dim);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+    kbd {
+      padding: 0.1em 0.35em;
+      border: 1px solid currentColor;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">INPUT TEST / CLICK PAD</p>
+    <h1>은박지·점토 패드 테스트</h1>
+    <p class="lede">
+      패드를 눌렀을 때 <strong>초록불</strong>이 켜지고, 2초를 채우면 <strong>빨간불</strong>이 되면 성공입니다.
+      아무 반응이 없으면 접지나 전극 연결을 확인하세요.
+    </p>
+
+    <section class="stage">
+      <div id="dot" class="dot"></div>
+      <div id="state" class="state">대기 중</div>
+      <div id="ms" class="ms">— ms</div>
+
+      <div class="meter"><div id="fill"></div></div>
+      <div class="meter-label"><span>0</span><span>2초 유지</span></div>
+    </section>
+
+    <div id="log" class="log"></div>
+
+    <p class="hint">
+      · MaKey MaKey의 <kbd>CLICK</kbd>은 마우스 왼쪽 버튼으로 인식됩니다.<br />
+      · 손을 떼면 즉시 취소됩니다. 2초를 채워야 삭제가 됩니다.<br />
+      · 키보드도 확인할 수 있습니다: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 컷 선택, <kbd>F</kbd> 삭제, <kbd>G</kbd> 출력.
+    </p>
+  </main>
+
+  <script>
+    const HOLD_MS = 2000;
+    const dot = document.getElementById("dot");
+    const stateEl = document.getElementById("state");
+    const msEl = document.getElementById("ms");
+    const fill = document.getElementById("fill");
+    const logEl = document.getElementById("log");
+
+    let downAt = 0;
+    let startAt = 0;
+    let raf = null;
+    let success = false;
+
+    const pad = (n) => String(n).padStart(2, "0");
+    const clock = () => {
+      const d = new Date();
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    };
+
+    function log(text) {
+      const row = document.createElement("div");
+      row.textContent = `${clock()}  ${text}`;
+      logEl.prepend(row);
+      while (logEl.children.length > 8) logEl.lastChild.remove();
+    }
+
+    function paint(progress) {
+      fill.style.width = `${Math.min(progress, 1) * 100}%`;
+      msEl.textContent = `${Math.round(progress * HOLD_MS)} / ${HOLD_MS} ms`;
+    }
+
+    function start(source) {
+      if (downAt) return;
+      downAt = performance.now();
+      success = false;
+      dot.className = "dot on";
+      stateEl.textContent = "눌림 감지";
+      log(`${source} DOWN`);
+
+      const tick = (now) => {
+        const elapsed = now - downAt;
+        paint(elapsed / HOLD_MS);
+        if (elapsed >= HOLD_MS && !success) {
+          success = true;
+          dot.className = "dot done";
+          stateEl.textContent = "2초 유지 성공 — 삭제 가능";
+          log("HOLD COMPLETE · 2000ms");
+        }
+        if (downAt) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }
+
+    function end(source) {
+      if (!downAt) return;
+      const held = Math.round(performance.now() - downAt);
+      downAt = 0;
+      cancelAnimationFrame(raf);
+      raf = null;
+      if (!success) {
+        paint(0);
+        stateEl.textContent = `짧게 눌림 (${held}ms) — 2초가 필요합니다`;
+      }
+      log(`${source} UP · ${held}ms`);
+      dot.className = "dot";
+      setTimeout(() => {
+        if (!downAt) {
+          paint(0);
+          stateEl.textContent = "대기 중";
+        }
+      }, 1200);
+    }
+
+    window.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      start("POINTER");
+    });
+    window.addEventListener("pointerup", () => end("POINTER"));
+    window.addEventListener("pointercancel", () => end("POINTER"));
+    window.addEventListener("blur", () => end("BLUR"));
+
+    window.addEventListener("keydown", (e) => {
+      if (e.repeat) return;
+      start(`KEY ${e.key}`);
+      if ([" ", "Backspace", "Enter", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      end(`KEY ${e.key}`);
+    });
+
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+  </script>
+</body>
+</html>

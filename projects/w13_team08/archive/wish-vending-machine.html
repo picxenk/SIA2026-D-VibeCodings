@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소원 자판기 · WISH VENDING MACHINE</title>
+<style>
+  :root{
+    --bg:#0a0e0f;
+    --machine:#151c1d;
+    --machine-2:#1b2425;
+    --panel:#121a1b;
+    --line:#283334;
+    --amber:#e9b872;
+    --amber-soft:#f3d3a0;
+    --amber-dim:#7d6440;
+    --cream:#f4efe2;
+    --cream-2:#e8e1cf;
+    --ink:#2b2721;
+    --text:#d8d3c6;
+    --muted:#767c78;
+    --ok:#8fd6a8;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{ height:100%; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 800px at 50% -10%, #16211f 0%, transparent 60%),
+      radial-gradient(900px 600px at 50% 120%, #141a1b 0%, transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:"Apple SD Gothic Neo","Pretendard","Malgun Gothic",system-ui,-apple-system,sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:28px 20px;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ── 기계 본체 ───────────────────────────── */
+  .machine{
+    width:100%;
+    max-width:1000px;
+    background:linear-gradient(180deg, var(--machine-2), var(--machine));
+    border:1px solid var(--line);
+    border-radius:26px;
+    padding:22px;
+    box-shadow:
+      0 40px 90px -30px rgba(0,0,0,.9),
+      0 2px 0 rgba(255,255,255,.04) inset,
+      0 0 0 1px rgba(0,0,0,.4);
+    position:relative;
+  }
+
+  .machine::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:26px;
+    background:linear-gradient(180deg, rgba(255,255,255,.045), transparent 22%);
+    pointer-events:none;
+  }
+
+  /* ── 상단 브랜드 ─────────────────────────── */
+  .top{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:16px;
+    padding:2px 6px 18px;
+  }
+
+  .brand__en{
+    display:block;
+    font-size:10px;
+    letter-spacing:.34em;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .brand__kr{
+    display:block;
+    font-size:22px;
+    font-weight:700;
+    letter-spacing:.02em;
+    color:var(--amber-soft);
+    text-shadow:0 0 26px rgba(233,184,114,.22);
+  }
+
+  .status{
+    font-size:11px;
+    letter-spacing:.18em;
+    color:var(--muted);
+    padding:7px 13px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    white-space:nowrap;
+    transition:color .3s, border-color .3s;
+  }
+  .status.live{ color:var(--amber); border-color:var(--amber-dim); }
+  .status.done{ color:var(--ok); border-color:rgba(143,214,168,.3); }
+
+  /* ── 레이아웃 ─────────────────────────────── */
+  .body{
+    display:grid;
+    grid-template-columns:minmax(190px, 250px) 1fr;
+    gap:16px;
+    align-items:stretch;
+  }
+  .col{ display:flex; flex-direction:column; gap:16px; }
+
+  .panel{
+    background:linear-gradient(180deg, #111819, #0e1415);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:18px;
+    box-shadow:0 2px 0 rgba(255,255,255,.025) inset;
+  }
+
+  /* ── 소원 투입구 ─────────────────────────── */
+  .slot-panel{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    cursor:pointer;
+    user-select:none;
+    transition:border-color .3s, background .3s;
+  }
+  .slot-panel:hover{ border-color:var(--amber-dim); }
+  .slot-panel.armed{ border-color:var(--amber-dim); }
+
+  .slot{
+    width:100%;
+    max-width:150px;
+    aspect-ratio:1.9/1;
+    border-radius:10px;
+    background:linear-gradient(180deg,#060a0b,#0b1011);
+    border:1px solid #20292a;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    box-shadow:0 8px 20px rgba(0,0,0,.6) inset;
+  }
+  .slot__mouth{
+    width:64%;
+    height:9px;
+    border-radius:999px;
+    background:#020404;
+    box-shadow:0 0 0 1px #1d2627, 0 0 18px rgba(0,0,0,.9) inset;
+    transition:box-shadow .4s;
+  }
+  .slot-panel.armed .slot__mouth{
+    box-shadow:0 0 0 1px var(--amber-dim), 0 0 22px rgba(233,184,114,.35);
+    background:#141008;
+  }
+  .slot__led{
+    position:absolute;
+    right:10px;
+    top:10px;
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    background:#2a3536;
+    transition:background .3s, box-shadow .3s;
+  }
+  .slot-panel.armed .slot__led{ background:var(--amber); box-shadow:0 0 12px var(--amber); }
+  .slot-panel.busy .slot__led{ background:var(--ok); box-shadow:0 0 12px var(--ok); }
+
+  .slot-panel__label{
+    font-size:11px;
+    letter-spacing:.24em;
+    color:var(--muted);
+  }
+  .slot-panel__hint{
+    font-size:11px;
+    color:var(--amber-dim);
+    letter-spacing:.06em;
+    text-align:center;
+    min-height:1.2em;
+  }
+
+  /* ── 화면 ─────────────────────────────────── */
+  .screen{
+    position:relative;
+    flex:1;
+    min-height:200px;
+    border-radius:14px;
+    background:
+      radial-gradient(140% 120% at 50% 0%, #142322 0%, #0a1213 55%, #060b0c 100%);
+    border:1px solid #243132;
+    padding:26px 22px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    gap:12px;
+    overflow:hidden;
+    box-shadow:0 0 0 1px rgba(0,0,0,.5), 0 20px 46px rgba(0,0,0,.5) inset;
+  }
+  .screen::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,.022) 0 1px, transparent 1px 3px);
+    pointer-events:none;
+  }
+  .screen__glow{
+    position:absolute;
+    width:240px;height:240px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(233,184,114,.14), transparent 65%);
+    top:-90px; left:-60px;
+    pointer-events:none;
+  }
+
+  .screen__line{
+    margin:0;
+    font-size:clamp(18px, 2.3vw, 26px);
+    font-weight:600;
+    letter-spacing:.01em;
+    color:var(--amber-soft);
+    text-shadow:0 0 30px rgba(233,184,114,.25);
+    position:relative;
+    transition:opacity .25s;
+  }
+  .screen__line--dim{
+    font-size:13px;
+    font-weight:400;
+    color:#7e8a84;
+    letter-spacing:.06em;
+    text-shadow:none;
+  }
+
+  /* ── 배출구 ───────────────────────────────── */
+  .tray-panel{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    padding-bottom:14px;
+  }
+
+  .flap{
+    position:relative;
+    flex:1;
+    min-height:190px;
+    border-radius:12px;
+    background:linear-gradient(180deg,#050809,#0a1011);
+    border:1px solid #1e2728;
+    overflow:hidden;
+    box-shadow:0 12px 28px rgba(0,0,0,.7) inset;
+  }
+  .flap::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height:26px;
+    background:linear-gradient(180deg, rgba(0,0,0,.85), transparent);
+    z-index:3;
+    pointer-events:none;
+  }
+
+  .ticket{
+    position:absolute;
+    left:10px; right:10px; bottom:0;
+    height:calc(100% - 18px);
+    background:linear-gradient(180deg,var(--cream),var(--cream-2));
+    border-radius:5px 5px 0 0;
+    color:var(--ink);
+    padding:20px 18px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    transform:translateY(104%);
+    transition:transform 1.15s cubic-bezier(.18,.9,.24,1);
+    box-shadow:0 -10px 30px rgba(0,0,0,.55);
+    z-index:2;
+  }
+  .ticket.out{ transform:translateY(0); }
+
+  .ticket__head{
+    font-size:9px;
+    letter-spacing:.3em;
+    color:#9a917c;
+  }
+  .ticket__no{
+    font-size:11px;
+    letter-spacing:.14em;
+    color:#8c836e;
+  }
+  .ticket__wish{
+    margin:auto 0;
+    font-family:"Nanum Myeongjo","AppleMyungjo","Noto Serif KR",serif;
+    font-size:clamp(15px, 1.55vw, 19px);
+    line-height:1.62;
+    color:#241f19;
+    word-break:keep-all;
+  }
+  .ticket__foot{
+    font-size:10px;
+    letter-spacing:.12em;
+    color:#9a917c;
+    border-top:1px dashed #c9c0aa;
+    padding-top:8px;
+    display:flex;
+    justify-content:space-between;
+  }
+  .ticket__barcode{
+    display:flex;
+    gap:2px;
+    align-items:flex-end;
+    height:14px;
+  }
+  .ticket__barcode i{
+    display:block;
+    width:2px;
+    background:#3a342b;
+    opacity:.55;
+  }
+
+  .tray-label{
+    font-size:11px;
+    letter-spacing:.24em;
+    color:var(--muted);
+    text-align:center;
+  }
+
+  /* ── 소원 버튼 ────────────────────────────── */
+  .wish-grid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:10px;
+  }
+
+  .wbtn{
+    appearance:none;
+    border:1px solid var(--line);
+    background:linear-gradient(180deg,#182022,#121a1b);
+    border-radius:14px;
+    padding:14px 13px;
+    text-align:left;
+    color:var(--text);
+    font-family:inherit;
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    gap:7px;
+    transition:border-color .22s, background .22s, transform .12s, box-shadow .22s;
+    position:relative;
+    overflow:hidden;
+  }
+  .wbtn:disabled{
+    opacity:.3;
+    cursor:not-allowed;
+  }
+  .wbtn:not(:disabled):hover{
+    border-color:var(--amber-dim);
+    background:linear-gradient(180deg,#1e282a,#141d1e);
+  }
+  .wbtn:not(:disabled):active{
+    transform:translateY(1px) scale(.995);
+    box-shadow:0 0 0 1px var(--amber-dim), 0 0 26px rgba(233,184,114,.16) inset;
+  }
+  .wbtn.pulse{
+    animation:btnpulse .55s ease;
+  }
+  @keyframes btnpulse{
+    0%{ box-shadow:0 0 0 0 rgba(233,184,114,.45); }
+    100%{ box-shadow:0 0 0 14px rgba(233,184,114,0); }
+  }
+
+  .wbtn__top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .wbtn__tag{
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:.16em;
+    color:var(--amber-soft);
+  }
+  .wbtn__key{
+    font-size:9.5px;
+    letter-spacing:.1em;
+    color:#5d6a66;
+    border:1px solid #253234;
+    border-radius:5px;
+    padding:2px 5px;
+    white-space:nowrap;
+  }
+  .wbtn__num{
+    position:absolute;
+    right:10px;
+    bottom:8px;
+    font-size:26px;
+    font-weight:800;
+    color:rgba(233,184,114,.07);
+    line-height:1;
+    pointer-events:none;
+  }
+
+  /* ── 하단 유틸 ────────────────────────────── */
+  .bottom{
+    display:flex;
+    gap:8px;
+    justify-content:flex-end;
+    padding:16px 6px 2px;
+    flex-wrap:wrap;
+  }
+  .ghost{
+    appearance:none;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--muted);
+    font-family:inherit;
+    font-size:11px;
+    letter-spacing:.1em;
+    padding:8px 14px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:color .2s, border-color .2s;
+  }
+  .ghost:hover{ color:var(--amber); border-color:var(--amber-dim); }
+  .ghost:disabled{ opacity:.3; cursor:not-allowed; }
+
+  /* ── 키 안내 오버레이 ─────────────────────── */
+  .help{
+    position:fixed;
+    inset:0;
+    background:rgba(5,9,10,.86);
+    backdrop-filter:blur(6px);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    z-index:50;
+  }
+  .help.open{ display:flex; }
+  .help__card{
+    width:min(620px,100%);
+    max-height:86vh;
+    overflow:auto;
+    background:linear-gradient(180deg,#161f20,#101718);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:28px;
+  }
+  .help__card h2{
+    margin:0 0 6px;
+    font-size:16px;
+    letter-spacing:.14em;
+    color:var(--amber-soft);
+    font-weight:700;
+  }
+  .help__card p.sub{
+    margin:0 0 20px;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.6;
+  }
+  table.map{
+    width:100%;
+    border-collapse:collapse;
+    font-size:12.5px;
+  }
+  table.map th, table.map td{
+    text-align:left;
+    padding:9px 10px;
+    border-bottom:1px solid #1e2829;
+  }
+  table.map th{
+    color:var(--muted);
+    font-weight:500;
+    font-size:11px;
+    letter-spacing:.1em;
+  }
+  table.map td:first-child{ color:var(--amber); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
+  .help__note{
+    margin-top:18px;
+    font-size:11.5px;
+    color:#6d7873;
+    line-height:1.75;
+    border-left:2px solid var(--amber-dim);
+    padding-left:12px;
+  }
+
+  /* ── 전체화면 모드 ────────────────────────── */
+  body.fs{ padding:0; }
+  body.fs .machine{ max-width:none; width:100%; height:100vh; border-radius:0; border:none; }
+
+  /* ── 인쇄 ─────────────────────────────────── */
+  #print-area{ display:none; }
+
+  @media print{
+    @page{ size:105mm 148mm; margin:0; }
+    html,body{ height:auto; background:#fff !important; padding:0; margin:0; }
+    #app, .help{ display:none !important; }
+    #print-area{ display:block !important; }
+    .pt{
+      width:105mm; height:148mm;
+      padding:14mm 12mm;
+      box-sizing:border-box;
+      color:#241f19;
+      font-family:"Nanum Myeongjo","AppleMyungjo","Noto Serif KR",serif;
+      display:flex;
+      flex-direction:column;
+    }
+    .pt__head{ font-family:"Apple SD Gothic Neo",sans-serif; font-size:8pt; letter-spacing:.3em; color:#9a917c; }
+    .pt__no{ font-family:"Apple SD Gothic Neo",sans-serif; font-size:8pt; letter-spacing:.14em; color:#8c836e; margin-top:4mm; }
+    .pt__wish{ margin:auto 0; font-size:16pt; line-height:1.7; word-break:keep-all; }
+    .pt__foot{ font-family:"Apple SD Gothic Neo",sans-serif; font-size:8pt; letter-spacing:.12em; color:#9a917c; border-top:1px dashed #c9c0aa; padding-top:4mm; }
+  }
+
+  /* ── 반응형 ───────────────────────────────── */
+  @media (max-width:760px){
+    .body{ grid-template-columns:1fr; }
+    .col{ gap:12px; }
+    .wish-grid{ grid-template-columns:repeat(2,1fr); }
+    .flap{ min-height:170px; }
+    .top{ flex-direction:column; align-items:flex-start; gap:10px; }
+    .bottom{ justify-content:flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="machine">
+
+    <div class="top">
+      <div class="brand">
+        <span class="brand__en">WISH VENDING MACHINE</span>
+        <span class="brand__kr">소원 자판기</span>
+      </div>
+      <div class="status" id="status">대기 중</div>
+    </div>
+
+    <div class="body">
+      <!-- 왼쪽: 투입구 + 배출구 -->
+      <div class="col">
+        <div class="panel slot-panel" id="slotPanel" role="button" tabindex="0" aria-label="소원 투입구">
+          <div class="slot">
+            <div class="slot__mouth"></div>
+            <div class="slot__led" id="slotLed"></div>
+          </div>
+          <div class="slot-panel__label">소원 투입구</div>
+          <div class="slot-panel__hint" id="slotHint">SPACE · 눌러서 소원 넣기</div>
+        </div>
+
+        <div class="panel tray-panel">
+          <div class="flap">
+            <div class="ticket" id="ticket">
+              <div class="ticket__head">WISH VENDING MACHINE</div>
+              <div class="ticket__no" id="ticketNo">No. 0000</div>
+              <p class="ticket__wish" id="ticketWish">아직 아무것도 나오지 않았습니다.</p>
+              <div class="ticket__foot">
+                <span id="ticketDate">—</span>
+                <span class="ticket__barcode" id="ticketBarcode"></span>
+              </div>
+            </div>
+          </div>
+          <div class="tray-label">배출구</div>
+        </div>
+      </div>
+
+      <!-- 오른쪽: 화면 + 버튼 -->
+      <div class="col">
+        <div class="panel" style="padding:14px; display:flex; flex:1;">
+          <div class="screen">
+            <div class="screen__glow"></div>
+            <p class="screen__line" id="screenLine1">소원을 넣어주세요</p>
+            <p class="screen__line screen__line--dim" id="screenLine2">동전 대신, 소원 한 조각</p>
+          </div>
+        </div>
+
+        <div class="wish-grid" id="wishGrid"></div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <button class="ghost" id="helpBtn">키 안내 · H</button>
+      <button class="ghost" id="fsBtn">전체화면 · F</button>
+      <button class="ghost" id="printBtn" disabled>종이로 출력</button>
+    </div>
+
+  </div>
+</div>
+
+<div id="print-area"></div>
+
+<div class="help" id="help">
+  <div class="help__card">
+    <h2>MAKEY MAKEY 연결표</h2>
+    <p class="sub">알루미늄 포일 패드를 각 키에 연결합니다. 사용자는 접지(EARTH) 손잡이를 잡은 상태에서 패드를 만집니다.</p>
+    <table class="map">
+      <thead>
+        <tr><th>키</th><th>기능</th><th>만들기</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>SPACE</td><td>소원 넣기</td><td>투입구 옆 포일 패드</td></tr>
+        <tr><td>↑</td><td>1 · 행복</td><td rowspan="6">6개 소원 버튼 패드</td></tr>
+        <tr><td>↓</td><td>2 · 평온</td></tr>
+        <tr><td>←</td><td>3 · 다정</td></tr>
+        <tr><td>→</td><td>4 · 기억</td></tr>
+        <tr><td>W</td><td>5 · 여유</td></tr>
+        <tr><td>A</td><td>6 · 마음</td></tr>
+      </tbody>
+    </table>
+    <div class="help__note">
+      마우스·터치로도 그대로 테스트할 수 있습니다. 발표장에서는 F 로 전체화면을 켜두세요.<br>
+      소리가 안 나면 한 번 클릭해 오디오를 활성화하세요(브라우저 정책).
+    </div>
+    <div class="bottom" style="padding-top:20px; justify-content:flex-start;">
+      <button class="ghost" id="helpClose">닫기 · ESC</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ── 소원 데이터 ───────────────────────────── */
+  const WISHES = [
+    { id:1, key:"ArrowUp",    tag:"행복", text:"내일은 조금 더 행복해졌으면 좋겠다." },
+    { id:2, key:"ArrowDown",  tag:"평온", text:"아무 일도 일어나지 않는 하루였으면 좋겠다." },
+    { id:3, key:"ArrowLeft",  tag:"다정", text:"누군가에게 좋은 사람이었으면 좋겠다." },
+    { id:4, key:"ArrowRight", tag:"기억", text:"잊고 있던 것을 다시 떠올릴 수 있으면 좋겠다." },
+    { id:5, key:"KeyW",       tag:"여유", text:"천천히 걸어도 늦지 않았으면 좋겠다." },
+    { id:6, key:"KeyA",       tag:"마음", text:"이 마음이 오래 남아 있었으면 좋겠다." }
+  ];
+
+  const KEY_LABEL = {
+    ArrowUp:"↑", ArrowDown:"↓", ArrowLeft:"←", ArrowRight:"→",
+    KeyW:"W", KeyA:"A"
+  };
+
+  /* ── DOM ──────────────────────────────────── */
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    status: $("status"),
+    slotPanel: $("slotPanel"),
+    slotHint: $("slotHint"),
+    screen1: $("screenLine1"),
+    screen2: $("screenLine2"),
+    ticket: $("ticket"),
+    ticketNo: $("ticketNo"),
+    ticketWish: $("ticketWish"),
+    ticketDate: $("ticketDate"),
+    ticketBarcode: $("ticketBarcode"),
+    grid: $("wishGrid"),
+    printBtn: $("printBtn"),
+    help: $("help")
+  };
+
+  /* ── 상태 ─────────────────────────────────── */
+  const S = {
+    phase: "idle",     // idle | wished | dispensing | result
+    serial: 0,
+    current: null
+  };
+
+  /* ── 사운드 (Web Audio 합성, 외부 파일 없음) ── */
+  let AC = null;
+  function ac(){
+    if(!AC){
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if(!Ctx) return null;
+      AC = new Ctx();
+    }
+    if(AC.state === "suspended") AC.resume();
+    return AC;
+  }
+
+  function beep(freq, dur, type, vol, delay){
+    const c = ac(); if(!c) return;
+    const t0 = c.currentTime + (delay || 0);
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type || "triangle";
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.1, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.03);
+  }
+
+  function noiseBurst(dur, vol, delay, freq){
+    const c = ac(); if(!c) return;
+    const len = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+    const src = c.createBufferSource();
+    src.buffer = buf;
+
+    const bp = c.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = freq || 1500;
+    bp.Q.value = 0.9;
+
+    const g = c.createGain();
+    const t0 = c.currentTime + (delay || 0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+    g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+
+    src.connect(bp).connect(g).connect(c.destination);
+    src.start(t0);
+    src.stop(t0 + dur + 0.02);
+  }
+
+  const sfx = {
+    insert(){
+      beep(1046, 0.06, "triangle", 0.10, 0);
+      beep(1568, 0.16, "triangle", 0.085, 0.07);
+      beep(2093, 0.10, "sine", 0.05, 0.14);
+    },
+    press(){
+      beep(620, 0.05, "square", 0.045, 0);
+      beep(880, 0.06, "triangle", 0.035, 0.03);
+    },
+    print(){
+      for(let i = 0; i < 7; i++){
+        noiseBurst(0.085, 0.045, i * 0.125, 1250 + (i % 3) * 260);
+      }
+    },
+    done(){
+      [523.25, 659.25, 783.99].forEach((f, i) => beep(f, 0.5, "sine", 0.06, i * 0.11));
+    },
+    denied(){
+      beep(220, 0.12, "sawtooth", 0.05, 0);
+    }
+  };
+
+  /* ── 화면 갱신 ─────────────────────────────── */
+  const SCREENS = {
+    idle:      ["소원을 넣어주세요", "동전 대신, 소원 한 조각"],
+    wished:    ["어떤 소원을 뽑을까요", "아래에서 하나를 골라주세요"],
+    dispensing:["소원을 뽑는 중…", "잠시만 기다려 주세요"],
+    result:    ["소원이 나왔습니다", "다시 빌려면 SPACE"]
+  };
+
+  function render(){
+    const [l1, l2] = SCREENS[S.phase];
+    el.screen1.textContent = l1;
+    el.screen2.textContent = l2;
+
+    const active = S.phase === "wished";
+    el.grid.querySelectorAll(".wbtn").forEach((b, i) => {
+      b.disabled = !active;
+    });
+
+    el.slotPanel.classList.toggle("armed", S.phase === "idle");
+    el.slotPanel.classList.toggle("busy", S.phase === "dispensing");
+    el.printBtn.disabled = S.phase !== "result";
+
+    if(S.phase === "idle"){
+      el.status.textContent = "대기 중";
+      el.status.className = "status";
+      el.slotHint.textContent = "SPACE · 눌러서 소원 넣기";
+    } else if(S.phase === "wished"){
+      el.status.textContent = "접수됨";
+      el.status.className = "status live";
+      el.slotHint.textContent = "소원이 접수되었습니다";
+    } else if(S.phase === "dispensing"){
+      el.status.textContent = "배출 중";
+      el.status.className = "status live";
+      el.slotHint.textContent = "…";
+    } else {
+      el.status.textContent = "완료";
+      el.status.className = "status done";
+      el.slotHint.textContent = "SPACE · 다시 빌기";
+    }
+  }
+
+  /* ── 버튼 생성 ─────────────────────────────── */
+  WISHES.forEach((w) => {
+    const b = document.createElement("button");
+    b.className = "wbtn";
+    b.type = "button";
+    b.dataset.key = w.key;
+    b.innerHTML =
+      '<div class="wbtn__top">' +
+        '<span class="wbtn__tag">' + w.tag + '</span>' +
+        '<span class="wbtn__key">' + KEY_LABEL[w.key] + '</span>' +
+      '</div>' +
+      '<span class="wbtn__num">' + w.id + '</span>';
+    b.addEventListener("click", () => dispense(w, b));
+    el.grid.appendChild(b);
+  });
+
+  /* ── 동작 ─────────────────────────────────── */
+  function insertWish(){
+    ac();
+    if(S.phase === "wished"){ sfx.press(); return; }
+    if(S.phase === "dispensing") return;
+
+    // 종이를 다시 집어넣는다
+    el.ticket.classList.remove("out");
+    S.current = null;
+
+    sfx.insert();
+    S.phase = "wished";
+    render();
+  }
+
+  function dispense(wish, btnEl){
+    if(S.phase !== "wished"){ sfx.denied(); return; }
+
+    ac();
+    S.phase = "dispensing";
+    S.current = wish;
+    S.serial += 1;
+    render();
+
+    sfx.press();
+    if(btnEl){
+      btnEl.classList.remove("pulse");
+      void btnEl.offsetWidth;
+      btnEl.classList.add("pulse");
+    }
+
+    // 종이 내용 채우기
+    el.ticketNo.textContent = "No. " + String(S.serial).padStart(4, "0");
+    el.ticketWish.textContent = wish.text;
+    el.ticketDate.textContent = today();
+    renderBarcode(S.serial);
+
+    // 배출
+    el.ticket.classList.remove("out");
+    void el.ticket.offsetWidth;
+
+    setTimeout(() => {
+      el.ticket.classList.add("out");
+      sfx.print();
+    }, 120);
+
+    setTimeout(() => {
+      S.phase = "result";
+      render();
+      sfx.done();
+    }, 1320);
+  }
+
+  function today(){
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "." + p(d.getMonth() + 1) + "." + p(d.getDate());
+  }
+
+  function renderBarcode(serial){
+    el.ticketBarcode.innerHTML = "";
+    const seed = serial * 37 + 11;
+    for(let i = 0; i < 18; i++){
+      const bar = document.createElement("i");
+      const h = 5 + ((seed * (i + 3)) % 9);
+      bar.style.height = h + "px";
+      el.ticketBarcode.appendChild(bar);
+    }
+  }
+
+  renderBarcode(0);
+
+  /* ── 입력: 키보드 (Makey Makey) ─────────────── */
+  document.addEventListener("keydown", (e) => {
+    if(e.repeat) return;
+
+    if(e.code === "Space"){
+      e.preventDefault();
+      insertWish();
+      return;
+    }
+    if(e.code === "Escape"){
+      el.help.classList.remove("open");
+      return;
+    }
+    if(e.code === "KeyH" || e.code === "Slash"){
+      e.preventDefault();
+      el.help.classList.toggle("open");
+      return;
+    }
+    if(e.code === "KeyF"){
+      e.preventDefault();
+      toggleFullscreen();
+      return;
+    }
+
+    const wish = WISHES.find((w) => w.key === e.code);
+    if(wish){
+      e.preventDefault();
+      const btn = el.grid.querySelector('[data-key="' + e.code + '"]');
+      dispense(wish, btn);
+    }
+  });
+
+  /* ── 입력: 마우스/터치 ─────────────────────── */
+  el.slotPanel.addEventListener("click", insertWish);
+  el.slotPanel.addEventListener("keydown", (e) => {
+    if(e.code === "Enter" || e.code === "Space"){ e.preventDefault(); insertWish(); }
+  });
+
+  /* ── 유틸 버튼 ─────────────────────────────── */
+  $("helpBtn").addEventListener("click", () => el.help.classList.toggle("open"));
+  $("helpClose").addEventListener("click", () => el.help.classList.remove("open"));
+  el.help.addEventListener("click", (e) => {
+    if(e.target === el.help) el.help.classList.remove("open");
+  });
+
+  $("fsBtn").addEventListener("click", toggleFullscreen);
+
+  function toggleFullscreen(){
+    if(!document.fullscreenElement){
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+  document.addEventListener("fullscreenchange", () => {
+    document.body.classList.toggle("fs", !!document.fullscreenElement);
+  });
+
+  /* ── 종이 출력 ─────────────────────────────── */
+  el.printBtn.addEventListener("click", () => {
+    if(!S.current) return;
+    const area = $("print-area");
+    area.innerHTML =
+      '<div class="pt">' +
+        '<div class="pt__head">WISH VENDING MACHINE</div>' +
+        '<div class="pt__no">No. ' + String(S.serial).padStart(4, "0") + '</div>' +
+        '<p class="pt__wish">' + escapeHtml(S.current.text) + '</p>' +
+        '<div class="pt__foot"><span>' + today() + '</span><span>' + S.current.tag + '</span></div>' +
+      '</div>';
+    window.print();
+  });
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, (c) => (
+      { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]
+    ));
+  }
+
+  /* ── 시작 ─────────────────────────────────── */
+  render();
+  document.addEventListener("click", () => ac(), { once: true });
+})();
+</script>
+</body>
+</html>

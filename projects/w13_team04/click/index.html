@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>삭제 포토부스 — CLICK Edition</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <main id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-chip">DELETE BOOTH</span>
+        <span class="brand-sub">/ CLICK · 1989</span>
+      </div>
+      <div class="top-actions" data-ui>
+        <button id="btn-demo" class="ghost" type="button">DEMO</button>
+        <button id="btn-archive" class="ghost" type="button">ARCHIVE</button>
+        <button id="btn-reset" class="ghost" type="button">RESET</button>
+      </div>
+    </header>
+
+    <section id="screen-intro" class="screen">
+      <div class="intro-grid">
+        <div class="intro-copy">
+          <p class="eyebrow">1989 · 새벽 사진관 / PLAYER 1</p>
+          <h1>네 번 찍고,<br /><em>한 번 지웁니다.</em></h1>
+          <p class="lede">
+            이 기계는 사진을 남기지 않습니다. 지운 사진만 모읍니다.
+            네 컷 중 한 컷은 반드시 사라지고, 그 자리에는 검은 패널과
+            설명문이 남습니다.
+          </p>
+
+          <div class="press-pad" id="intro-pad">
+            <span class="press-dot"></span>
+            <strong>PRESS TO START</strong>
+            <small>문을 두드리듯, 짧게 누르세요.</small>
+          </div>
+
+          <p class="status" id="camera-status">
+            시작하면 브라우저가 카메라 권한을 요청합니다.
+          </p>
+
+          <div id="camera-panel" class="camera-panel" hidden>
+            <div class="camera-panel-head">
+              <span id="camera-panel-title">카메라를 열 수 없습니다</span>
+              <button id="btn-camera-retry" class="ghost" type="button" data-ui>다시 시도</button>
+            </div>
+            <p id="camera-panel-body" class="camera-panel-body"></p>
+            <ul id="camera-panel-list" class="camera-panel-list"></ul>
+            <div id="camera-row" class="camera-row" hidden>
+              <label for="camera-select">카메라 선택</label>
+              <select id="camera-select" data-ui></select>
+            </div>
+          </div>
+        </div>
+
+        <aside class="intro-side">
+          <div class="scene" aria-hidden="true">
+            <svg class="scene-svg" viewBox="0 0 200 140" shape-rendering="crispEdges" role="img">
+              <defs>
+                <pattern id="slats" width="200" height="6" patternUnits="userSpaceOnUse">
+                  <rect width="200" height="6" fill="#b98a52" />
+                  <rect width="200" height="4" fill="#e8d2a8" />
+                </pattern>
+                <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse">
+                  <rect width="4" height="1" fill="rgba(0,0,0,0.25)" />
+                </pattern>
+              </defs>
+
+              <rect width="200" height="140" fill="#e8701f" />
+              <rect x="0" y="0" width="200" height="26" fill="url(#slats)" />
+              <rect x="0" y="26" width="200" height="2" fill="#8a5a2c" />
+
+              <rect x="34" y="28" width="132" height="62" fill="#f0e0bd" />
+              <rect x="38" y="32" width="124" height="54" fill="#0f1730" />
+              <rect x="97" y="32" width="3" height="54" fill="#f0e0bd" />
+              <rect x="38" y="58" width="124" height="3" fill="#f0e0bd" />
+              <rect x="48" y="38" width="2" height="2" fill="#ffe6a0" />
+              <rect x="62" y="46" width="2" height="2" fill="#ffe6a0" />
+              <rect x="78" y="37" width="2" height="2" fill="#ffe6a0" />
+              <rect x="118" y="50" width="2" height="2" fill="#ffe6a0" />
+              <rect x="68" y="68" width="2" height="2" fill="#ffe6a0" />
+              <circle cx="142" cy="48" r="9" fill="#ffe6a0" />
+              <circle cx="147" cy="44" r="8" fill="#0f1730" />
+
+              <rect x="30" y="90" width="140" height="4" fill="#d9c39a" />
+              <rect x="30" y="94" width="140" height="2" fill="#7a4208" />
+
+              <rect x="0" y="96" width="200" height="44" fill="#a8480f" />
+              <rect x="0" y="96" width="200" height="3" fill="#d06a22" />
+              <rect x="14" y="112" width="72" height="2" fill="#8a3a0c" />
+              <rect x="112" y="126" width="72" height="2" fill="#8a3a0c" />
+              <rect x="0" y="134" width="200" height="6" fill="#8a3a0c" />
+
+              <rect x="5" y="78" width="26" height="3" fill="#8c2a1b" />
+              <rect x="7" y="81" width="22" height="13" fill="#b03a26" />
+              <rect x="11" y="64" width="4" height="15" fill="#3f6d2a" />
+              <rect x="16" y="58" width="4" height="21" fill="#5b8f3c" />
+              <rect x="21" y="66" width="4" height="13" fill="#4f7d3a" />
+              <rect x="8" y="60" width="4" height="7" fill="#6ea24a" />
+              <rect x="24" y="60" width="4" height="7" fill="#6ea24a" />
+
+              <rect x="44" y="96" width="68" height="4" fill="#6b3a0a" opacity="0.7" />
+              <rect x="42" y="54" width="68" height="42" fill="#efe0c0" />
+              <rect x="42" y="54" width="68" height="3" fill="#fff3d6" />
+              <rect x="42" y="54" width="68" height="42" fill="none" stroke="#2a1a12" stroke-width="2" />
+              <rect x="48" y="60" width="56" height="26" fill="#2b4a8a" />
+              <rect x="48" y="60" width="56" height="26" fill="url(#scan)" />
+              <rect x="66" y="64" width="12" height="12" fill="#ffd23f" stroke="#2a1a12" stroke-width="1" />
+              <rect x="69" y="67" width="6" height="2" fill="#2a1a12" />
+              <rect x="73" y="69" width="2" height="2" fill="#2a1a12" />
+              <rect x="71" y="71" width="2" height="3" fill="#2a1a12" />
+              <rect x="54" y="80" width="10" height="2" fill="#7bd44a" />
+              <rect x="86" y="80" width="12" height="2" fill="#7bd44a" />
+              <rect x="48" y="90" width="56" height="4" fill="#e0cba0" />
+              <rect x="50" y="92" width="4" height="4" fill="#b03a26" />
+              <rect x="58" y="92" width="4" height="4" fill="#b03a26" />
+              <rect x="94" y="92" width="8" height="3" fill="#b98a52" />
+              <rect x="56" y="96" width="36" height="3" fill="#6b3a0a" />
+
+              <rect x="120" y="98" width="38" height="9" fill="#efe0c0" stroke="#2a1a12" stroke-width="1" />
+              <rect x="120" y="102" width="38" height="3" fill="#b03a26" />
+              <rect x="126" y="99" width="12" height="2" fill="#b98a52" />
+
+              <rect x="120" y="110" width="40" height="8" fill="#b03a26" stroke="#2a1a12" stroke-width="1" />
+              <rect x="124" y="112" width="8" height="3" fill="#2a1a12" />
+              <rect x="146" y="111" width="4" height="4" fill="#2a1a12" />
+              <rect x="152" y="111" width="4" height="4" fill="#2a1a12" />
+
+              <rect x="170" y="98" width="15" height="16" fill="#f2e2bf" stroke="#2a1a12" stroke-width="1" />
+              <rect x="185" y="102" width="4" height="8" fill="#f2e2bf" stroke="#2a1a12" stroke-width="1" />
+              <rect x="172" y="100" width="11" height="3" fill="#4a2a12" />
+              <rect x="174" y="92" width="2" height="4" fill="#f2e2bf" opacity="0.7" />
+              <rect x="179" y="88" width="2" height="4" fill="#f2e2bf" opacity="0.5" />
+
+              <circle cx="186" cy="70" r="20" fill="#ffd98a" opacity="0.16" />
+              <rect x="176" y="34" width="20" height="13" fill="#f2e2bf" stroke="#2a1a12" stroke-width="1" />
+              <rect x="176" y="34" width="20" height="3" fill="#fff3d6" />
+              <rect x="184" y="47" width="4" height="49" fill="#d9c39a" />
+            </svg>
+          </div>
+
+          <div class="statement">
+            <p class="eyebrow">작품 설명</p>
+            <p class="statement-body">
+              포토부스는 원래 ‘더 잘 나온 것’을 고르는 기계다.
+              이 기계는 그 계약을 뒤집어, 선택 대신 상실을 요구한다.
+              네 컷을 찍고 한 컷을 반드시 지워야 하며, 지워진 자리는
+              <strong>검은 패널과 설명문</strong>으로 출력된다.
+              원본은 봉인되어 아무도 다시 보지 못한다.
+            </p>
+            <ul class="how">
+              <li><b>SHORT</b> 다음 컷</li>
+              <li><b>LONG 2s</b> 삭제</li>
+              <li><b>RESULT</b> 사진 3장 + 검은 칸 1장</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="screen-booth" class="screen" hidden>
+      <div class="booth-layout">
+        <div class="crt">
+          <div class="crt-body">
+            <div class="camera-frame" id="camera-frame">
+              <video id="video" autoplay playsinline muted></video>
+              <div id="demo-label" class="demo-label" hidden>DEMO MODE</div>
+              <div id="flash" class="flash" aria-hidden="true"></div>
+              <div id="countdown" class="countdown" aria-hidden="true"></div>
+              <span class="corner tl"></span>
+              <span class="corner tr"></span>
+              <span class="corner bl"></span>
+              <span class="corner br"></span>
+            </div>
+            <div class="crt-bar">
+              <span class="crt-brand">DELETE BOOTH</span>
+              <span class="crt-knobs"><i></i><i></i></span>
+              <span class="crt-led"></span>
+            </div>
+          </div>
+          <div class="crt-caption">MODEL 04 · ONE CUT MUST GO</div>
+        </div>
+
+        <div class="booth-copy">
+          <p class="eyebrow">STAGE <span id="shot-number">1</span> / 4</p>
+          <h2 id="prompt">가장 편한 얼굴</h2>
+          <p id="booth-hint" class="booth-hint">패드를 눌러 촬영합니다.</p>
+          <div class="shot-dots" id="shot-dots"></div>
+          <p class="press-hint" id="booth-state">대기 중</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-review" class="screen" hidden>
+      <div class="review-head">
+        <p class="eyebrow">한 장만 남기지 못합니다</p>
+        <h2>짧게 넘기고,<br /><em>2초 눌러 지웁니다.</em></h2>
+      </div>
+
+      <div id="thumb-grid" class="thumb-grid"></div>
+
+      <p class="status-line" id="review-status"></p>
+      <p class="press-hint">2초. 그동안 당신은 망설입니다.</p>
+    </section>
+
+    <section id="screen-done" class="screen" hidden>
+      <div class="done-layout">
+        <div class="done-preview">
+          <img id="strip-preview" alt="삭제 포토부스 스트립" />
+        </div>
+        <div class="done-copy">
+          <p class="eyebrow">기록되었습니다 / SEALED</p>
+          <h2>한 컷은<br /><em>지워졌습니다.</em></h2>
+          <p class="archive-no" id="done-archive">ARCHIVE ----</p>
+          <p class="done-desc" id="done-desc"></p>
+          <p class="done-line">당신이 지운 것은, 이 방에 남습니다.</p>
+          <p class="press-hint" id="done-hint">짧게 눌러 출력</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-archive" class="screen" hidden>
+      <div class="review-head">
+        <p class="eyebrow">SEALED ARCHIVE / 이전 사람들</p>
+        <h2>이미지는 없습니다.<br /><em>설명만 있습니다.</em></h2>
+      </div>
+      <div id="archive-list" class="archive-list"></div>
+      <p class="press-hint">짧게 눌러 돌아가기</p>
+    </section>
+
+    <div id="holdbar" class="holdbar" hidden>
+      <div id="holdfill" class="holdfill"></div>
+      <span id="holdtext" class="holdtext">2초 유지</span>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <div id="print-area" aria-hidden="true">
+    <img id="print-image" alt="삭제 포토부스 스트립" />
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
