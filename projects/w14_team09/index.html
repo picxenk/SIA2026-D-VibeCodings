@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>입시냥이 — 수험생과 냥이의 입시 대결</title>
+<style>
+  * { box-sizing: border-box; }
+  html { background: #140b06; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background:
+      radial-gradient(ellipse at 50% 24%, rgba(255, 224, 160, 0.22), transparent 52%),
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.07) 0 2px, transparent 2px 110px),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 7px),
+      radial-gradient(ellipse at 50% 35%, #6e4a2c 0%, #3b2414 55%, #140b06 100%);
+    background-attachment: fixed;
+    color: #2f2a3a;
+    min-height: 100vh;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 30%, transparent 28%, rgba(0, 0, 0, 0.55) 100%);
+    z-index: 0;
+  }
+  header { position: relative; z-index: 1; text-align: center; padding: 30px 16px 10px; }
+  header h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4.4vw, 3rem);
+    letter-spacing: 0.01em;
+    background: linear-gradient(180deg, #fff4c9 0%, #f0c45e 48%, #b7791f 76%, #7a4a0f 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 3px 0 #2a1608) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+  }
+  .subtitle {
+    margin: 6px 0 0;
+    color: #f3d9a4;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-shadow: 0 2px 4px #000;
+  }
+
+  .screen {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .screen.hidden { display: none; }
+  .screen-start header { padding: 0 0 4px; }
+
+  .cover-cat-wrap {
+    position: relative;
+    width: 100%;
+    height: 220px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .cover-cat-wrap::before {
+    content: "";
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 220, 150, 0.2), transparent 68%);
+    z-index: 0;
+  }
+  .cover-cat {
+    z-index: 1;
+    animation: none;
+    transform: scale(2.4);
+    transform-origin: bottom center;
+  }
+  .cover-keys {
+    width: min(92vw, 460px);
+    margin-top: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(0, 0, 0, 0.32);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: #f0d9a8;
+    font-size: 0.76rem;
+  }
+  .cover-key-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding: 2px 0;
+  }
+  .cover-p {
+    width: 54px;
+    color: #ffe9b0;
+    font-weight: 900;
+    font-size: 0.76rem;
+  }
+  .cover-note {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    color: #cbb58b;
+    font-size: 0.72rem;
+    text-align: center;
+  }
+  .cover-info {
+    width: min(92vw, 460px);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .info-box {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(0, 0, 0, 0.32);
+    color: #e8d6b0;
+    font-size: 0.67rem;
+    line-height: 1.42;
+  }
+  .info-title {
+    margin-bottom: 4px;
+    color: #ffe9b0;
+    font-size: 0.72rem;
+    font-weight: 900;
+  }
+  .rule-line { color: #e8d6b0; }
+  .item-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 6px;
+    font-size: 0.63rem;
+    line-height: 1.3;
+  }
+  .item.good { color: #a8e6bf; }
+  .item.bad { color: #ffb3a8; }
+  @media (max-width: 520px) {
+    .cover-info { grid-template-columns: 1fr; }
+  }
+  .start-btn {
+    margin-top: 12px;
+    padding: 11px 32px;
+    font-size: 1rem;
+  }
+  .cover-foot {
+    margin-top: 10px;
+    color: #b9a27c;
+    font-size: 0.7rem;
+    text-align: center;
+  }
+  .screen-game { padding: 20px; }
+  .screen-game .board-panel {
+    width: min(92vw, 92vh, 820px);
+  }
+  .screen-game .board-wrap { max-width: none; }
+
+  .board-panel {
+    position: relative;
+    width: min(100%, 680px);
+    margin: 0 auto;
+    background: linear-gradient(145deg, #a06a33 0%, #7a4b20 45%, #4d2c12 100%);
+    border: 4px solid #351d0d;
+    border-radius: 20px;
+    padding: 14px;
+    box-shadow:
+      0 12px 0 #2a170a,
+      0 28px 48px rgba(0, 0, 0, 0.75),
+      inset 0 0 0 3px #c68e4e,
+      inset 0 0 28px rgba(0, 0, 0, 0.45);
+  }
+  .board-panel::after {
+    content: "";
+    position: absolute;
+    left: 7%;
+    right: 7%;
+    bottom: -30px;
+    height: 34px;
+    background: radial-gradient(ellipse, rgba(0, 0, 0, 0.7), transparent 70%);
+    filter: blur(8px);
+    z-index: -1;
+  }
+  .board-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 12px;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    margin: 0;
+    padding: 12px;
+    border-radius: 12px;
+    background:
+      radial-gradient(ellipse at 50% 38%, #3b4038 0%, #252a23 58%, #171b16 100%);
+    box-shadow:
+      inset 0 0 34px rgba(0, 0, 0, 0.9),
+      inset 0 0 0 3px #4d5546;
+  }
+  .cell {
+    --tile: #f4edda;
+    --edge: #bfae8c;
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 38%),
+      var(--tile);
+    border: none;
+    border-radius: 10px;
+    padding: 20px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 0;
+    color: #3a3020;
+    box-shadow:
+      0 7px 0 var(--edge),
+      0 12px 16px rgba(0, 0, 0, 0.42);
+    transition: box-shadow 0.2s, filter 0.2s;
+  }
+  .cell.tile-blue { --tile: #58b6c9; --edge: #2f7f8f; color: #0d2a30; }
+  .cell.tile-green { --tile: #8cc152; --edge: #5c8a2f; color: #1e2a12; }
+  .cell.tile-cream { --tile: #f4edda; --edge: #bfae8c; color: #3a3020; }
+  .cell.tile-orange { --tile: #e08a3c; --edge: #9a551c; color: #2e1808; }
+  .cell.tile-red { --tile: #c94b3f; --edge: #7f2a23; color: #fff7ef; }
+  .cell.tile-gold { --tile: #e8b94b; --edge: #a47a1f; color: #3a2500; }
+  .cell.occupied {
+    filter: brightness(1.05);
+    box-shadow:
+      0 7px 0 var(--edge),
+      0 0 0 3px #ffe9a0,
+      0 0 24px rgba(255, 215, 106, 0.65),
+      0 12px 16px rgba(0, 0, 0, 0.45);
+    padding-bottom: 84px;
+  }
+  .cell.occupied .cell-icon { display: none; }
+  .cell-num {
+    position: absolute;
+    top: 7px;
+    left: 8px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, 0.38);
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 800;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+  .cell-icon {
+    font-size: clamp(1.6rem, 3.7vw, 2.5rem);
+    line-height: 1;
+    filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.3));
+  }
+  .cell-name {
+    text-align: center;
+    font-weight: 800;
+    font-size: clamp(0.9rem, 2.1vw, 1.15rem);
+    line-height: 1.22;
+    word-break: keep-all;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .cell[data-cell="1"]::after,
+  .cell[data-cell="9"]::after {
+    content: "START";
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font-size: 7px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+  }
+  .cell[data-cell="9"]::after { content: "FINISH"; }
+  .tokens {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 5px;
+    pointer-events: none;
+  }
+  .figure {
+    position: relative;
+    width: 58px;
+    height: 82px;
+    transform-origin: bottom center;
+    filter: drop-shadow(0 8px 5px rgba(0, 0, 0, 0.45));
+    animation: figure-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.35);
+  }
+  .fig-shadow {
+    position: absolute;
+    bottom: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 48px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    filter: blur(2px);
+    z-index: 0;
+  }
+  .fig-head {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    font-size: 1.55rem;
+    line-height: 1;
+    background: #ffd9b5;
+    border: 2px solid #3a2a1f;
+    z-index: 4;
+  }
+  .figure.cat .fig-head { background: #f0a33c; border-color: #3a2410; }
+  .fig-hair {
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 44px;
+    height: 36px;
+    border-radius: 24px 24px 14px 14px;
+    background: linear-gradient(135deg, #5aa0ff 0%, #1b47b8 58%, #102a75 100%);
+    z-index: 3;
+  }
+  .fig-hair::before,
+  .fig-hair::after {
+    content: "";
+    position: absolute;
+    bottom: -8px;
+    width: 10px;
+    height: 20px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #2f6be0, #15338a);
+  }
+  .fig-hair::before { left: 0; transform: rotate(8deg); }
+  .fig-hair::after { right: 0; transform: rotate(-8deg); }
+  .fig-body {
+    position: absolute;
+    top: 33px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 28px;
+    border-radius: 12px 12px 7px 7px;
+    background: linear-gradient(180deg, #33343d, #121218);
+    z-index: 2;
+  }
+  .figure.cat .fig-body { background: linear-gradient(180deg, #3c2a18, #1e140c); }
+  .fig-tie {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 6px;
+    height: 16px;
+    background: #e33b3b;
+    clip-path: polygon(50% 0, 100% 30%, 50% 100%, 0 30%);
+    z-index: 3;
+  }
+  .figure.cat .fig-tie { background: #e6b84b; }
+  .fig-arm {
+    position: absolute;
+    top: 3px;
+    width: 6px;
+    height: 19px;
+    border-radius: 3px;
+    background: #1a1a20;
+  }
+  .figure.cat .fig-arm { background: #24170d; }
+  .fig-arm.left { left: -5px; transform: rotate(8deg); }
+  .fig-arm.right { right: -5px; transform: rotate(-8deg); }
+  .fig-legs {
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 4px;
+    z-index: 2;
+  }
+  .fig-legs i {
+    position: relative;
+    width: 7px;
+    height: 17px;
+    border-radius: 2px;
+    background: #1a1a20;
+  }
+  .figure.cat .fig-legs i { background: #24170d; }
+  .fig-legs i::after {
+    content: "";
+    position: absolute;
+    bottom: -3px;
+    left: -1px;
+    width: 10px;
+    height: 5px;
+    border-radius: 3px;
+    background: #2d6bff;
+  }
+  .figure.cat .fig-legs i::after { background: #e0b54a; }
+  .fig-tail {
+    position: absolute;
+    right: -4px;
+    bottom: 10px;
+    width: 20px;
+    height: 26px;
+    border: 5px solid #d98b2b;
+    border-left: none;
+    border-bottom-color: transparent;
+    border-radius: 0 14px 14px 0;
+    transform: rotate(18deg);
+    z-index: 1;
+  }
+  .fig-shades {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 24px;
+    height: 7px;
+    border-radius: 4px;
+    background: #111;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.15);
+    z-index: 5;
+  }
+  .fig-tag {
+    position: absolute;
+    bottom: 1px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 1px 5px;
+    white-space: nowrap;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: #5b3f8c;
+    color: #fff;
+    font-size: 8px;
+    font-weight: 900;
+    z-index: 6;
+  }
+  .figure.cat .fig-tag { background: #d98b2b; }
+  @keyframes figure-pop {
+    0% { transform: translateY(-12px) scale(0.85); opacity: 0.35; }
+    60% { transform: translateY(2px) scale(1.04); opacity: 1; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  @keyframes pop {
+    from { transform: scale(0.5); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  @media (max-width: 480px) {
+    .cell { padding: 18px 6px; }
+    .cell.occupied { padding-bottom: 72px; }
+    .tokens { gap: 0; }
+    .figure {
+      animation: none;
+      transform: scale(0.72);
+      transform-origin: bottom center;
+    }
+  }
+  .board-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 14px;
+    max-width: 600px;
+    margin: 10px auto 0;
+    font-size: 0.82rem;
+    color: #f0d9a8;
+    text-align: center;
+    text-shadow: 0 1px 2px #000;
+  }
+  .board-legend strong { color: #fff3c9; }
+
+  .board-toast {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    z-index: 60;
+    max-width: 90%;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid #c9a86a;
+    background: rgba(18, 10, 5, 0.9);
+    color: #ffe9b0;
+    font-size: 0.76rem;
+    font-weight: 800;
+    text-align: center;
+    text-shadow: 0 1px 2px #000;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translate(-50%, -6px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+  }
+  .board-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .board-toast.good { border-color: #7fbf9a; color: #d9ffe6; }
+  .board-toast.bad { border-color: #d98b8b; color: #ffe0dc; }
+  .board-toast.win { border-color: #ffd76a; color: #fff1bf; }
+
+  .mini-hud {
+    max-width: 600px;
+    margin: 10px auto 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: #f0d9a8;
+    font-size: 0.72rem;
+  }
+  .mini-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .mini-team {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    color: #d8c39e;
+    font-size: 0.7rem;
+  }
+  .mini-name { margin-right: 2px; color: #ffe9b0; font-weight: 900; }
+  .mini-team kbd {
+    min-width: 21px;
+    height: 20px;
+    font-size: 0.68rem;
+    border-bottom-width: 2px;
+  }
+  .mini-ready {
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.25);
+    color: #b9a27c;
+    font-size: 0.66rem;
+    font-weight: 800;
+  }
+  .mini-ready.ready { background: #8fe0ae; color: #0f2a1a; }
+  .mini-restart {
+    margin-left: auto;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid #c9a86a;
+    background: linear-gradient(180deg, #f3e6cc, #d8c39e);
+    color: #4a3418;
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #9a7a44;
+  }
+  .mini-restart:hover { filter: brightness(1.06); }
+  .mini-item {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    color: #cbb58b;
+    font-size: 0.68rem;
+    text-align: center;
+  }
+  .mini-item span { color: #ffe9b0; font-weight: 800; }
+
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .panel {
+    background: linear-gradient(180deg, #fffaf0 0%, #f0e3c8 100%);
+    border: 1px solid #c9a86a;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow:
+      0 5px 0 #6e4a22,
+      0 14px 24px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 #fff;
+  }
+  .panel h2 { margin: 0 0 10px; font-size: 1rem; color: #5a3a18; }
+  .status-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fffaf0;
+    border: 1px solid #d9c7a4;
+    box-shadow: inset 0 1px 0 #fff;
+  }
+  .status-card + .status-card { margin-top: 8px; }
+  .status-card.human { border-left: 4px solid #5b3f8c; }
+  .status-card.cat { border-left: 4px solid #d98b2b; }
+  .status-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; color: #3d2a14; }
+  .status-pos { font-weight: 700; font-size: 0.8rem; color: #7b6240; text-align: right; }
+  .status-sub { font-size: 0.78rem; color: #8a7354; }
+
+  .turn-info {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 10px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #3b2a4f 0%, #241733 100%);
+    color: #ffe9b0;
+    border: 1px solid #8a6bb0;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.15),
+      0 3px 0 #150c1e;
+    font-weight: 800;
+    font-size: 0.92rem;
+    line-height: 1.35;
+    text-shadow: 0 1px 2px #000;
+  }
+  .key-guides {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .key-guide {
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #d9c7a4;
+    background: #fffaf0;
+    box-shadow: inset 0 1px 0 #fff;
+  }
+  .key-guide.human { border-top: 3px solid #5b3f8c; }
+  .key-guide.cat { border-top: 3px solid #d98b2b; }
+  .key-guide-title { font-size: 0.82rem; font-weight: 800; margin-bottom: 7px; color: #3d2a14; }
+  .keys { display: flex; flex-direction: column; gap: 4px; }
+  .key {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    color: #6b5436;
+  }
+  kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 23px;
+    padding: 0 5px;
+    border-radius: 5px;
+    border: 1px solid #b99a67;
+    border-bottom-width: 3px;
+    background: linear-gradient(180deg, #fffdf6, #e9d9b8);
+    color: #4a3418;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 800;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.18);
+  }
+  .key-status {
+    margin-top: 8px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: #8a7354;
+  }
+  .key-status.ready { color: #2e7d5b; }
+  .input-note {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 0.72rem;
+    color: #8a7354;
+  }
+
+  .dice-panel { display: flex; align-items: center; gap: 14px; }
+  .board-die-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 40;
+  }
+  .die-anchor {
+    position: absolute;
+    width: 42px;
+    height: 42px;
+    perspective: 520px;
+    transition: left 0.35s ease, top 0.35s ease;
+  }
+  .die-anchor::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -5px;
+    width: 34px;
+    height: 9px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.4);
+    filter: blur(2px);
+    z-index: 0;
+  }
+  .die-cube {
+    --half: 21px;
+    position: relative;
+    z-index: 1;
+    width: 42px;
+    height: 42px;
+    transform-style: preserve-3d;
+    transform: rotateX(-18deg) rotateY(24deg);
+    transition: transform 0.85s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .die-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    overflow: hidden;
+    border: 2px solid #b08a4f;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #fffdf6, #e9d9b8);
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.08);
+    backface-visibility: hidden;
+  }
+  .die-face.good {
+    border-color: #5f9e78;
+    background: linear-gradient(180deg, #f2fcf4, #d5eedd);
+  }
+  .die-face.bad {
+    border-color: #b5655d;
+    background: linear-gradient(180deg, #fff5f2, #f1d9d4);
+  }
+  .die-face-icon {
+    font-size: 1.4rem;
+    line-height: 1;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.15));
+  }
+  .die-face-name {
+    padding: 0 2px;
+    color: #4a3418;
+    font-size: 7px;
+    font-weight: 900;
+    line-height: 1.05;
+    text-align: center;
+  }
+  .board-die .die-face-name { display: none; }
+  .board-die .die-face-icon { font-size: 1.15rem; }
+  .last-item-icon {
+    width: 54px;
+    height: 54px;
+    flex: none;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 1.7rem;
+    background: linear-gradient(180deg, #fffdf6, #e9d9b8);
+    border: 2px solid #b08a4f;
+    box-shadow:
+      inset 0 -3px 0 rgba(0, 0, 0, 0.08),
+      0 4px 0 #7a5528;
+  }
+  .last-item-icon.good {
+    border-color: #5f9e78;
+    background: linear-gradient(180deg, #f0fbf2, #d5eedd);
+  }
+  .last-item-icon.bad {
+    border-color: #b5655d;
+    background: linear-gradient(180deg, #fff4f1, #f1d9d4);
+  }
+  .face-0 { transform: translateZ(var(--half)); }
+  .face-1 { transform: rotateY(180deg) translateZ(var(--half)); }
+  .face-2 { transform: rotateY(90deg) translateZ(var(--half)); }
+  .face-3 { transform: rotateY(-90deg) translateZ(var(--half)); }
+  .face-4 { transform: rotateX(90deg) translateZ(var(--half)); }
+  .face-5 { transform: rotateX(-90deg) translateZ(var(--half)); }
+  .dice-title { font-size: 0.75rem; color: #8a7354; font-weight: 800; }
+  .dice-label { font-size: 0.83rem; font-weight: 600; line-height: 1.3; margin-top: 2px; color: #3d2a14; }
+
+  #log {
+    list-style: none;
+    margin: 0;
+    padding: 8px 10px;
+    max-height: 240px;
+    overflow-y: auto;
+    background: #fffaf0;
+    border: 1px solid #d9c7a4;
+    border-radius: 10px;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.06);
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+  .log-item { padding: 3px 0; border-bottom: 1px dashed #e7d8ba; }
+  .log-item:last-child { border-bottom: none; }
+  .log-item.round { color: #5b3f8c; font-weight: 800; margin-top: 4px; }
+  .log-item.good { color: #2e7d5b; }
+  .log-item.bad { color: #b3423f; }
+  .log-item.win { color: #8a5a00; font-weight: 800; }
+  .log-item.muted { color: #8a7354; }
+  .log-item.move { color: #3b3547; }
+  .log-item.rps { font-weight: 600; }
+
+  .round-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    color: #7b6240;
+  }
+  .round-badge strong { color: #5b3f8c; font-size: 1rem; }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-family: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    background: linear-gradient(180deg, #e0a83c 0%, #a86f18 100%);
+    color: #2a1608;
+    box-shadow:
+      0 3px 0 #6e470d,
+      0 6px 10px rgba(0, 0, 0, 0.25),
+      inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  .btn.secondary {
+    background: linear-gradient(180deg, #f3e6cc 0%, #d8c39e 100%);
+    color: #4a3418;
+    box-shadow:
+      0 3px 0 #9a7a44,
+      0 6px 10px rgba(0, 0, 0, 0.18),
+      inset 0 1px 0 #fff;
+  }
+  .btn:hover { filter: brightness(1.06); }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 11, 6, 0.78);
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .overlay.hidden { display: none; }
+  .overlay-card {
+    background: linear-gradient(180deg, #fffaf0 0%, #efe1c3 100%);
+    border: 2px solid #c9a86a;
+    border-radius: 18px;
+    padding: 28px;
+    max-width: 360px;
+    width: 100%;
+    text-align: center;
+    box-shadow:
+      0 10px 0 #6e4a22,
+      0 24px 70px rgba(0, 0, 0, 0.7),
+      inset 0 0 0 3px rgba(255, 255, 255, 0.55);
+    animation: pop 0.3s ease;
+  }
+  .overlay-emoji { font-size: 3rem; line-height: 1.1; }
+  .overlay-card h2 { margin: 8px 0; }
+  .overlay-card p { color: #7a7165; margin: 0 0 18px; }
+
+  .cover-cat-wrap .cover-cat {
+    animation: none;
+    transform: scale(2.4);
+    transform-origin: bottom center;
+  }
+</style>
+</head>
+<body>
+<div class="screen screen-start" id="screen-start">
+  <header>
+    <h1>입시냥이</h1>
+    <p class="subtitle">수험생과 냥이의 정정당당한(?) 입시 대결 레이스</p>
+  </header>
+
+  <div class="cover-cat-wrap">
+    <div class="figure cat cover-cat">
+      <span class="fig-shadow"></span>
+      <span class="fig-tail"></span>
+      <span class="fig-head">🐱</span>
+      <span class="fig-shades"></span>
+      <span class="fig-body">
+        <span class="fig-arm left"></span>
+        <span class="fig-arm right"></span>
+        <span class="fig-tie"></span>
+      </span>
+      <span class="fig-legs"><i></i><i></i></span>
+    </div>
+  </div>
+
+  <div class="cover-keys">
+    <div class="cover-key-row"><span class="cover-p">🙋 사람</span><kbd>←</kbd> 가위 <kbd>↓</kbd> 바위 <kbd>→</kbd> 보</div>
+    <div class="cover-key-row"><span class="cover-p">🐱 냥이</span><kbd>A</kbd> 가위 <kbd>S</kbd> 바위 <kbd>D</kbd> 보</div>
+  </div>
+
+  <div class="cover-info">
+    <div class="info-box">
+      <div class="info-title">규칙</div>
+      <div class="rule-line">• 2바퀴 완주, 2바퀴째 9번 도착 시 승리</div>
+      <div class="rule-line">• 사람 승리 2칸 / 냥이 승리 2칸·패배 1칸</div>
+      <div class="rule-line">• 승자만 아이템 주사위</div>
+      <div class="rule-line">• 8번 낭떠러지: 사람 2턴 휴식 / 냥이 출발점</div>
+    </div>
+    <div class="info-box">
+      <div class="info-title">아이템</div>
+      <div class="item-grid">
+        <span class="item good">👓 AI 안경 +2</span>
+        <span class="item good">🎟️ 인강 패스 추가</span>
+        <span class="item good">🥤 집중력 음료 +1</span>
+        <span class="item good">🧿 합격 부적 +1</span>
+        <span class="item bad">📱 스마트폰 중독 -1</span>
+        <span class="item bad">📨 재수 통지서 -2</span>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn start-btn" id="start-btn">게임 시작</button>
+  <div class="cover-foot">Enter 시작 · Esc 처음 화면 · R 다시 시작</div>
+</div>
+
+<div class="screen screen-game hidden" id="screen-game">
+  <section class="board-panel">
+    <div class="board-wrap">
+      <div class="board" id="board" aria-label="3x3 입시 보드"></div>
+      <div class="board-die-layer" aria-hidden="true">
+        <div class="die-anchor" id="die-anchor">
+          <div class="die-cube board-die" id="die-cube"></div>
+        </div>
+      </div>
+      <div class="board-toast" id="board-toast"></div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="overlay-card">
+    <div class="overlay-emoji" id="overlay-emoji">🎓</div>
+    <h2 id="overlay-title">승리!</h2>
+    <p id="overlay-desc"></p>
+    <button class="btn" id="overlay-restart">다시 시작</button>
+  </div>
+</div>
+
+<script>
+  const RPS = {
+    scissors: { label: "가위", emoji: "✌️" },
+    rock: { label: "바위", emoji: "✊" },
+    paper: { label: "보", emoji: "✋" },
+  };
+  const BEATS = { scissors: "paper", rock: "scissors", paper: "rock" };
+
+  const CELLS = [
+    { n: 1, name: "고3 수험생", icon: "📚", row: 3, col: 1, type: "start" },
+    { n: 2, name: "재수생", icon: "📖", row: 3, col: 2 },
+    { n: 3, name: "세무사", icon: "🧾", row: 3, col: 3 },
+    { n: 4, name: "공인회계사", icon: "📊", row: 2, col: 3 },
+    { n: 5, name: "수능 하루 남은 고3", icon: "⏰", row: 2, col: 2 },
+    { n: 6, name: "로스쿨 준비생", icon: "⚖️", row: 2, col: 1 },
+    { n: 7, name: "고시 준비생", icon: "🏛️", row: 1, col: 1 },
+    { n: 8, name: "낭떠러지", icon: "⚠️", row: 1, col: 2, type: "cliff" },
+    { n: 9, name: "합격", icon: "🎓", row: 1, col: 3, type: "goal" },
+  ];
+
+  const ITEMS = [
+    { id: "glasses", name: "AI 안경", icon: "👓", good: true, desc: "2칸 추가 전진" },
+    { id: "pass", name: "인강 패스", icon: "🎟️", good: true, desc: "가위바위보 한 번 더" },
+    { id: "drink", name: "집중력 음료", icon: "🥤", good: true, desc: "1칸 추가 전진" },
+    { id: "charm", name: "합격 부적", icon: "🧿", good: true, desc: "1칸 추가 전진" },
+    { id: "phone", name: "스마트폰 중독", icon: "📱", good: false, desc: "1칸 후퇴" },
+    { id: "notice", name: "재수 통지서", icon: "📨", good: false, desc: "2칸 후퇴" },
+  ];
+
+  const FACE_ROTATION = [
+    [0, 0],
+    [0, 180],
+    [0, -90],
+    [0, 90],
+    [-90, 0],
+    [90, 0],
+  ];
+
+  let state;
+  let screen = "start";
+  let lastPositions = { human: null, cat: null };
+  let toastTimer = null;
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const cellByPos = (n) => CELLS.find((cell) => cell.n === n);
+  const isHuman = (who) => who === "human";
+  const labelOf = (who) => (isHuman(who) ? "사람" : "냥이");
+  const emojiOf = (who) => (isHuman(who) ? "🙋" : "🐱");
+
+  const KEYMAP = {
+    ArrowLeft: ["human", "scissors"],
+    ArrowDown: ["human", "rock"],
+    ArrowUp: ["human", "rock"],
+    ArrowRight: ["human", "paper"],
+    KeyA: ["cat", "scissors"],
+    KeyS: ["cat", "rock"],
+    KeyD: ["cat", "paper"],
+  };
+  const KEYMAP_FALLBACK = {
+    ArrowLeft: ["human", "scissors"],
+    ArrowDown: ["human", "rock"],
+    ArrowUp: ["human", "rock"],
+    ArrowRight: ["human", "paper"],
+    a: ["cat", "scissors"],
+    s: ["cat", "rock"],
+    d: ["cat", "paper"],
+  };
+
+  function judge(a, b) {
+    if (a === b) return "draw";
+    return BEATS[a] === b ? "human" : "cat";
+  }
+
+  const TILE_CLASS = {
+    1: "tile-blue",
+    2: "tile-green",
+    3: "tile-cream",
+    4: "tile-orange",
+    5: "tile-green",
+    6: "tile-cream",
+    7: "tile-orange",
+    8: "tile-red",
+    9: "tile-gold",
+  };
+
+  function buildBoard() {
+    const board = document.getElementById("board");
+    board.innerHTML = "";
+    CELLS.forEach((cell) => {
+      const div = document.createElement("div");
+      div.className =
+        "cell " + (TILE_CLASS[cell.n] || "tile-cream") + (cell.type ? " type-" + cell.type : "");
+      div.dataset.cell = cell.n;
+      div.style.gridRow = cell.row;
+      div.style.gridColumn = cell.col;
+      div.innerHTML =
+        '<span class="cell-num">' + cell.n + "</span>" +
+        '<span class="cell-icon">' + cell.icon + "</span>" +
+        '<span class="cell-name">' + cell.name + "</span>" +
+        '<span class="tokens"></span>';
+      board.appendChild(div);
+    });
+  }
+
+  function addPiece(pos, who) {
+    const cell = document.querySelector('.cell[data-cell="' + pos + '"]');
+    if (!cell) return;
+    cell.classList.add("occupied");
+    const figure = document.createElement("div");
+    figure.className = "figure " + who;
+    figure.title = labelOf(who);
+    figure.innerHTML =
+      '<span class="fig-shadow"></span>' +
+      (isHuman(who) ? '<span class="fig-hair"></span>' : '<span class="fig-tail"></span>') +
+      '<span class="fig-head">' + (isHuman(who) ? "😎" : "🐱") + "</span>" +
+      (isHuman(who) ? "" : '<span class="fig-shades"></span>') +
+      '<span class="fig-body">' +
+        '<span class="fig-arm left"></span>' +
+        '<span class="fig-arm right"></span>' +
+        '<span class="fig-tie"></span>' +
+      "</span>" +
+      '<span class="fig-legs"><i></i><i></i></span>' +
+      '<span class="fig-tag">' + (isHuman(who) ? "사람" : "냥이") + "</span>";
+    cell.querySelector(".tokens").appendChild(figure);
+  }
+
+  function renderPieces() {
+    if (lastPositions.human === state.human.pos && lastPositions.cat === state.cat.pos) return;
+    lastPositions = { human: state.human.pos, cat: state.cat.pos };
+    document.querySelectorAll(".cell").forEach((cell) => cell.classList.remove("occupied"));
+    document.querySelectorAll(".tokens").forEach((el) => (el.innerHTML = ""));
+    addPiece(state.human.pos, "human");
+    addPiece(state.cat.pos, "cat");
+  }
+
+  function showToast(text, cls) {
+    const toast = document.getElementById("board-toast");
+    if (!toast) return;
+    toast.textContent = text;
+    toast.className = "board-toast show" + (cls ? " " + cls : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.className = "board-toast";
+    }, 2200);
+  }
+
+  function addLog(text, cls) {
+    if (cls === "good" || cls === "bad" || cls === "win") {
+      showToast(text, cls);
+    }
+  }
+
+  function buildDie() {
+    const cube = document.getElementById("die-cube");
+    cube.innerHTML = "";
+    ITEMS.forEach((item, index) => {
+      const face = document.createElement("div");
+      face.className = "die-face face-" + index + " " + (item.good ? "good" : "bad");
+      face.innerHTML =
+        '<span class="die-face-icon">' + item.icon + "</span>" +
+        '<span class="die-face-name">' + item.name + "</span>";
+      cube.appendChild(face);
+    });
+  }
+
+  function resetDie() {
+    const cube = document.getElementById("die-cube");
+    cube.style.transition = "none";
+    cube.style.transform = "rotateX(-18deg) rotateY(24deg)";
+  }
+
+  function positionBoardDie(who) {
+    if (!state || !who) return;
+    const wrap = document.querySelector(".board-wrap");
+    const cell = document.querySelector('.cell[data-cell="' + state[who].pos + '"]');
+    const anchor = document.getElementById("die-anchor");
+    if (!wrap || !cell || !anchor) return;
+    const w = wrap.getBoundingClientRect();
+    const c = cell.getBoundingClientRect();
+    const size = 42;
+    const inset = 5;
+    let left = who === "human" ? c.left - w.left + inset : c.right - w.left - size - inset;
+    let top = c.bottom - w.top - size - 7;
+    left = Math.max(2, Math.min(w.width - size - 2, left));
+    top = Math.max(2, Math.min(w.height - size - 2, top));
+    anchor.style.left = left + "px";
+    anchor.style.top = top + "px";
+  }
+
+  function render() {
+    renderPieces();
+    positionBoardDie(state.dieOwner);
+    const ht = document.querySelector(".figure.human .fig-tag");
+    const ct = document.querySelector(".figure.cat .fig-tag");
+    if (ht) ht.textContent = "사람 · " + state.human.lap + "L";
+    if (ct) ct.textContent = "냥이 · " + state.cat.lap + "L";
+  }
+
+  async function move(who, steps, opts) {
+    opts = opts || {};
+    if (state.over) return;
+    const p = state[who];
+    const dir = Math.sign(steps);
+    const count = Math.abs(steps);
+    for (let i = 0; i < count; i++) {
+      let next = p.pos + dir;
+      if (next > 9) next = 9;
+      if (next < 1) next = 1;
+      if (next === p.pos) break;
+      p.pos = next;
+      render();
+      addLog(
+        emojiOf(who) + " " + labelOf(who) + (dir > 0 ? " 전진" : " 후퇴") +
+          " → " + p.pos + "번 " + cellByPos(p.pos).name,
+        "move"
+      );
+      await sleep(260);
+      if (p.pos === 9) {
+        if (p.lap === 1) {
+          p.lap = 2;
+          p.pos = 1;
+          render();
+          addLog(emojiOf(who) + " " + labelOf(who) + " 1바퀴 완주! 2바퀴 시작", "good");
+          await sleep(400);
+        } else {
+          win(who);
+          return;
+        }
+      }
+    }
+    await handleLanding(who, opts);
+  }
+
+  async function handleLanding(who, opts) {
+    opts = opts || {};
+    if (state.over) return;
+    const pos = state[who].pos;
+    if (pos === 9) {
+      if (state[who].lap === 2) win(who);
+      return;
+    }
+    if (pos === 8) {
+      await fall(who);
+      return;
+    }
+    if (pos === 1) return;
+    if (opts.rollItem === false) return;
+    await rollItem(who);
+  }
+
+  async function fall(who) {
+    if (state.over) return;
+    if (isHuman(who)) {
+      state.human.skip = 2;
+      addLog("⚠️ 사람이 낭떠러지에 걸렸습니다. 2턴을 쉽니다.", "bad");
+      render();
+    } else {
+      addLog("⚠️ 냥이가 낭떠러지에 걸렸습니다. 출발점으로 이동합니다.", "bad");
+      await sleep(450);
+      state.cat.pos = 1;
+      render();
+    }
+  }
+
+  async function animateDie(index) {
+    const cube = document.getElementById("die-cube");
+    const target = FACE_ROTATION[index];
+    cube.style.transition = "none";
+    cube.style.transform =
+      "rotateX(" + Math.floor(Math.random() * 360) + "deg) rotateY(" +
+      Math.floor(Math.random() * 360) + "deg)";
+    void cube.offsetWidth;
+    cube.style.transition = "transform 0.85s cubic-bezier(0.2, 0.8, 0.2, 1)";
+    cube.style.transform =
+      "rotateX(" + (target[0] + 1080 - 12) + "deg) rotateY(" + (target[1] + 1440 + 14) + "deg)";
+    await sleep(900);
+  }
+
+  async function rollItem(who) {
+    state.dieOwner = who;
+    positionBoardDie(who);
+    addLog("🎲 " + labelOf(who) + " 아이템 주사위를 굴립니다...", "muted");
+    const itemIndex = Math.floor(Math.random() * ITEMS.length);
+    const item = ITEMS[itemIndex];
+    await animateDie(itemIndex);
+    state.lastItem = item;
+    addLog(item.icon + " " + item.name + " — " + item.desc, item.good ? "good" : "bad");
+    await sleep(300);
+
+    if (!item.good && !isHuman(who)) {
+      addLog("🐱 냥이는 나쁜 아이템에 걸려 출발점으로 돌아갑니다!", "bad");
+      state.cat.pos = 1;
+      render();
+      return;
+    }
+
+    switch (item.id) {
+      case "glasses":
+        await move(who, 2, { rollItem: false });
+        break;
+      case "pass":
+        state.bonusQueue.push(who);
+        addLog("🎟️ " + (isHuman(who) ? "사람이" : "냥이가") + " 인강 패스를 얻었습니다. 추가 승부가 예약됩니다.", "good");
+        render();
+        break;
+      case "drink":
+      case "charm":
+        await move(who, 1, { rollItem: false });
+        break;
+      case "phone":
+        await move(who, -1, { rollItem: false });
+        break;
+      case "notice":
+        await move(who, -2, { rollItem: false });
+        break;
+    }
+  }
+
+  function onKeyDown(event) {
+    if (event.repeat) return;
+    const code = event.code || event.key;
+
+    if (screen === "start") {
+      if (code === "Enter" || code === "NumpadEnter" || code === "Space" || code === " ") {
+        event.preventDefault();
+        startGame();
+      }
+      return;
+    }
+
+    if (code === "Escape" || code === "Esc") {
+      if (state && state.busy) return;
+      event.preventDefault();
+      showStart();
+      return;
+    }
+    if (code === "KeyR" || (event.key && event.key.toLowerCase() === "r")) {
+      if (state && state.busy) return;
+      event.preventDefault();
+      startGame();
+      return;
+    }
+
+    const keyName = event.key ? event.key.toLowerCase() : "";
+    const mapping = KEYMAP[event.code] || KEYMAP_FALLBACK[event.key] || KEYMAP_FALLBACK[keyName];
+    if (!mapping) return;
+    event.preventDefault();
+    if (state.busy || state.over || state.human.skip > 0) return;
+    const player = mapping[0];
+    const choice = mapping[1];
+    state.pending[player] = choice;
+    render();
+    if (state.pending.human && state.pending.cat) {
+      resolveRound();
+    }
+  }
+
+  async function resolveRound() {
+    if (state.busy || state.over) return;
+    const humanChoice = state.pending.human;
+    const catChoice = state.pending.cat;
+    if (!humanChoice || !catChoice) return;
+
+    const bonusOwner = state.bonusOwner;
+    state.busy = true;
+    render();
+
+    if (bonusOwner) {
+      addLog("🎟️ 인강 패스 추가 승부 · " + labelOf(bonusOwner) + "만 이동 가능", "round");
+    } else {
+      addLog("— 라운드 " + state.round + " —", "round");
+    }
+    addLog("🙋 " + RPS[humanChoice].label + " vs 🐱 " + RPS[catChoice].label, "rps");
+    await sleep(500);
+
+    const result = judge(humanChoice, catChoice);
+
+    if (bonusOwner) {
+      if (result === bonusOwner) {
+        if (bonusOwner === "human") {
+          addLog("추가 기회 성공! 사람이 2칸 전진합니다.", "good");
+          await move("human", 2);
+        } else {
+          addLog("추가 기회 성공! 냥이가 2칸 전진합니다.", "good");
+          await move("cat", 2);
+        }
+      } else {
+        addLog(
+          result === "draw"
+            ? "추가 기회 무승부! 이동하지 못합니다."
+            : "추가 기회 실패! 이동하지 못합니다.",
+          "muted"
+        );
+      }
+      state.bonusOwner = null;
+      state.pending = { human: null, cat: null };
+      if (state.over) {
+        state.busy = false;
+        render();
+        return;
+      }
+      state.busy = false;
+      render();
+      await afterRound();
+      return;
+    }
+
+    if (result === "draw") {
+      addLog("무승부! 아무도 이동하거나 아이템 주사위를 굴리지 않습니다.", "muted");
+    } else if (result === "human") {
+      addLog("🙋 사람 승리! 2칸 전진하고 아이템 주사위를 굴립니다.", "good");
+      await move("human", 2);
+      if (!state.over) {
+        addLog("🐱 냥이는 져도 1칸 전진합니다. (아이템 주사위 없음)", "move");
+        await move("cat", 1, { rollItem: false });
+      }
+    } else {
+      addLog("🐱 냥이 승리! 2칸 전진하고 아이템 주사위를 굴립니다.", "bad");
+      await move("cat", 2);
+    }
+
+    state.pending = { human: null, cat: null };
+    if (state.over) {
+      state.busy = false;
+      render();
+      return;
+    }
+    state.round++;
+    state.busy = false;
+    render();
+    await afterRound();
+  }
+
+  async function afterRound() {
+    if (state.over) return;
+    if (state.human.skip > 0) {
+      await processRest();
+    }
+    if (state.over) return;
+    if (state.bonusQueue.length > 0) {
+      startBonus();
+    } else {
+      state.bonusOwner = null;
+      state.busy = false;
+      render();
+    }
+  }
+
+  function startBonus() {
+    const owner = state.bonusQueue.shift();
+    state.bonusOwner = owner;
+    state.pending = { human: null, cat: null };
+    state.busy = false;
+    addLog(
+      "🎟️ " + labelOf(owner) + "의 인강 패스! 추가 승부를 시작합니다. (" + labelOf(owner) + "만 이동 가능)",
+      "good"
+    );
+    render();
+  }
+
+  async function processRest() {
+    if (state.over) return;
+    if (state.human.skip <= 0) {
+      state.busy = false;
+      render();
+      return;
+    }
+    state.busy = true;
+    render();
+    while (state.human.skip > 0 && !state.over) {
+      addLog("🛌 사람은 휴식 중입니다. (" + state.human.skip + "턴 남음)", "muted");
+      await sleep(1100);
+      state.human.skip--;
+      state.round++;
+      render();
+    }
+    state.busy = false;
+    render();
+  }
+
+  function win(who) {
+    if (state.over) return;
+    state.over = true;
+    state.busy = false;
+    addLog(
+      isHuman(who)
+        ? "🎉 사람이 합격 칸에 도착했습니다! 승리!"
+        : "🎉 냥이가 합격 칸에 도착했습니다! 승리!",
+      "win"
+    );
+    render();
+    document.getElementById("overlay-emoji").textContent = isHuman(who) ? "🧑‍🎓" : "🐱🎓";
+    document.getElementById("overlay-title").textContent = isHuman(who) ? "사람 승리!" : "냥이 승리!";
+    document.getElementById("overlay-desc").textContent = isHuman(who)
+      ? "수험생의 눈물겨운 합격입니다."
+      : "냥이가 입시의 문을 뚫었습니다.";
+    document.getElementById("overlay").classList.remove("hidden");
+  }
+
+  function newGame() {
+    state = {
+      human: { pos: 1, lap: 1, skip: 0 },
+      cat: { pos: 1, lap: 1, skip: 0 },
+      round: 1,
+      busy: false,
+      over: false,
+      lastItem: null,
+      pending: { human: null, cat: null },
+      bonusQueue: [],
+      bonusOwner: null,
+      dieOwner: "human",
+    };
+    lastPositions = { human: null, cat: null };
+    resetDie();
+    document.getElementById("overlay").classList.add("hidden");
+    const toast = document.getElementById("board-toast");
+    if (toast) toast.className = "board-toast";
+    render();
+  }
+
+  function startGame() {
+    document.getElementById("screen-start").classList.add("hidden");
+    document.getElementById("screen-game").classList.remove("hidden");
+    screen = "game";
+    newGame();
+  }
+
+  function showStart() {
+    document.getElementById("screen-game").classList.add("hidden");
+    document.getElementById("screen-start").classList.remove("hidden");
+    document.getElementById("overlay").classList.add("hidden");
+    screen = "start";
+  }
+
+  buildBoard();
+  buildDie();
+  document.addEventListener("keydown", onKeyDown);
+  window.addEventListener("resize", () => {
+    if (state) positionBoardDie(state.dieOwner);
+  });
+  document.getElementById("start-btn").addEventListener("click", startGame);
+  document.getElementById("overlay-restart").addEventListener("click", startGame);
+  showStart();
+</script>
+<script src="../../back-to-list.js"></script>
+</body>
+</html>

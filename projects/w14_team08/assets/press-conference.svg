@@ -1,0 +1,266 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="수많은 기자들 앞에서 눈물을 흘리며 기자회견하는 학생">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a1626"/>
+      <stop offset="0.55" stop-color="#112741"/>
+      <stop offset="1" stop-color="#050a12"/>
+    </linearGradient>
+    <radialGradient id="backGlow" cx="0.5" cy="0.3" r="0.6">
+      <stop offset="0" stop-color="#2a5f8a" stop-opacity="0.5"/>
+      <stop offset="0.6" stop-color="#15334f" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#08101b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin" x1="0.2" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd9b5"/>
+      <stop offset="0.6" stop-color="#eebc94"/>
+      <stop offset="1" stop-color="#c48662"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a1d16"/>
+      <stop offset="1" stop-color="#100b08"/>
+    </linearGradient>
+    <linearGradient id="suit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#263b59"/>
+      <stop offset="1" stop-color="#101c2d"/>
+    </linearGradient>
+    <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f7fb"/>
+      <stop offset="1" stop-color="#c7d2df"/>
+    </linearGradient>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d3550"/>
+      <stop offset="0.3" stop-color="#122033"/>
+      <stop offset="1" stop-color="#070d15"/>
+    </linearGradient>
+    <linearGradient id="mic" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7c8a99"/>
+      <stop offset="0.5" stop-color="#d9e2ea"/>
+      <stop offset="1" stop-color="#5b6673"/>
+    </linearGradient>
+    <radialGradient id="flashWhite" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="0.12" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="0.35" stop-color="#dff6ff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#a8e6ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="flashWarm" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff9df" stop-opacity="1"/>
+      <stop offset="0.2" stop-color="#ffe6a3" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ffc94f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9edcff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#9edcff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.44" r="0.82">
+      <stop offset="0.4" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="0.78" stop-color="#000000" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.85"/>
+    </radialGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="10" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowSoft" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <filter id="blur6" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="blur16" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+  </defs>
+
+  <!-- 배경 -->
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <rect width="1200" height="800" fill="url(#backGlow)"/>
+
+  <!-- 프레스 컨퍼런스 배경 엠블럼/라인 -->
+  <g opacity="0.16" stroke="#9edcff" fill="none">
+    <circle cx="600" cy="300" r="250" stroke-width="2"/>
+    <circle cx="600" cy="300" r="210" stroke-width="1.2"/>
+    <path d="M350 300 L 850 300 M 600 50 L 600 550" stroke-width="1"/>
+    <path d="M0 120 L 1200 680 M 0 680 L 1200 120" stroke-width="1" opacity="0.4"/>
+  </g>
+
+  <!-- 스포트라이트 -->
+  <path d="M120 0 L 420 0 L 700 620 L 260 620 Z" fill="url(#beam)" opacity="0.4"/>
+  <path d="M1080 0 L 820 0 L 560 620 L 980 620 Z" fill="url(#beam)" opacity="0.28"/>
+
+  <!-- 뒤쪽 기자 실루엣 -->
+  <g fill="#07101a" opacity="0.75" filter="url(#blur6)">
+    <ellipse cx="170" cy="700" rx="120" ry="90"/>
+    <ellipse cx="320" cy="735" rx="100" ry="80"/>
+    <ellipse cx="880" cy="730" rx="110" ry="85"/>
+    <ellipse cx="1050" cy="700" rx="130" ry="95"/>
+  </g>
+
+  <!-- 학생 -->
+  <g>
+    <!-- 뒤 그림자 -->
+    <ellipse cx="600" cy="620" rx="240" ry="40" fill="#000000" opacity="0.4" filter="url(#blur16)"/>
+
+    <!-- 몸통/블레이저 -->
+    <path d="M400 800 C 392 640, 450 530, 540 498 L 660 498 C 750 530, 808 640, 800 800 Z" fill="url(#suit)"/>
+    <path d="M540 500 L 600 620 L 660 500 L 700 540 L 660 800 L 540 800 L 500 540 Z" fill="#1b2c45"/>
+    <path d="M548 520 L 600 640 L 652 520 L 668 548 L 636 800 L 564 800 L 532 548 Z" fill="url(#shirt)"/>
+    <path d="M588 560 L 612 560 L 620 660 L 600 690 L 580 660 Z" fill="#a13038"/>
+    <path d="M588 560 L 612 560 L 610 590 L 590 590 Z" fill="#c94b55"/>
+    <path d="M476 520 C 450 580, 446 650, 456 720 L 500 720 C 492 650, 500 590, 520 548 Z" fill="#1a2b44"/>
+    <path d="M724 520 C 750 580, 754 650, 744 720 L 700 720 C 708 650, 700 590, 680 548 Z" fill="#1a2b44"/>
+    <!-- 목 -->
+    <path d="M552 440 L 648 440 L 642 520 C 620 534, 580 534, 558 520 Z" fill="#d39a72"/>
+    <path d="M552 440 L 648 440 L 648 462 C 620 476, 580 476, 552 462 Z" fill="#b97e5c" opacity="0.55"/>
+
+    <!-- 얼굴 -->
+    <path d="M508 330 C 508 236, 548 184, 600 184 C 652 184, 692 236, 692 330 L 688 396 C 682 466, 646 502, 600 502 C 554 502, 518 466, 512 396 Z" fill="url(#skin)"/>
+    <path d="M508 350 C 516 440, 552 486, 600 492 C 566 476, 536 434, 526 380 Z" fill="#c48662" opacity="0.35"/>
+    <!-- 귀 -->
+    <path d="M686 330 C 706 326, 714 344, 710 366 C 706 386, 694 394, 686 386 Z" fill="#e0a87f"/>
+    <path d="M508 330 C 488 326, 480 344, 484 366 C 488 386, 500 394, 508 386 Z" fill="#e0a87f"/>
+    <!-- 눈썹 (슬픔) -->
+    <path d="M530 300 C 550 282, 580 284, 598 300" fill="none" stroke="#3a281e" stroke-width="8" stroke-linecap="round"/>
+    <path d="M602 300 C 620 284, 650 282, 670 300" fill="none" stroke="#3a281e" stroke-width="8" stroke-linecap="round"/>
+    <!-- 감은 눈 + 눈물 -->
+    <path d="M534 340 C 554 354, 578 354, 594 340" fill="none" stroke="#5a3b2c" stroke-width="5" stroke-linecap="round"/>
+    <path d="M606 340 C 622 354, 646 354, 666 340" fill="none" stroke="#5a3b2c" stroke-width="5" stroke-linecap="round"/>
+    <path d="M546 352 C 552 376, 550 390, 540 400" fill="none" stroke="#8fd8ff" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+    <path d="M652 352 C 646 378, 650 396, 662 408" fill="none" stroke="#8fd8ff" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+    <path d="M540 400 C 536 416, 536 426, 542 436" fill="none" stroke="#bfeaff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+    <path d="M662 408 C 668 422, 668 432, 660 442" fill="none" stroke="#bfeaff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+    <ellipse cx="560" cy="412" rx="7" ry="12" fill="#8fd8ff" opacity="0.8" transform="rotate(16 560 412)"/>
+    <ellipse cx="642" cy="424" rx="6" ry="10" fill="#8fd8ff" opacity="0.7" transform="rotate(-14 642 424)"/>
+    <!-- 코/입 -->
+    <path d="M598 378 C 608 394, 608 402, 598 410" fill="none" stroke="#b97e5c" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+    <path d="M570 446 C 590 462, 610 462, 630 446 C 624 480, 576 480, 570 446 Z" fill="#7a3b3b"/>
+    <path d="M582 462 C 594 470, 606 470, 618 462" fill="none" stroke="#c97f70" stroke-width="3" opacity="0.6"/>
+    <!-- 홍조 -->
+    <ellipse cx="548" cy="408" rx="30" ry="16" fill="#e88b79" opacity="0.22"/>
+    <ellipse cx="652" cy="414" rx="26" ry="14" fill="#e88b79" opacity="0.2"/>
+  </g>
+
+  <!-- 머리카락 -->
+  <path d="M496 350 C 478 240, 536 152, 606 150 C 680 148, 730 216, 714 320 C 700 270, 676 234, 636 220 C 606 282, 556 316, 520 330 Z" fill="url(#hair)"/>
+  <path d="M514 300 C 536 220, 584 180, 636 180 C 590 200, 548 234, 526 280 Z" fill="#4a3326" opacity="0.35"/>
+  <path d="M686 240 C 704 274, 712 304, 708 338 L 692 332 C 694 300, 686 270, 674 250 Z" fill="#3a281e" opacity="0.6"/>
+  <path d="M508 350 C 512 400, 504 440, 488 468 L 476 440 C 488 410, 490 380, 486 350 Z" fill="#17100c"/>
+
+  <!-- 기자회견 테이블 -->
+  <g>
+    <path d="M0 690 L 1200 690 L 1200 800 L 0 800 Z" fill="url(#table)"/>
+    <path d="M0 690 L 1200 690 L 1200 716 L 0 716 Z" fill="#24425f" opacity="0.6"/>
+    <path d="M70 716 L 1130 716 L 1090 800 L 110 800 Z" fill="#0a1420" opacity="0.6"/>
+    <!-- 테이블 반사 -->
+    <g opacity="0.18" filter="url(#blur6)">
+      <rect x="380" y="720" width="160" height="80" fill="#bfeaff"/>
+      <rect x="700" y="720" width="140" height="80" fill="#ffe6a3"/>
+    </g>
+  </g>
+
+  <!-- 마이크 군집 -->
+  <g>
+    <g transform="translate(390 690)">
+      <rect x="-5" y="-150" width="10" height="150" fill="#2a3746"/>
+      <circle cy="-158" r="16" fill="url(#mic)"/>
+      <circle cy="-158" r="16" fill="none" stroke="#eaf3fb" stroke-width="2" opacity="0.5"/>
+      <path d="M-36 0 L 36 0 L 24 26 L -24 26 Z" fill="#1a2634"/>
+    </g>
+    <g transform="translate(470 690) rotate(-5)">
+      <rect x="-5" y="-190" width="10" height="190" fill="#2a3746"/>
+      <rect x="-15" y="-218" width="30" height="48" rx="15" fill="url(#mic)"/>
+      <path d="M-36 0 L 36 0 L 24 26 L -24 26 Z" fill="#1a2634"/>
+    </g>
+    <g transform="translate(560 690) rotate(3)">
+      <rect x="-5" y="-215" width="10" height="215" fill="#2a3746"/>
+      <circle cy="-224" r="17" fill="url(#mic)"/>
+      <path d="M-38 0 L 38 0 L 24 26 L -24 26 Z" fill="#1a2634"/>
+    </g>
+    <g transform="translate(650 690) rotate(-3)">
+      <rect x="-5" y="-225" width="10" height="225" fill="#2a3746"/>
+      <rect x="-16" y="-255" width="32" height="52" rx="16" fill="url(#mic)"/>
+      <path d="M-38 0 L 38 0 L 24 26 L -24 26 Z" fill="#1a2634"/>
+    </g>
+    <g transform="translate(740 690) rotate(4)">
+      <rect x="-5" y="-195" width="10" height="195" fill="#2a3746"/>
+      <circle cy="-204" r="16" fill="url(#mic)"/>
+      <path d="M-36 0 L 36 0 L 24 26 L -24 26 Z" fill="#1a2634"/>
+    </g>
+    <g transform="translate(820 690) rotate(-6)">
+      <rect x="-5" y="-160" width="10" height="160" fill="#2a3746"/>
+      <rect x="-14" y="-190" width="28" height="44" rx="14" fill="url(#mic)"/>
+      <path d="M-34 0 L 34 0 L 22 26 L -22 26 Z" fill="#1a2634"/>
+    </g>
+    <g transform="translate(900 690) rotate(5)">
+      <rect x="-5" y="-130" width="10" height="130" fill="#2a3746"/>
+      <circle cy="-138" r="14" fill="url(#mic)"/>
+      <path d="M-32 0 L 32 0 L 22 26 L -22 26 Z" fill="#1a2634"/>
+    </g>
+  </g>
+
+  <!-- 앞쪽 기자/카메라 실루엣 -->
+  <g fill="#04080e">
+    <ellipse cx="120" cy="780" rx="140" ry="110"/>
+    <ellipse cx="300" cy="800" rx="120" ry="95"/>
+    <ellipse cx="930" cy="790" rx="130" ry="105"/>
+    <ellipse cx="1110" cy="780" rx="150" ry="115"/>
+  </g>
+  <g>
+    <!-- 카메라 실루엣 -->
+    <g transform="translate(210 700) rotate(-8)">
+      <rect x="0" y="0" width="150" height="90" rx="10" fill="#050a10"/>
+      <rect x="18" y="-26" width="46" height="30" rx="6" fill="#050a10"/>
+      <circle cx="118" cy="45" r="42" fill="#070d15" stroke="#2a3d52" stroke-width="6"/>
+      <circle cx="118" cy="45" r="26" fill="#0d1926" stroke="#3d5a75" stroke-width="4"/>
+      <circle cx="118" cy="45" r="12" fill="#2a5f8a" opacity="0.6"/>
+    </g>
+    <!-- 마이크를 든 손 -->
+    <g transform="translate(860 660) rotate(16)">
+      <rect x="0" y="0" width="10" height="150" fill="#050a10"/>
+      <circle cy="-8" r="18" fill="#050a10"/>
+      <path d="M-30 150 L 40 150 L 30 190 L -20 190 Z" fill="#050a10"/>
+    </g>
+  </g>
+
+  <!-- 플래시 -->
+  <g filter="url(#glow)">
+    <circle cx="270" cy="250" r="150" fill="url(#flashWhite)" opacity="0.85"/>
+    <circle cx="270" cy="250" r="90" fill="#ffffff" opacity="0.2"/>
+    <circle cx="960" cy="190" r="190" fill="url(#flashWhite)" opacity="0.7"/>
+    <circle cx="960" cy="190" r="110" fill="#ffffff" opacity="0.16"/>
+    <circle cx="1080" cy="520" r="120" fill="url(#flashWarm)" opacity="0.8"/>
+    <circle cx="120" cy="560" r="130" fill="url(#flashWarm)" opacity="0.45"/>
+  </g>
+
+  <!-- 플래시 스파이크 -->
+  <g stroke="#ffffff" stroke-linecap="round" opacity="0.55">
+    <g transform="translate(270 250)" stroke-width="4">
+      <line x1="-190" y1="0" x2="-120" y2="0"/>
+      <line x1="120" y1="0" x2="190" y2="0"/>
+      <line x1="0" y1="-190" x2="0" y2="-120"/>
+      <line x1="0" y1="120" x2="0" y2="190"/>
+      <line x1="-130" y1="-130" x2="-86" y2="-86"/>
+      <line x1="86" y1="86" x2="130" y2="130"/>
+    </g>
+    <g transform="translate(960 190)" stroke-width="5">
+      <line x1="-230" y1="0" x2="-150" y2="0"/>
+      <line x1="150" y1="0" x2="230" y2="0"/>
+      <line x1="0" y1="-230" x2="0" y2="-150"/>
+      <line x1="0" y1="150" x2="0" y2="230"/>
+      <line x1="-160" y1="-160" x2="-110" y2="-110"/>
+      <line x1="110" y1="110" x2="160" y2="160"/>
+    </g>
+  </g>
+
+  <!-- 학생 위 반사광 -->
+  <ellipse cx="600" cy="350" rx="200" ry="230" fill="#bfeaff" opacity="0.07" filter="url(#glowSoft)"/>
+  <path d="M510 300 C 522 220, 564 190, 612 190" fill="none" stroke="#bfeaff" stroke-width="4" opacity="0.4" filter="url(#glow)"/>
+  <path d="M690 320 C 700 380, 688 430, 660 470" fill="none" stroke="#ffe6a3" stroke-width="4" opacity="0.3" filter="url(#glow)"/>
+
+  <!-- 비네트 -->
+  <rect width="1200" height="800" fill="url(#vignette)"/>
+  <rect x="0" y="660" width="1200" height="140" fill="#03060a" opacity="0.45"/>
+</svg>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>박의 반란 · 참참참</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game">
+    <h1>박의 반란</h1>
+
+    <div class="scoreboard">
+      <div class="card" id="card-p1">
+        <div class="choice" id="choice-p1">대기</div>
+        <div class="pname">플레이어 1</div>
+        <div class="prole" id="role-p1">던지는 사람</div>
+        <div class="controls">W · A · S · D</div>
+        <div class="dots" id="dots-p1"></div>
+      </div>
+
+      <div class="vs">VS</div>
+
+      <div class="card" id="card-p2">
+        <div class="choice" id="choice-p2">대기</div>
+        <div class="pname">플레이어 2</div>
+        <div class="prole" id="role-p2">박</div>
+        <div class="controls">← · ↑ · ↓ · →</div>
+        <div class="dots" id="dots-p2"></div>
+      </div>
+    </div>
+
+    <canvas id="game"></canvas>
+
+    <div class="status" id="status">스페이스 바를 눌러 시작</div>
+    <div class="hint" id="hint">P1은 W A S D · P2는 방향키로 방향을 고릅니다</div>
+    <div class="rules">두 방향이 같으면 박이 맞고, 다르면 피합니다 · 먼저 3점 승리</div>
+  </div>
+
+  <div class="menu" id="menu">
+    <div class="menu-card">
+      <div class="menu-title">박의 반란</div>
+      <p class="menu-sub">초등학교 운동회, 박의 반란</p>
+
+      <div class="menu-view" id="menuMain">
+        <button class="menu-btn primary" id="menuStart" type="button">시작하기</button>
+        <button class="menu-btn" id="menuRules" type="button">규칙</button>
+      </div>
+
+      <div class="menu-view menu-rules hide" id="menuRulesView">
+        <h2>플레이 방법</h2>
+        <ul>
+          <li>플레이어 1은 <b>초등학생(던지는 사람)</b>입니다. <b>W(위) / S(아래)</b>로 던질 높이를 고릅니다.</li>
+          <li>플레이어 2는 <b>박</b>입니다. 방향키 <b>↑ / ↓</b>로 피할 방향을 고릅니다.</li>
+          <li>“3, 2, 1” 카운트가 끝나면 두 사람이 <b>동시에</b> 방향을 하나씩 선택합니다.</li>
+          <li>두 방향이 <b>같으면 박이 맞고</b>, <b>다르면 피합니다</b>.</li>
+          <li>먼저 <b>3점</b>을 내는 쪽이 승리합니다.</li>
+        </ul>
+        <button class="menu-btn" id="menuBack" type="button">뒤로</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro hide" id="intro">
+    <div class="intro-card">
+      <div class="intro-badge">운동회 이야기</div>
+      <p class="intro-text" id="introText"></p>
+      <div class="intro-dots" id="introDots"></div>
+      <div class="intro-actions">
+        <button class="intro-skip" id="introSkip" type="button">건너뛰기</button>
+        <button class="intro-next" id="introNext" type="button">다음 ▶</button>
+      </div>
+      <div class="intro-hint">클릭 또는 스페이스로 계속</div>
+    </div>
+  </div>
+
+  <div class="ending hide" id="ending">
+    <div class="ending-card">
+      <div class="notice">
+        <div class="notice-head">이웃 민원 안내</div>
+        <p class="notice-text">운동회 소리가 너무 커서 이웃들이 민원을 넣었습니다.<br>조용히 진행해 주세요.</p>
+      </div>
+      <div class="ending-badge">운동회 종료</div>
+      <h2 class="ending-title">무승부!</h2>
+
+      <div class="principal">
+        <div class="principal-avatar">
+          <svg viewBox="0 0 100 120" role="img" aria-label="교장선생님">
+            <path d="M16 120 C16 94 32 84 50 84 C68 84 84 94 84 120 Z" fill="#2f4a66"/>
+            <path d="M40 86 L50 100 L60 86 L55 82 L45 82 Z" fill="#f4f7fb"/>
+            <path d="M50 90 L55 98 L50 112 L45 98 Z" fill="#c0392b"/>
+            <rect x="44" y="72" width="12" height="14" rx="4" fill="#eeb98f"/>
+            <circle cx="24" cy="50" r="6" fill="#f1c39b"/>
+            <circle cx="76" cy="50" r="6" fill="#f1c39b"/>
+            <circle cx="50" cy="48" r="27" fill="#f7d2ac"/>
+            <path d="M23 44 C23 22 38 15 50 15 C62 15 77 22 77 44 C70 33 62 30 50 30 C38 30 30 33 23 44 Z" fill="#cdd3da"/>
+            <path d="M32 40 Q39 36 46 40" fill="none" stroke="#9aa3ad" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M54 40 Q61 36 68 40" fill="none" stroke="#9aa3ad" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="39" cy="49" r="9" fill="none" stroke="#3a4a5a" stroke-width="2.6"/>
+            <circle cx="61" cy="49" r="9" fill="none" stroke="#3a4a5a" stroke-width="2.6"/>
+            <line x1="48" y1="49" x2="52" y2="49" stroke="#3a4a5a" stroke-width="2.6"/>
+            <circle cx="39" cy="49" r="3" fill="#2b3642"/>
+            <circle cx="61" cy="49" r="3" fill="#2b3642"/>
+            <path d="M41 62 Q50 68 59 62" fill="none" stroke="#a06a45" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="31" cy="57" r="3" fill="#f2a98c" opacity="0.7"/>
+            <circle cx="69" cy="57" r="3" fill="#f2a98c" opacity="0.7"/>
+          </svg>
+        </div>
+        <div class="principal-speech">
+          <div class="principal-name">교장선생님</div>
+          <p class="ending-text">치열한 승부끝에...<br>이번 운동회는 플레이어의 상대적 박탈감을 느낄수도 있으니<br>무승부로 끝낸다는 교장선생님의 말씀으로 종료하겠습니다.<br>모두 즐거웠으니 된 거 아닐까요?</p>
+        </div>
+      </div>
+      <div class="ending-actions">
+        <button class="ending-continue" id="endingContinue" type="button">계속 ▶</button>
+      </div>
+      <div class="ending-hint">스페이스: 계속</div>
+    </div>
+  </div>
+
+  <div class="trueend hide" id="trueend">
+    <div class="trueend-card">
+      <div class="trueend-badge">진 엔딩</div>
+      <div class="trueend-pot">
+        <svg viewBox="0 0 120 120" role="img" aria-label="박 팩맨">
+          <defs>
+            <radialGradient id="pacPotGrad" cx="38%" cy="34%" r="72%">
+              <stop offset="0%" stop-color="#6ba6e0"/>
+              <stop offset="60%" stop-color="#2f6fb5"/>
+              <stop offset="100%" stop-color="#1c4a82"/>
+            </radialGradient>
+          </defs>
+          <g stroke-linecap="round" stroke-width="7">
+            <line x1="60" y1="60" x2="30" y2="20" stroke="#e23b2e"/>
+            <line x1="60" y1="60" x2="16" y2="44" stroke="#f2c521"/>
+            <line x1="60" y1="60" x2="14" y2="72" stroke="#f4f4f4"/>
+            <line x1="60" y1="60" x2="30" y2="102" stroke="#e23b2e"/>
+            <line x1="60" y1="60" x2="54" y2="110" stroke="#f2c521"/>
+            <line x1="60" y1="60" x2="44" y2="12" stroke="#f4f4f4"/>
+            <line x1="60" y1="60" x2="70" y2="14" stroke="#e23b2e"/>
+          </g>
+          <circle cx="60" cy="60" r="42" fill="url(#pacPotGrad)" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
+          <path d="M60 60 L108 34 L108 86 Z" fill="#fffdf7"/>
+          <ellipse cx="43" cy="35" rx="9" ry="14" fill="rgba(255,255,255,0.22)"/>
+          <circle cx="67" cy="37" r="5.5" fill="#10263d"/>
+        </svg>
+      </div>
+      <div class="trueend-bubble">"드디어 승부가 났다 이거지!"</div>
+      <p class="trueend-text" id="trueendText"></p>
+      <button class="trueend-restart" id="trueendRestart" type="button">다시 하기</button>
+      <div class="trueend-hint">스페이스로 다시 하기</div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+<script src="../../back-to-list.js"></script>
+</body>
+</html>

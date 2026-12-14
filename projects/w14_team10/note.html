@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>길잡이 노트 — 꽃이 지기 전에</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="note-page">
+  <div class="note-toolbar no-print">
+    <div>
+      <strong>길잡이 노트</strong>
+      <span>안전한 골목이 적혀 있어요. 아이에게 이 화면을 보여 주지 마세요.</span>
+    </div>
+    <div class="note-toolbar-actions">
+      <button id="btnPrint" class="btn primary" type="button">인쇄하기</button>
+      <a class="btn ghost" href="index.html">골목으로</a>
+    </div>
+  </div>
+
+  <main id="notePaper" class="note-paper">
+    <header class="note-head">
+      <p class="note-kicker">꽃이 지기 전에 · 어두운 골목 · 길잡이 전용</p>
+      <h1>길잡이 노트</h1>
+      <p class="note-lede">
+        아이가 말한 표식 <strong>세 개</strong>로 안전한 골목을 찾고,
+        방해물의 표식 <strong>하나</strong>로 막을 도구를 알려 주세요.
+        표식은 <strong>왼쪽부터 순서대로</strong> 읽습니다. 화면을 보지 않아도 안내할 수 있어요.
+      </p>
+      <div class="note-rules">
+        <p><b>표식 읽기</b> 모양과 이름을 함께 불러요. 색이 달라도 모양으로 구분해요.</p>
+        <p><b>안전한 골목</b> 아래 표에서 표식 세 개를 찾아 길을 알려 주세요.</p>
+        <p><b>방해물 도구</b> 표식 옆의 도구를 찾아 “성냥!”처럼 외쳐 주세요.</p>
+      </div>
+    </header>
+
+    <section class="note-legend" aria-labelledby="legendTitle">
+      <h2 id="legendTitle">표식 · 이름 · 도구</h2>
+      <ul id="legend" class="legend-list"></ul>
+    </section>
+
+    <section class="note-table-wrap" aria-labelledby="tableTitle">
+      <h2 id="tableTitle">표식 조합과 안전한 골목</h2>
+      <table class="note-table">
+        <caption>표식은 왼쪽부터 순서대로 읽습니다. 안전한 골목은 조합마다 하나뿐이에요.</caption>
+        <thead>
+          <tr>
+            <th scope="col">번호</th>
+            <th scope="col">표식 순서 (왼쪽부터)</th>
+            <th scope="col">안전한 골목</th>
+          </tr>
+        </thead>
+        <tbody id="noteRows"></tbody>
+      </table>
+      <p class="note-foot">
+        이 노트에는 골목의 표식 조합과 방해물을 막을 도구가 모두 적혀 있어요.
+        인쇄해서 길잡이가 소리 내어 안내해 주세요. 이 쪽지는 아이의 손에 닿으면 안 됩니다.
+      </p>
+    </section>
+  </main>
+
+  <script src="puzzles.js"></script>
+  <script src="note.js"></script>
+<script src="../../back-to-list.js"></script>
+</body>
+</html>

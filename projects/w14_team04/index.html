@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>베팅 실뜨기</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>베팅 실뜨기</h1>
+      <span class="sub">상대의 선택을 맞혀 먼저 20점</span>
+    </div>
+    <div class="top-actions">
+      <button id="soundBtn" class="ghost" type="button">소리 켜기</button>
+      <button id="rulesBtn" class="ghost" type="button">규칙</button>
+      <button id="restartBtn" class="ghost" type="button">새 게임</button>
+    </div>
+  </header>
+
+  <div class="trap-hint">
+    <span class="trap-dot"></span>
+    상대의 선택에 베팅 · 먼저 20점 · 함정은 속담 퀴즈
+  </div>
+
+  <div class="hud">
+    <div class="player p1" id="panelP1">
+      <div class="p-name">1P</div>
+      <div class="p-score" data-score>?</div>
+    </div>
+
+    <div class="turn-badge" id="turnBadge">예측 중</div>
+
+    <div class="player p2" id="panelP2">
+      <div class="p-name">2P</div>
+      <div class="p-score" data-score>?</div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <svg id="web" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-label="실뜨기 매듭판"></svg>
+    <div class="stage-caption" id="stageCaption"></div>
+  </div>
+
+  <div class="choice">
+    <div class="choice-head" id="choiceHead"></div>
+    <div class="options" id="options"></div>
+  </div>
+
+  <div class="bottom">
+    <div class="legend" id="legend"></div>
+    <div class="log" id="log"></div>
+  </div>
+
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<div class="modal hidden" id="setupModal">
+  <div class="modal-card setup-card" id="setupContent"></div>
+</div>
+
+<div class="modal hidden" id="handoffModal">
+  <div class="modal-card handoff-card" id="handoffContent"></div>
+</div>
+
+<div class="modal hidden" id="trapModal">
+  <div class="modal-card trap-card" id="trapContent"></div>
+</div>
+
+<div class="modal hidden" id="modal">
+  <div class="modal-card" id="modalContent"></div>
+</div>
+
+<script src="audio.js"></script>
+<script src="game.js"></script>
+<script src="../../back-to-list.js"></script>
+</body>
+</html>

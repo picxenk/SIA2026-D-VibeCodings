@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>무궁화 꽃이 피었습니다 · AI 안경 부정행위</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="stage">
+    <div class="frame" id="frame">
+      <canvas id="game" width="960" height="640" aria-label="교실에서 벌어지는 2인 정지 게임 화면"></canvas>
+
+      <div class="overlay" id="menu">
+        <div class="panel">
+          <p class="eyebrow">AI 안경 부정행위 대작전 · 2인 레이스</p>
+          <h1>무궁화 꽃이<br />피었습니다</h1>
+          <p class="lead">
+            감독관이 흑판을 보는 동안 몰래 다가가<br />
+            <strong>정답을 제출</strong>하세요. 돌아보면 <strong>즉시 정지!</strong>
+          </p>
+          <ul class="rules">
+            <li><span class="dot blue"></span> 감독관이 돌아보면 반드시 멈추기</li>
+            <li><span class="dot red"></span> 움직이다 걸리면 시작점으로 되돌아감</li>
+            <li><span class="dot gold"></span> 먼저 제출한 사람이 만점!</li>
+          </ul>
+          <div class="controls">
+            <div class="ctrl p1"><span class="who">P1</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+            <div class="ctrl p2"><span class="who">P2</span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div>
+          </div>
+          <button id="startBtn" class="primary">시험 시작</button>
+          <p class="foot">키보드 2인 플레이 · M 으로 소리 켜기/끄기</p>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="result">
+        <div class="panel">
+          <p class="eyebrow">만점 달성</p>
+          <h1 id="resultTitle">P1 만점!</h1>
+          <p class="lead" id="resultBody"></p>
+          <button id="againBtn" class="primary">다시 하기 (R)</button>
+          <p class="foot" id="resultFoot"></p>
+        </div>
+      </div>
+
+      <button id="muteBtn" class="mute" title="소리 켜기/끄기" aria-label="소리 켜기/끄기">🔊</button>
+    </div>
+    <p class="page-foot">감독관이 돌아볼 때 움직이면 바로 적발됩니다 · 바닐라 JS/HTML</p>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

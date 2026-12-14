@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>무궁화 꽃이 피었습니다 · AI 안경 컨닝 대작전</title>
+  <link rel="stylesheet" href="style.css?v=2" />
+</head>
+<body>
+  <main class="stage">
+    <div class="frame" id="frame">
+      <canvas id="game" width="960" height="640" aria-label="탑뷰 교실에서 AI 안경을 찾아 전달하는 2인 협동 게임 화면"></canvas>
+
+      <div class="overlay" id="menu">
+        <div class="panel">
+          <p class="eyebrow">AI 안경 컨닝 대작전 · 2인 협동</p>
+          <h1>무궁화 꽃이<br />피었습니다</h1>
+          <p class="lead">
+            P1은 AI 안경을 찾아 헤매고,<br />
+            P2는 산수 시험을 통과해야 합니다.
+          </p>
+
+          <div class="roles">
+            <div class="role p1">
+              <span class="role-tag">P1 · 러너</span>
+              <p>WASD로 교실을 뒤져<br />AI 안경을 찾아 P2에게 전달</p>
+              <div class="keys">
+                <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd class="wide">E</kbd>
+              </div>
+            </div>
+            <div class="role p2">
+              <span class="role-tag">P2 · 수험생</span>
+              <p>숫자키로 정답 입력<br />Enter로 제출</p>
+              <div class="keys">
+                <kbd>0-9</kbd><kbd class="wide">Enter</kbd><kbd class="wide">⌫</kbd>
+              </div>
+            </div>
+          </div>
+
+          <ul class="rules">
+            <li><span class="dot blue"></span> P1은 교실을 뒤져 AI 안경을 찾는다</li>
+            <li><span class="dot red"></span> P2는 제한 시간 안에 산수 3문제를 푼다</li>
+            <li><span class="dot gold"></span> 안경을 쓴 P2는 정답을 바로 볼 수 있다</li>
+            <li><span class="dot red"></span> 감시 중 안경을 건네면 즉시 게임 오버!</li>
+            <li><span class="dot blue"></span> 감시 중 이동하면 시간 패널티</li>
+          </ul>
+
+          <button id="startBtn" class="primary">시험 시작</button>
+          <p class="foot">키보드 2인 플레이 · M 소리 · R 재시작</p>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="result">
+        <div class="panel">
+          <p class="eyebrow" id="resultEyebrow">결과</p>
+          <h1 id="resultTitle">결과</h1>
+          <p class="lead" id="resultBody"></p>
+          <button id="againBtn" class="primary">다시 하기 (R)</button>
+          <p class="foot" id="resultFoot"></p>
+        </div>
+      </div>
+
+      <button id="muteBtn" class="mute" title="소리 켜기/끄기" aria-label="소리 켜기/끄기">🔊</button>
+    </div>
+    <p class="page-foot">P1: WASD 이동 · E 상호작용&nbsp;&nbsp;|&nbsp;&nbsp;P2: 숫자 입력 · Enter 제출</p>
+  </main>
+
+  <script src="game.js?v=5"></script>
+</body>
+</html>

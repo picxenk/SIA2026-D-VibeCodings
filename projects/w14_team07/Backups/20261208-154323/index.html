@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>등 위의 두 사람 — 토끼와 자라</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <div id="hud">
+    <div class="hud-top-wrap">
+    <div class="fight-top">
+      <div class="fighter-hud left">
+        <div class="hud-name-row">
+          <span class="hud-name rabbit-name">토끼</span>
+          <span id="pipsRabbit" class="pips"></span>
+        </div>
+        <div class="health"><div id="hpRabbit" class="health-fill"></div></div>
+        <div class="meter"><div id="meterRabbit" class="meter-fill"></div></div>
+      </div>
+
+      <div class="center-clock">
+        <div id="roundLabel" class="round-label">ROUND 1</div>
+        <div id="roundTimer" class="round-timer">60</div>
+      </div>
+
+      <div class="fighter-hud right">
+        <div class="hud-name-row">
+          <span id="pipsTurtle" class="pips"></span>
+          <span class="hud-name turtle-name">자라</span>
+        </div>
+        <div class="health"><div id="hpTurtle" class="health-fill"></div></div>
+        <div class="meter"><div id="meterTurtle" class="meter-fill"></div></div>
+      </div>
+    </div>
+
+      <div class="liver-strip">
+        <span id="liverLandPct" class="liver-side land">육지 50%</span>
+        <div class="liver-track">
+          <div id="liverLand" class="liver-fill land"></div>
+          <div id="liverSea" class="liver-fill sea"></div>
+          <div id="liverMarker" class="liver-marker"><span>간</span></div>
+        </div>
+        <span id="liverSeaPct" class="liver-side sea">바다 50%</span>
+      </div>
+    </div>
+
+    <div id="announce" class="announce"></div>
+    <div id="storyLine" class="story-line"></div>
+
+    <div class="controls-hint">
+      <span>토끼 · A/D · W 점프 · S 방어 · F/G 공격 · T 맞잡기 · R 당근 휘두르기(필살)</span>
+      <span>자라 · ←/→ · ↑ 점프 · ↓ 방어 · J/K 공격 · O 맞잡기 · L 등 굴리기(필살)</span>
+    </div>
+  </div>
+
+  <div id="startScreen" class="screen">
+    <div class="panel">
+      <div class="kicker">격투 · 2인 대전 · 기후 이야기</div>
+      <h1 class="title">등 위의 두 사람</h1>
+      <p class="lede">병든 바다가 육지의 마지막 생명(간)을 빼앗으려 한다. 토끼는 지키려 하고, 자라는 가져가려 한다. 둘 다 원하는 것을 얻기 위해 피 터지게 싸운다.</p>
+
+      <div class="roster">
+        <div class="fighter-card rabbit">
+          <div class="fc-name">토끼 · 육지</div>
+          <div class="fc-desc">빠르고 가볍다. 연타와 맞잡기로 몰아붙인다.</div>
+          <div class="fc-keys">A/D 이동 · W 점프 · S 방어<br>F 펀치 · G 킥 · T 맞잡기<br>R <b>당근 휘두르기</b> (필살기)</div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="fighter-card turtle">
+          <div class="fc-name">자라 · 바다</div>
+          <div class="fc-desc">느리지만 묵직하다. 한 방과 돌진이 강하다.</div>
+          <div class="fc-keys">←/→ 이동 · ↑ 점프 · ↓ 방어<br>J 펀치 · K 킥 · O 맞잡기<br>L <b>등 굴리기</b> (필살기)</div>
+        </div>
+      </div>
+
+      <p class="hint-line">가까이서 <b>T/O 맞잡기</b> → <b>F/J 연타</b>로 상대를 던진다. 기가 가득 차면 <b>필살기</b>(방어 불가, 체력 30% 이하 즉시 KO). 라운드 60초 · 3판 2선승. <b>간을 차지하는 쪽이 이긴다.</b></p>
+      <button id="startBtn" class="cta" type="button">대전 시작 <span>Enter</span></button>
+    </div>
+  </div>
+
+  <div id="endScreen" class="screen hidden">
+    <div class="panel end-panel">
+      <div id="endTag" class="end-tag">—</div>
+      <h1 id="endTitle" class="title">—</h1>
+      <p id="endText" class="lede"></p>
+      <div id="scoreLine" class="score-line"></div>
+      <div class="aftermath-label">남겨진 것</div>
+      <div id="aftermath" class="aftermath"></div>
+      <button id="replayBtn" class="cta" type="button">다시 대전 <span>Enter</span></button>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자승자박: 엉킨 손</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>自繩自縛</h1>
+      <span class="sub">협동실뜨기 · 엉킨 손</span>
+    </div>
+    <div class="top-actions">
+      <button id="rulesBtn" class="ghost" type="button">규칙</button>
+      <button id="restartBtn" class="ghost" type="button">새 게임</button>
+    </div>
+  </header>
+
+  <div class="tension-bar">
+    <div class="tension-head">
+      <span>함정까지</span>
+      <strong><b id="trapIn">?</b> 수</strong>
+    </div>
+    <div class="tension-track">
+      <div class="tension-fill" id="trapFill"></div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="player p1" id="panelP1">
+      <div class="p-name">1P</div>
+      <div class="p-score" data-score>0</div>
+    </div>
+
+    <div class="turn-badge" id="turnBadge">예측 중</div>
+
+    <div class="player p2" id="panelP2">
+      <div class="p-name">2P</div>
+      <div class="p-score" data-score>0</div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <svg id="web" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet" aria-label="실뜨기 매듭판"></svg>
+    <div class="stage-caption" id="stageCaption"></div>
+  </div>
+
+  <div class="choice">
+    <div class="choice-head" id="choiceHead"></div>
+    <div class="options" id="options"></div>
+  </div>
+
+  <div class="bottom">
+    <div class="legend" id="legend"></div>
+    <div class="log" id="log"></div>
+  </div>
+
+</div>
+
+<div class="modal hidden" id="setupModal">
+  <div class="modal-card setup-card" id="setupContent"></div>
+</div>
+
+<div class="modal hidden" id="modal">
+  <div class="modal-card" id="modalContent"></div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>

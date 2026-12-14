@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="한 명은 화면 속 아이를 움직이고, 한 명은 낡은 길잡이 노트를 읽으며 말로 협력해 어두운 골목을 빠져나가는 2인용 웹 게임.">
+  <title>꽃이 지기 전에 — 어두운 골목의 2인 협동 게임</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+    <!-- ───────────── 시작 화면 ───────────── -->
+    <section id="screen-start" class="screen start-screen" tabindex="-1" aria-labelledby="gameTitle">
+      <header class="masthead">
+        <span class="brand">꽃이 지기 전에 <span class="brand-mark" aria-hidden="true">✿</span></span>
+        <span class="badge">2인 협동 · 어두운 골목</span>
+      </header>
+
+      <div class="hero">
+        <div class="hero-main">
+          <p class="eyebrow">해가 진 뒤, 집으로 가는 길</p>
+          <h1 id="gameTitle">꽃이 지기 전에</h1>
+          <p class="lede">
+            골목 입구의 마지막 꽃잎이 떨어지기 전에 집에 도착해야 해.
+            가로등이 켜진 동안만 발을 내딛고, 불이 꺼지면 <strong>숨을 멈춰.</strong>
+            골목 끝에서 무언가가 고개를 돌린다.
+          </p>
+          <div class="hero-actions">
+            <button id="btnStart" class="btn primary xl" type="button">골목으로 들어가기</button>
+            <a class="btn secondary xl" href="note.html" target="_blank" rel="noopener">길잡이 노트 인쇄</a>
+          </div>
+          <p class="microcopy">노트에만 안전한 골목이 적혀 있어요. 아이에게 노트나 화면을 보여 주지 마세요.</p>
+          <p class="content-warning">⚠ 갑작스러운 화면과 큰 소리가 나옵니다. 게임 중 ‘소리 끄기’로 음향을 끌 수 있어요.</p>
+          <button id="btnIntroAgain" class="text-link" type="button">2인 역할 · 촬영 안내 다시 보기</button>
+        </div>
+
+        <aside class="roles" aria-label="역할 안내">
+          <h2 class="sr-only">역할 안내</h2>
+          <article class="role-card runner-role">
+            <span class="role-emoji" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="24" cy="14" r="7"></circle>
+                <path d="M17 34c0-8 3-13 7-13s7 5 7 13l-2 10h-3l-1-8h-2l-1 8h-3Z"></path>
+                <path d="M16 27c4-2 12-2 16 0" stroke-width="3.4"></path>
+                <path d="M18 44l1-4M30 44l-1-4"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>아이 · 달리는 사람</h3>
+              <p>화면 앞에서 아이를 움직여요.</p>
+              <ul>
+                <li>가로등과 벽의 표식을 <b>말로</b> 설명해요.</li>
+                <li>안전한 골목을 고르고, 방해물에는 <b>도구</b>를 써요.</li>
+                <li>움직임은 <kbd>Space</kbd> · <kbd>←</kbd> <kbd>→</kbd> · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></li>
+              </ul>
+            </div>
+          </article>
+          <article class="role-card keeper-role">
+            <span class="role-emoji" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="16" cy="24" r="8"></circle>
+                <circle cx="16" cy="24" r="3"></circle>
+                <path d="M24 24h18M36 24v7M42 24v5"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>길잡이</h3>
+              <p>낡은 노트만 보고 안내해요.</p>
+              <ul>
+                <li>화면은 보지 않아도 돼요.</li>
+                <li>들은 표식의 <b>안전한 골목</b>을 찾아요.</li>
+                <li>아이 대신 조작하지 않아요.</li>
+              </ul>
+            </div>
+          </article>
+        </aside>
+      </div>
+
+      <section class="howto" aria-labelledby="howtoTitle">
+        <div class="howto-head">
+          <h2 id="howtoTitle">골목을 지나는 법</h2>
+          <div class="keys" aria-label="키보드 조작">
+            <span><kbd>Space</kbd> 앞으로</span>
+            <span><kbd>←</kbd><kbd>→</kbd> 골목 고르기</span>
+            <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 도구 고르기</span>
+          </div>
+        </div>
+        <ol class="steps">
+          <li><span class="step-num">1</span><span>노트를 인쇄해 <b>길잡이</b>에게 건네요.</span></li>
+          <li><span class="step-num">2</span><span>가로등이 <b>켜진 동안</b>에만 한 걸음씩. 불이 꺼지면 얼음.</span></li>
+          <li><span class="step-num">3</span><span>갈림길에서는 표식 <b>세 개</b>로 안전한 골목을 찾아요. 방해물에서는 표식 <b>하나</b>로 쓸 도구를 찾아요.</span></li>
+          <li><span class="step-num">4</span><span>심장은 세 개. 불이 꺼졌는데 움직이거나, 길이나 도구를 틀리면 하나씩 멈춰요.</span></li>
+        </ol>
+      </section>
+
+      <p class="callout">
+        혼자 화면을 보며 답을 찾는 게임이 아니에요.
+        <strong>말이 끊기면, 골목이 너를 삼킨다.</strong><br>
+        막히면 게임 중 <b>STOP · 설명서</b>를 눌러 두 사람이 함께 읽을 수 있어요.
+      </p>
+    </section>
+
+    <!-- ───────────── 플레이 화면 ───────────── -->
+    <section id="screen-play" class="screen play-screen" tabindex="-1" hidden aria-labelledby="playTitle">
+      <header class="play-head">
+        <span class="brand small">꽃이 지기 전에 <span class="brand-mark" aria-hidden="true">✿</span></span>
+        <h1 id="playTitle" class="sr-only">골목 탈출 진행</h1>
+        <div class="play-head-actions">
+          <button id="btnHelp" class="btn stop small" type="button">STOP · 설명서</button>
+          <button id="btnSound" class="btn ghost small" type="button" aria-pressed="true">소리 끄기</button>
+          <button id="btnQuit" class="btn ghost small" type="button">그만두기</button>
+        </div>
+      </header>
+
+      <div class="hud">
+        <div class="hud-card">
+          <span class="hud-label">남은 심장</span>
+          <div id="hearts" class="hearts" role="img" aria-label="남은 심장 3개"></div>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">걸린 시간</span>
+          <strong id="timer" class="hud-value">00:00</strong>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">골목 진행</span>
+          <strong id="progressLabel" class="hud-value">골목 입구</strong>
+        </div>
+      </div>
+
+      <div id="lightBanner" class="light-banner is-green" role="status" aria-live="polite" aria-atomic="true">
+        <div class="light-main">
+          <div id="lightIcon" class="light-icon" aria-hidden="true"></div>
+          <div class="light-text">
+            <p class="light-kicker">지금</p>
+            <h2 id="lightTitle">가로등이 켜졌다</h2>
+            <p id="lightSub" class="light-sub">지금이야. 발소리를 죽이고 앞으로.</p>
+          </div>
+        </div>
+        <p id="lightWarn" class="light-warn" hidden></p>
+      </div>
+
+      <div class="arena">
+        <div class="scene" id="scene">
+          <div class="alley-deco" aria-hidden="true">
+            <span class="lamp"><span class="lamp-wire"></span><span class="lamp-glow"></span><span class="lamp-bulb"></span></span>
+            <span class="window"></span>
+            <span class="pipe pipe-a"></span>
+            <span class="pipe pipe-b"></span>
+            <span class="poster poster-a"></span>
+            <span class="poster poster-b"></span>
+            <span class="scratches"></span>
+            <span class="puddle"></span>
+            <span class="stain stain-a"></span>
+            <span class="stain stain-b"></span>
+            <span class="wall-warning">뒤를 보지 마</span>
+            <svg class="blood-smear" viewBox="0 0 120 130" aria-hidden="true">
+              <path d="M51 6c22 0 39 13 43 31 3 14-5 23-14 25l-3 24c0 5-8 5-8 0l-2-23-9 2-1 31c0 5-8 5-8 0l-2-31c-13-4-20-14-18-30C31 17 39 6 51 6Z" fill="#4b0c10"></path>
+            </svg>
+          </div>
+
+          <div class="chaser-block">
+            <span class="chaser-name">그것</span>
+            <div class="chaser" id="chaser">
+              <svg viewBox="0 0 160 200" role="img" aria-label="골목 끝에 서 있는 길쭉한 그림자">
+                <ellipse cx="80" cy="192" rx="44" ry="6" fill="#000" opacity=".75"></ellipse>
+                <path d="M56 190c2-40 8-64 24-64s22 24 24 64Z" fill="#0b090c" stroke="#241a1f" stroke-width="2"></path>
+                <path d="M64 136c-20 10-30 28-32 48M96 136c20 10 30 28 32 48" fill="none" stroke="#0b090c" stroke-width="11" stroke-linecap="round"></path>
+                <path d="M34 178l-6 13M42 182l-4 12M118 178l6 13M110 182l4 12" fill="none" stroke="#0b090c" stroke-width="4" stroke-linecap="round"></path>
+                <path d="M80 26c-20 0-33 16-33 37 0 20 14 33 33 33s33-13 33-33c0-21-13-37-33-37Z" fill="#0c090d" stroke="#241a1f" stroke-width="2"></path>
+                <path d="M52 50c4-16 14-25 28-25s24 9 28 25" fill="none" stroke="#2e2025" stroke-width="2"></path>
+                <g class="eyes eyes-closed" fill="none" stroke="#3a2a2e" stroke-width="2.4" stroke-linecap="round">
+                  <path d="M62 62h12"></path>
+                  <path d="M86 62h12"></path>
+                </g>
+                <g class="eyes eyes-open" fill="#f1e4cd">
+                  <ellipse cx="66" cy="62" rx="7" ry="3.4"></ellipse>
+                  <ellipse cx="94" cy="62" rx="7" ry="3.4"></ellipse>
+                  <circle cx="66" cy="62" r="2.4" fill="#a92125"></circle>
+                  <circle cx="94" cy="62" r="2.4" fill="#a92125"></circle>
+                </g>
+                <path class="mouth mouth-sing" d="M72 82c6 3 10 3 16 0" fill="none" stroke="#3a2a2e" stroke-width="2.4" stroke-linecap="round"></path>
+                <g class="mouth mouth-shock">
+                  <path d="M68 80c4 10 20 10 24 0-4 4-20 4-24 0Z" fill="#2a0b0d" stroke="#7c2024" stroke-width="2"></path>
+                  <path d="M76 83l2 5 2-5M84 88l2-5" fill="none" stroke="#c7b6a4" stroke-width="2" stroke-linecap="round"></path>
+                </g>
+              </svg>
+            </div>
+            <p id="chaserCaption" class="chaser-caption">등을 돌린다</p>
+          </div>
+
+          <div class="track-wrap">
+            <div class="track" id="track">
+              <div class="track-inner" id="trackInner" role="progressbar" aria-label="집까지 남은 거리" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="rail" aria-hidden="true"></div>
+              </div>
+            </div>
+            <div class="track-legend" aria-hidden="true"><span>골목 입구</span><span>집</span></div>
+          </div>
+        </div>
+
+        <p id="feedback" class="feedback" role="status" aria-live="polite">가로등이 켜진 동안만 움직여. 불이 꺼지면 숨을 멈춰.</p>
+
+        <section id="checkpointPanel" class="checkpoint" hidden aria-labelledby="cpTitle">
+          <div class="cp-head">
+            <p id="cpKicker" class="eyebrow">갈림길 1 / 3 · 세 갈래 골목</p>
+            <h2 id="cpTitle">벽에 새겨진 표식 세 개</h2>
+            <p class="cp-sub">표식을 길잡이에게 말해. 안전한 골목은 쪽지에만 적혀 있어.</p>
+          </div>
+          <div id="clueRow" class="clue-row" aria-label="이번 갈림길의 표식"></div>
+          <div id="laneRow" class="lane-row" role="group" aria-label="세 갈래 골목 중 하나 고르기">
+            <button class="lane" type="button" data-lane="0" aria-pressed="false">
+              <span class="lane-path" aria-hidden="true">· · ·</span>
+              <span class="lane-name">왼쪽 골목</span>
+              <span class="lane-tag">선택됨</span>
+            </button>
+            <button class="lane" type="button" data-lane="1" aria-pressed="false">
+              <span class="lane-path" aria-hidden="true">· · ·</span>
+              <span class="lane-name">가운데 골목</span>
+              <span class="lane-tag">선택됨</span>
+            </button>
+            <button class="lane" type="button" data-lane="2" aria-pressed="false">
+              <span class="lane-path" aria-hidden="true">· · ·</span>
+              <span class="lane-name">오른쪽 골목</span>
+              <span class="lane-tag">선택됨</span>
+            </button>
+          </div>
+          <div class="cp-actions">
+            <button id="btnConfirmLane" class="btn primary xl" type="button">이 골목으로 간다 <kbd>Space</kbd></button>
+          </div>
+          <p class="cp-hint"><kbd>←</kbd><kbd>→</kbd> 로 고르고 <kbd>Space</kbd> 로 확정해요.</p>
+        </section>
+
+        <section id="hazardPanel" class="checkpoint hazard-panel" hidden aria-labelledby="hzTitle">
+          <div class="cp-head">
+            <p id="hzKicker" class="eyebrow hz-eyebrow">골목의 방해 1 / 3</p>
+            <h2 id="hzTitle">벽 속의 문이 부서지려 한다</h2>
+            <p id="hzSub" class="cp-sub">문틈에서 손톱이 긁히는 소리가 난다.</p>
+          </div>
+          <div class="hazard-stage">
+            <button id="hazardObject" class="hazard-object" type="button">
+              <span class="hazard-door" aria-hidden="true"></span>
+              <span class="hazard-mark" aria-hidden="true">
+                <span id="hzClueIcon" class="hz-icon"></span>
+                <span id="hzClueName" class="hz-name">눈</span>
+              </span>
+              <span class="hazard-knock" aria-hidden="true">쿵... 쿵...</span>
+            </button>
+            <div class="hazard-copy">
+              <p class="hazard-ask">표식을 길잡이에게 말해. 쪽지에서 맞는 <strong>도구</strong>를 찾아.</p>
+              <p class="hazard-warn">맞지 않는 도구를 쓰면, 문이 열린다.</p>
+            </div>
+          </div>
+          <div id="toolRow" class="tool-row" role="group" aria-label="도구 선택"></div>
+          <p class="cp-hint">도구를 고른 뒤 표식이 새겨진 곳을 클릭하거나, 표식 버튼을 선택하고 <kbd>Enter</kbd>를 누르세요.</p>
+        </section>
+
+        <div class="controls" aria-label="게임 조작 버튼">
+          <button id="btnLeft" class="btn key-btn" type="button" disabled title="갈림길에서만 골목을 고를 수 있어요">← 왼쪽 골목</button>
+          <button id="btnForward" class="btn primary forward-btn" type="button">앞으로 <kbd>Space</kbd></button>
+          <button id="btnRight" class="btn key-btn" type="button" disabled title="갈림길에서만 골목을 고를 수 있어요">오른쪽 골목 →</button>
+        </div>
+        <p id="controlHint" class="microcopy center">Space나 ↑를 한 번씩 눌러 한 걸음씩 움직여요.</p>
+      </div>
+    </section>
+
+    <!-- ───────────── 결과 화면 ───────────── -->
+    <section id="screen-result" class="screen result-screen" tabindex="-1" hidden aria-labelledby="resultTitle">
+      <div id="resultCard" class="result-card success">
+        <div id="resultEmblem" class="result-emblem" aria-hidden="true">✿</div>
+        <p id="resultKicker" class="eyebrow">문이 열렸다</p>
+        <h1 id="resultTitle">집에 도착했다</h1>
+        <p id="resultMessage" class="result-message"></p>
+        <div class="result-stats">
+          <div><span>걸린 시간</span><strong id="resultTime">00:00</strong></div>
+          <div><span>남은 심장</span><strong id="resultHearts">3 / 3</strong></div>
+          <div><span>지난 갈림길</span><strong id="resultGates">3 / 3</strong></div>
+        </div>
+        <div class="hero-actions center-actions">
+          <button id="btnRetry" class="btn primary xl" type="button">다시 도전</button>
+          <button id="btnHome" class="btn secondary xl" type="button">시작 화면으로</button>
+        </div>
+        <p class="microcopy">다시 하면 골목의 표식이 새로 섞여요.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="introOverlay" class="intro-overlay" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="intro-card">
+      <div class="intro-top">
+        <span class="intro-badge">2인 협동 게임</span>
+        <span id="introStepLabel" class="intro-step-label">안내 1 / 3</span>
+      </div>
+
+      <div id="introRoleStep" class="intro-step">
+        <p class="eyebrow">혼자 하는 게임이 아닙니다</p>
+        <h1 id="introTitle">역할을 선택하세요</h1>
+        <p class="intro-lede">
+          화면 앞에 앉을 <b>플레이어(아이)</b>와, 쪽지를 들 <b>길잡이</b>를 정해 주세요.
+          두 사람은 말로만 정보를 주고받습니다. 8초 뒤 다음 안내로 넘어갑니다.
+        </p>
+        <div class="intro-roles">
+          <article class="intro-role">
+            <span class="intro-role-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="24" cy="14" r="7"></circle>
+                <path d="M17 34c0-8 3-13 7-13s7 5 7 13l-2 10h-3l-1-8h-2l-1 8h-3Z"></path>
+                <path d="M16 27c4-2 12-2 16 0" stroke-width="3.4"></path>
+              </svg>
+            </span>
+            <h2>플레이어 · 아이</h2>
+            <p>화면 앞에서 아이를 움직입니다.</p>
+            <p class="intro-role-key"><kbd>Space</kbd> 이동 · <kbd>←</kbd><kbd>→</kbd> 골목 선택</p>
+          </article>
+          <article class="intro-role">
+            <span class="intro-role-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="16" cy="24" r="8"></circle>
+                <circle cx="16" cy="24" r="3"></circle>
+                <path d="M24 24h18M36 24v7M42 24v5"></path>
+              </svg>
+            </span>
+            <h2>길잡이</h2>
+            <p>쪽지를 읽고 아이에게 길을 말합니다.</p>
+            <p class="intro-role-key">게임 조작은 하지 않습니다.</p>
+          </article>
+        </div>
+        <div class="intro-footer">
+          <p class="intro-timer">다음 안내까지 <strong id="roleCountdown">8</strong>초</p>
+          <button id="btnRoleDone" class="btn primary xl" type="button">역할을 정했어요</button>
+        </div>
+      </div>
+
+      <div id="introTurnStep" class="intro-step turn-step" hidden tabindex="-1">
+        <p class="eyebrow">지금부터 쪽지는 길잡이만 봅니다</p>
+        <h1 id="turnTitle">플레이어는<br>뒤를 돌아주세요</h1>
+        <p class="intro-lede turn-lede">
+          길잡이만 화면을 봐 주세요. 3초 뒤에 촬영용 쪽지가 나타납니다.
+        </p>
+        <div class="turn-count" aria-hidden="true">
+          <strong id="turnCountdown">3</strong>
+          <span>초</span>
+        </div>
+      </div>
+
+      <div id="introPhotoStep" class="intro-step" hidden>
+        <p class="eyebrow">길잡이만 화면을 봐 주세요</p>
+        <h1 id="photoTitle">길잡이만 쪽지를 촬영하세요</h1>
+        <p class="intro-lede">
+          아래 쪽지를 사진으로 찍어 두세요. 표식과 도구, 안전한 골목이 모두 적혀 있어요.
+          화면이 길면 스크롤하고, 필요하면 <b>잠시 멈춤</b>을 누르세요.
+        </p>
+        <div class="photo-meta">
+          <span class="photo-timer">촬영 시간 <strong id="photoCountdown">32</strong>초</span>
+          <div class="photo-meta-right">
+            <span id="photoPageLabel" class="photo-page-label">1 / 2</span>
+            <button id="btnPhotoPause" class="btn ghost small" type="button">잠시 멈춤</button>
+          </div>
+        </div>
+        <div id="photoSheet" class="photo-sheet" aria-live="polite"></div>
+        <div class="photo-actions">
+          <span id="photoDots" class="photo-dots" aria-hidden="true"><i></i><i></i></span>
+          <div class="photo-buttons">
+            <button id="btnPhotoDone" class="btn primary xl" type="button">사진을 다 찍었어요 · 바로 시작</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="helpOverlay" class="help-overlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+    <div class="help-card">
+      <header class="help-head">
+        <div>
+          <p class="help-kicker">STOP · 플레이어와 길잡이 모두 읽는 설명서</p>
+          <h1 id="helpTitle">이 게임은 2인 협동 게임입니다</h1>
+        </div>
+        <button id="btnHelpClose" class="btn primary xl" type="button">계속하기</button>
+      </header>
+      <p class="help-lead">
+        화면 앞 사람은 <b>플레이어(아이)</b>, 쪽지를 읽는 사람은 <b>길잡이</b>입니다.
+        둘이 말로 정보를 주고받아야 집에 도착할 수 있습니다. 게임은 STOP을 누른 동안 잠시 멈춥니다.
+      </p>
+      <div class="help-grid">
+        <section>
+          <h2>1. 플레이어</h2>
+          <ul>
+            <li>화면 속 아이를 움직입니다.<br><kbd>Space</kbd> 또는 <kbd>↑</kbd>로 한 걸음.</li>
+            <li>벽의 표식을 소리 내어 길잡이에게 설명합니다.</li>
+            <li>가로등이 <b>켜진 동안만</b> 움직입니다.</li>
+            <li>도구를 고를 때는 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>을 눌러도 됩니다.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>2. 길잡이</h2>
+          <ul>
+            <li>게임 화면을 직접 조작하지 않습니다.</li>
+            <li>인쇄하거나 촬영한 쪽지만 봅니다.</li>
+            <li>플레이어가 말한 표식을 찾아 <b>안전한 골목</b>이나 <b>도구</b>를 알려 줍니다.</li>
+            <li>쪽지의 정답을 플레이어에게 직접 보여 주지 않습니다.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>3. 가로등</h2>
+          <ul>
+            <li><b>켜짐:</b> “가로등이 켜졌다”일 때 한 걸음씩 이동합니다.</li>
+            <li><b>꺼짐:</b> “불이 꺼졌다”일 때는 얼음. 움직이면 심장을 잃습니다.</li>
+            <li>꺼지기 직전과 켜지기 직전에 화면에 경고가 나옵니다.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>4. 갈림길</h2>
+          <ul>
+            <li>표식 <b>세 개</b>가 나옵니다. 왼쪽부터 순서대로 길잡이에게 말합니다.</li>
+            <li>길잡이가 쪽지에서 찾은 안전한 골목을 <kbd>←</kbd> <kbd>→</kbd>로 고르고 <kbd>Space</kbd>로 확정합니다.</li>
+            <li>틀리면 심장을 하나 잃고 같은 자리에서 다시 도전합니다.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>5. 방해물</h2>
+          <ul>
+            <li>표식 <b>하나</b>가 나옵니다. 길잡이에게 표식을 말합니다.</li>
+            <li>쪽지에서 표식 옆의 도구를 찾아 알려 줍니다.</li>
+            <li><b>성냥 · 방울 · 사슬</b> 중 하나를 고른 뒤, 표식이 새겨진 문을 클릭합니다.</li>
+            <li>틀리면 심장을 하나 잃고 점프 스케어가 나타납니다.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>6. 심장과 다시 하기</h2>
+          <ul>
+            <li>심장은 3개입니다. 모두 잃으면 처음부터 다시 시작합니다.</li>
+            <li>화면 오른쪽 위에서 <b>소리 끄기</b>를 누를 수 있습니다.</li>
+            <li>길잡이 노트는 시작 화면의 <b>“길잡이 노트 인쇄”</b>에서 열 수 있습니다.</li>
+            <li>막히면 언제든 이 <b>STOP · 설명서</b>를 열어 두 사람이 함께 읽으세요.</li>
+          </ul>
+        </section>
+      </div>
+      <div class="help-foot">
+        <button id="btnHelpSound" class="btn secondary" type="button">소리 끄기</button>
+        <button id="btnHelpClose2" class="btn primary xl" type="button">게임으로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="scareOverlay" class="scare-overlay" hidden aria-hidden="true">
+    <svg class="scare-face" viewBox="0 0 400 400" fill="none" aria-hidden="true">
+      <path d="M200 16C106 16 44 92 44 196c0 108 64 188 156 188s156-80 156-188C356 92 294 16 200 16Z" fill="#080506" stroke="#2a0c10" stroke-width="3"></path>
+      <path d="M20 10l94 86M380 10l-94 86M8 250l80-20M392 250l-80-20" stroke="#4c0c10" stroke-width="14" opacity=".35" stroke-linecap="round"></path>
+      <ellipse cx="136" cy="176" rx="32" ry="23" fill="#f2e4cd"></ellipse>
+      <ellipse cx="264" cy="176" rx="32" ry="23" fill="#f2e4cd"></ellipse>
+      <circle cx="136" cy="178" r="11" fill="#b41e23"></circle>
+      <circle cx="264" cy="178" r="11" fill="#b41e23"></circle>
+      <path d="M136 198c-6 28-14 48-22 66M264 198c6 28 14 48 22 66" stroke="#4c0c10" stroke-width="6" stroke-linecap="round" opacity=".65"></path>
+      <path d="M126 292c20 26 128 26 148 0-17 37-131 37-148 0Z" fill="#210709" stroke="#7d2024" stroke-width="4"></path>
+      <path d="M143 294l8 17 8-17M164 296l7 19 8-19M186 298l7 19 7-19M208 296l8 19 7-19M231 294l8 17 8-17" stroke="#d3c0a9" stroke-width="4" stroke-linecap="round"></path>
+      <path d="M98 118c26-24 64-34 102-34s76 10 102 34" stroke="#2b1c20" stroke-width="10" stroke-linecap="round" opacity=".8"></path>
+    </svg>
+    <p id="scareText" class="scare-text">숨을 들켰다.</p>
+  </div>
+
+  <script src="puzzles.js"></script>
+  <script src="game.js"></script>
+<script src="../../back-to-list.js"></script>
+</body>
+</html>

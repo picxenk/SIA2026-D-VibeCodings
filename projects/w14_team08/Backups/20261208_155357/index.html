@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>기말고사 AI 안경 대작전</title>
+  <link rel="stylesheet" href="style.css?v=10" />
+</head>
+<body>
+  <main class="stage">
+    <div class="frame" id="frame">
+      <canvas id="game" width="960" height="640" aria-label="넓은 탑뷰 교실에서 두 학생이 AI 안경을 찾아 자리로 돌아오는 2인 협동 게임 화면"></canvas>
+
+      <div class="overlay" id="menu">
+        <div class="panel">
+          <p class="eyebrow">2인 협동 · 기말고사 컨닝 대작전</p>
+          <h1>기말고사 <span class="accent">AI 안경 대작전</span></h1>
+          <p class="lead">
+            두 사람 모두 AI 안경을 찾아 <strong>각자의 자리</strong>로 가져와야 합니다.
+          </p>
+
+          <div class="roles">
+            <div class="role p1">
+              <span class="role-tag">P1 · 러너</span>
+              <p>WASD 이동 · E로 열기</p>
+              <div class="keys">
+                <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd class="wide">E</kbd>
+              </div>
+            </div>
+            <div class="role p2">
+              <span class="role-tag">P2 · 러너</span>
+              <p>방향키 이동 · Enter로 열기</p>
+              <div class="keys">
+                <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd><kbd class="wide">Enter</kbd>
+              </div>
+            </div>
+          </div>
+
+          <ul class="rules">
+            <li><span class="dot blue"></span> AI 안경을 찾아 각자의 자리로!</li>
+            <li><span class="dot red"></span> 가짜 안경은 꽝! 열어봐야 안다</li>
+            <li><span class="dot gold"></span> 감시 중에는 반드시 자기 자리에</li>
+            <li><span class="dot red"></span> 자리 이탈 3회 = 부정행위 적발</li>
+            <li><span class="dot blue"></span> 두 사람 모두 성공하면 만점!</li>
+          </ul>
+
+          <button id="startBtn" class="primary">시험 시작</button>
+          <p class="foot">M 소리 · R 재시작 · 시작하면 인트로</p>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="result">
+        <div class="panel">
+          <p class="eyebrow" id="resultEyebrow">결과</p>
+          <h1 id="resultTitle">만점!</h1>
+          <p class="lead" id="resultBody"></p>
+          <button id="againBtn" class="primary">다시 도전 (R)</button>
+          <p class="foot" id="resultFoot"></p>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="ending">
+        <div class="ending-card">
+          <div class="ending-media">
+            <img id="endingImg" src="assets/press-conference.svg" alt="기자회견장에서 눈물을 흘리는 학생" />
+            <span class="breaking" id="endingBadge">속보</span>
+            <span class="flash" aria-hidden="true"></span>
+          </div>
+          <div class="ending-body">
+            <p class="eyebrow" id="endingEyebrow">기말고사 부정행위 스캔들</p>
+            <h2 id="endingTitle">부정행위 적발!</h2>
+            <p class="lead" id="endingText"></p>
+            <button id="endingRestart" class="primary">다시 도전 (R)</button>
+            <p class="foot" id="endingFoot">수많은 기자들 앞에서 눈물의 기자회견이 열렸다…</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="cutscene hidden" id="intro">
+        <img class="cutscene-img" id="introImg" src="assets/intro-exam.svg" alt="인트로 장면" />
+        <div class="cutscene-shade"></div>
+        <button class="cutscene-skip" id="skipIntro">건너뛰기</button>
+        <div class="cutscene-title hidden" id="introTitle">
+          <span class="cutscene-title-kicker">2인 협동 · 기말고사 컨닝 대작전</span>
+          <span class="cutscene-title-main">기말고사<br /><em>AI 안경 대작전</em></span>
+        </div>
+        <div class="cutscene-caption" id="introText"></div>
+        <div class="cutscene-progress" id="introDots"></div>
+        <div class="cutscene-hint" id="introHint">클릭 또는 Enter로 계속</div>
+      </div>
+
+      <button id="muteBtn" class="mute" title="소리 켜기/끄기" aria-label="소리 켜기/끄기">🔊</button>
+    </div>
+    <p class="page-foot">P1: WASD · E&nbsp;&nbsp;|&nbsp;&nbsp;P2: 방향키 · Enter&nbsp;&nbsp;|&nbsp;&nbsp;선생님이 돌아보면 자리로!</p>
+  </main>
+
+  <script src="game.js?v=9"></script>
+</body>
+</html>

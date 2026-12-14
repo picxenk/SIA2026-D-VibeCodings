@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>딱지치기 - 회사편 · ㈜딱지상사</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="intranet">
+    <div class="intranet-left">
+      <span class="logo-mark">DD</span>
+      <span class="company">㈜딱지상사 인트라넷</span>
+    </div>
+    <nav class="intranet-nav" aria-hidden="true">
+      <span>조직도</span>
+      <span>사원증</span>
+      <span>전자결재</span>
+      <span>휴가신청</span>
+      <span>급여명세</span>
+    </nav>
+    <span class="clock" id="officeClock">09:00</span>
+  </div>
+
+  <div class="app">
+    <header class="top">
+      <div class="title-group">
+        <div class="title-line">
+          <h1>딱지치기 - 회사편</h1>
+          <span class="chairman-badge">회장 김승범</span>
+        </div>
+        <p class="tagline">사내 비공식 품평회 · 힘 조절 한 번으로 인사고과가 바뀐다</p>
+      </div>
+      <div class="meta">
+        <span class="round" id="roundLabel">캐릭터 뽑기</span>
+        <button class="sound" id="soundBtn" type="button" aria-pressed="true" title="배경음 켜기/끄기">🔊 BGM</button>
+        <button class="reset" id="resetBtn" type="button">새 게임</button>
+      </div>
+    </header>
+
+    <div class="notice">
+      <span class="notice-tag">사내공지</span>
+      <span>이번 달 인사고과는 딱지치기 결과로 반영됩니다. 전 직원 필수 참석.</span>
+    </div>
+
+    <section class="ladder" aria-label="조직도">
+      <div class="section-title">조직도 <span>ORG CHART</span></div>
+      <div class="tier" data-tier="2">
+        <div class="tier-main">
+          <span class="tier-name">사장</span>
+          <span class="tier-meta">목표 폭 15% · 커서 1.0초 · 가산 +0%</span>
+        </div>
+        <div class="tier-tokens" id="tier-2"></div>
+      </div>
+      <div class="tier" data-tier="1">
+        <div class="tier-main">
+          <span class="tier-name">대리</span>
+          <span class="tier-meta">목표 폭 15% · 커서 0.68초 · 가산 +15%</span>
+        </div>
+        <div class="tier-tokens" id="tier-1"></div>
+      </div>
+      <div class="tier" data-tier="0">
+        <div class="tier-main">
+          <span class="tier-name">인턴</span>
+          <span class="tier-meta">목표 폭 15% · 커서 0.45초 · 가산 +30%</span>
+        </div>
+        <div class="tier-tokens" id="tier-0"></div>
+      </div>
+    </section>
+
+    <main class="arena">
+      <article class="card" id="card-0">
+        <div class="card-head">사원증 <span>EMPLOYEE ID</span></div>
+        <div class="avatar" id="avatar-0"><span class="avatar-face" id="avatarFace-0">?</span></div>
+        <div class="char-name" id="charName-0">캐릭터 미정</div>
+        <div class="char-tag" id="charTag-0">스페이스바로 뽑기</div>
+        <div class="card-top">
+          <span class="who p1">플레이어 1</span>
+          <span class="rank-badge" id="rankBadge-0" data-rank="0">인턴</span>
+        </div>
+        <div class="empno">사번 2026-001</div>
+        <div class="wins" id="wins-0" aria-label="승점"></div>
+        <div class="hearts" id="hearts-0" aria-label="목숨"></div>
+        <div class="power" id="power-0">–</div>
+        <div class="power-label">직전 강도</div>
+      </article>
+
+      <section class="stage">
+        <div class="stage-head">회의실 A <span>CONFERENCE ROOM</span></div>
+        <div class="ddakji" id="ddakji" aria-hidden="true"></div>
+        <p class="shot-msg" id="shotMsg" aria-live="polite"></p>
+        <p class="status" id="status">플레이어 1 — 스페이스바로 캐릭터와 시작 계급을 뽑으세요</p>
+        <div class="gauge" id="gauge">
+          <div class="zone" id="zone"></div>
+          <div class="cursor" id="cursor"></div>
+        </div>
+        <p class="gauge-meta" id="gaugeMeta">–</p>
+        <p class="hint" id="hint">SPACE — 캐릭터·계급 뽑기</p>
+      </section>
+
+      <article class="card" id="card-1">
+        <div class="card-head">사원증 <span>EMPLOYEE ID</span></div>
+        <div class="avatar" id="avatar-1"><span class="avatar-face" id="avatarFace-1">?</span></div>
+        <div class="char-name" id="charName-1">캐릭터 미정</div>
+        <div class="char-tag" id="charTag-1">스페이스바로 뽑기</div>
+        <div class="card-top">
+          <span class="who p2">플레이어 2</span>
+          <span class="rank-badge" id="rankBadge-1" data-rank="0">인턴</span>
+        </div>
+        <div class="empno">사번 2026-002</div>
+        <div class="wins" id="wins-1" aria-label="승점"></div>
+        <div class="hearts" id="hearts-1" aria-label="목숨"></div>
+        <div class="power" id="power-1">–</div>
+        <div class="power-label">직전 강도</div>
+      </article>
+    </main>
+
+    <footer class="rules">
+      <div class="section-title">사내 규정 <span>RULES</span></div>
+      <ul>
+        <li>시작할 때 두 플레이어가 <strong>스페이스바</strong>로 캐릭터와 시작 계급을 한 명씩 랜덤으로 뽑는다. 두 선수의 시작 계급은 서로 다르다.</li>
+        <li>한 라운드에 두 플레이어가 같은 목표 구간에 차례로 도전한다.</li>
+        <li>목표 구간 안에 멈출수록 강도가 높고, 구간을 벗어나면 <strong>강도 0</strong>이다.</li>
+        <li>라운드 승자는 <strong>승점 1</strong>과 <strong>승진</strong>, 패자는 목숨 -1 후 0이 되면 <strong>강등</strong>된다.</li>
+        <li>목숨은 <strong>인턴 2개, 대리 1개, 사장 1개</strong>. 인턴은 최하위라 목숨이 0이 되어도 계급이 유지된다.</li>
+        <li>항상 <strong>3라운드</strong>를 치른 뒤 승점이 높은 쪽이 최종 우승. 동률이면 계급, 그다음 총 강도로 결정한다.</li>
+        <li>계급이 낮을수록 커서가 훨씬 빠르다(사장 1.0초 · 대리 0.68초 · 인턴 0.45초). 목표 구간은 전 계급 <strong>15%로 동일</strong>하다. 성공 시 <strong>가산점</strong>이 붙는다. (인턴 +30%, 대리 +15%, 사장 +0%)</li>
+      </ul>
+      <p class="fineprint">㈜딱지상사 · 본 경기는 사내 규정 제12조에 따라 비공식적으로 운영됩니다.</p>
+    </footer>
+  </div>
+
+  <div class="ending" id="ending" hidden>
+    <div class="ending-card">
+      <div class="ending-eyebrow">ENDING · 승계</div>
+      <div class="ending-avatars">
+        <div class="ending-face chairman">🧓</div>
+        <div class="ending-arrow">→</div>
+        <div class="ending-face" id="endingWinnerFace">🧑‍💼</div>
+      </div>
+      <p class="ending-quote" id="endingQuote">“지금까지 고생했다. 회사를 물려주겠다.”</p>
+      <p class="ending-proverb" id="endingProverb">낙숫물이 댓돌을 뚫는다</p>
+      <p class="ending-meaning" id="endingMeaning">꾸준한 노력은 결국 이긴다.</p>
+      <p class="ending-sub" id="endingSub">회장 김승범 → 플레이어 1 · 김성실</p>
+      <p class="ending-score" id="endingScore">최종 승점 2 : 1</p>
+      <p class="ending-hint">SPACE — 새 게임</p>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

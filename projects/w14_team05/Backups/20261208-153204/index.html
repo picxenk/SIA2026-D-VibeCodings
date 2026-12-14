@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>토론 윷놀이 (베타)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>토론 윷놀이</h1>
+    </header>
+
+    <main>
+      <section class="board-area">
+        <svg id="board" viewBox="0 0 600 600" aria-label="윷놀이 판"></svg>
+      </section>
+
+      <aside class="panel">
+        <div id="turnBadge" class="turn-badge">준비 중…</div>
+
+        <div class="score">
+          <div class="score-row p1"><span>P1</span><span id="p1done">-</span></div>
+          <div class="score-row p2"><span>P2</span><span id="p2done">-</span></div>
+        </div>
+
+        <div class="yut-sticks" id="yutSticks" aria-label="윷가락">
+          <div class="stick"></div>
+          <div class="stick"></div>
+          <div class="stick"></div>
+          <div class="stick"></div>
+        </div>
+
+        <div id="yutResult" class="yut-result">아직 던지지 않았습니다.</div>
+
+        <button id="throwBtn" class="primary" disabled>윷 던지기</button>
+
+        <p class="hint">두 사람이 한 번씩 이동하면 안건이 열립니다.<br>10초 토론 → 3·2·1 → 투표<br>P1: 1 찬성 · 2 반대 / P2: ← 찬성 · → 반대<br>연속 반대 3회부터 2칸 후퇴<br>먼저 골인한 쪽이 승리합니다.</p>
+
+        <div id="log" class="log"></div>
+
+        <button id="restartBtn" class="text-btn">처음부터</button>
+      </aside>
+    </main>
+  </div>
+
+  <div id="modal" class="overlay hidden">
+    <div id="modalBox" class="modal"></div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

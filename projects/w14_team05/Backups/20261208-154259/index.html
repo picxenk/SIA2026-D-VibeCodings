@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>토론 윷놀이 (베타)</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>토론 윷놀이</h1>
+      <div class="harmony">
+        <span class="harmony-label">화합</span>
+        <div class="harmony-bar"><div id="harmonyFill"></div></div>
+        <span id="harmonyVal">50</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="board-area">
+        <svg id="board" viewBox="0 0 600 600" aria-label="윷놀이 판"></svg>
+      </section>
+
+      <aside class="panel">
+        <div id="turnBadge" class="turn-badge">준비 중…</div>
+
+        <div class="score">
+          <div class="score-row p1"><span id="p1name">P1</span><span id="p1done">-</span></div>
+          <div class="score-row p2"><span id="p2name">P2</span><span id="p2done">-</span></div>
+        </div>
+
+        <div class="yut-sticks" id="yutSticks" aria-label="윷가락">
+          <div class="stick"></div>
+          <div class="stick"></div>
+          <div class="stick"></div>
+          <div class="stick"></div>
+        </div>
+
+        <div id="powerWrap" class="power-wrap hidden">
+          <div class="power-track"><div id="powerFill"></div></div>
+          <div class="power-label">던지는 힘</div>
+        </div>
+
+        <div id="yutResult" class="yut-result">아직 던지지 않았습니다.</div>
+
+        <button id="throwBtn" class="primary" disabled>윷 던지기</button>
+
+        <p class="hint">스페이스바를 누르고 있다가 떼면 윷을 던집니다.<br>두 사람이 한 번씩 이동하면 안건이 열립니다.<br>10초 토론 → 3·2·1 → 투표<br>P1: 1 찬성 · 2 반대 / P2: ← 찬성 · → 반대<br>둘 다 찬성만 화합 +10, 나머지는 화합 감소<br>연속 반대 3회부터 2칸 후퇴<br>화합 0이면 공멸, 먼저 골인하면 승리</p>
+
+        <div id="log" class="log"></div>
+
+        <button id="restartBtn" class="text-btn">처음부터</button>
+      </aside>
+    </main>
+  </div>
+
+  <div id="modal" class="overlay hidden">
+    <div id="modalBox" class="modal"></div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

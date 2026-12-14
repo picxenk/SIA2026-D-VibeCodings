@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="어두운 교실에서 시험지와 씨름하는 학생">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1420"/>
+      <stop offset="0.55" stop-color="#101d2b"/>
+      <stop offset="1" stop-color="#070b12"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a2a3a"/>
+      <stop offset="1" stop-color="#0d1722"/>
+    </linearGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b3a31"/>
+      <stop offset="1" stop-color="#10261f"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#122030"/>
+      <stop offset="1" stop-color="#070d16"/>
+    </linearGradient>
+    <linearGradient id="desk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7a4f2e"/>
+      <stop offset="1" stop-color="#3c2618"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff9e8"/>
+      <stop offset="1" stop-color="#d9cdb2"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9ad7ff" stop-opacity="0.28"/>
+      <stop offset="0.6" stop-color="#6bb8e8" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#6bb8e8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="warm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc36b" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#ff9f43" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="0.35" cy="0.45" r="0.65">
+      <stop offset="0" stop-color="#ffcb7d" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#ffb35c" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffb35c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.42" r="0.78">
+      <stop offset="0.45" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="0.8" stop-color="#000000" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.78"/>
+    </radialGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="soft8" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+
+  <!-- 배경 -->
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="470" fill="url(#wall)"/>
+  <rect x="0" y="470" width="1200" height="330" fill="url(#floor)"/>
+  <path d="M0 470 L1200 470 L1200 800 L0 800 Z" fill="url(#hatch)"/>
+
+  <!-- 바닥 원근선 -->
+  <g stroke="#2c4052" stroke-opacity="0.35" stroke-width="2">
+    <path d="M220 470 L760 800"/>
+    <path d="M430 470 L860 800"/>
+    <path d="M770 470 L960 800"/>
+    <path d="M1040 470 L1080 800"/>
+    <path d="M0 610 L1200 580"/>
+    <path d="M0 710 L1200 680"/>
+  </g>
+
+  <!-- 창문과 달빛 -->
+  <g>
+    <rect x="34" y="120" width="216" height="300" rx="10" fill="#0c2030" stroke="#2b4356" stroke-width="8"/>
+    <line x1="142" y1="126" x2="142" y2="414" stroke="#2b4356" stroke-width="8"/>
+    <line x1="40" y1="270" x2="244" y2="270" stroke="#2b4356" stroke-width="8"/>
+    <path d="M142 130 C 200 230, 240 310, 340 380 L 120 380 Z" fill="url(#beam)" filter="url(#soft)"/>
+    <circle cx="196" cy="196" r="46" fill="#cfe9ff" opacity="0.12" filter="url(#soft)"/>
+    <path d="M66 146 L 218 146 L 218 252 L 66 252 Z" fill="#7fb8dd" opacity="0.08"/>
+  </g>
+
+  <!-- 칠판 -->
+  <g>
+    <rect x="300" y="64" width="600" height="238" rx="14" fill="url(#board)" stroke="#6a4c2c" stroke-width="12"/>
+    <rect x="316" y="80" width="568" height="206" rx="6" fill="none" stroke="#0a1c16" stroke-width="3" opacity="0.7"/>
+    <g stroke="#dcebe1" stroke-opacity="0.34" stroke-width="4" stroke-linecap="round" fill="none">
+      <path d="M356 138 C 420 104, 460 170, 520 132"/>
+      <path d="M356 190 L 560 190"/>
+      <path d="M376 232 C 430 206, 470 254, 540 224"/>
+      <path d="M660 132 L 730 132 M 694 100 L 694 170"/>
+      <path d="M778 124 C 838 100, 858 188, 806 206"/>
+      <path d="M644 246 L 834 246"/>
+      <circle cx="738" cy="198" r="30"/>
+      <path d="M708 198 L 768 198 M 738 168 L 738 228"/>
+    </g>
+    <g stroke="#dcebe1" stroke-opacity="0.16" stroke-width="2">
+      <path d="M360 112 L 560 112"/>
+      <path d="M700 82 L 860 82"/>
+    </g>
+    <!-- 분필 가루 -->
+    <circle cx="600" cy="292" r="2" fill="#dcebe1" opacity="0.25"/>
+    <circle cx="622" cy="286" r="1.5" fill="#dcebe1" opacity="0.2"/>
+  </g>
+
+  <!-- 시계 -->
+  <g transform="translate(1000 150)">
+    <circle r="44" fill="#0d1722" stroke="#4b6478" stroke-width="6"/>
+    <circle r="34" fill="none" stroke="#8ea8bc" stroke-opacity="0.5" stroke-width="2"/>
+    <line x1="0" y1="0" x2="0" y2="-22" stroke="#dce8f2" stroke-width="4" stroke-linecap="round"/>
+    <line x1="0" y1="0" x2="16" y2="10" stroke="#dce8f2" stroke-width="4" stroke-linecap="round"/>
+    <circle r="4" fill="#dce8f2"/>
+  </g>
+
+  <!-- 빈 책상들 -->
+  <g opacity="0.82">
+    <g transform="translate(80 420) scale(0.9)">
+      <rect x="0" y="0" width="170" height="24" rx="6" fill="#203245"/>
+      <rect x="14" y="24" width="10" height="76" fill="#162432"/>
+      <rect x="146" y="24" width="10" height="76" fill="#162432"/>
+      <rect x="24" y="100" width="122" height="8" rx="3" fill="#0d1722" opacity="0.6"/>
+    </g>
+    <g transform="translate(300 430) scale(0.82)">
+      <rect x="0" y="0" width="170" height="24" rx="6" fill="#1c2d3f"/>
+      <rect x="14" y="24" width="10" height="76" fill="#142130"/>
+      <rect x="146" y="24" width="10" height="76" fill="#142130"/>
+      <rect x="24" y="100" width="122" height="8" rx="3" fill="#0d1722" opacity="0.55"/>
+    </g>
+    <g transform="translate(900 400) scale(0.78)">
+      <rect x="0" y="0" width="170" height="24" rx="6" fill="#1d2f42"/>
+      <rect x="14" y="24" width="10" height="76" fill="#142130"/>
+      <rect x="146" y="24" width="10" height="76" fill="#142130"/>
+    </g>
+    <g transform="translate(1040 430) scale(0.7)">
+      <rect x="0" y="0" width="170" height="24" rx="6" fill="#1a2b3d"/>
+      <rect x="14" y="24" width="10" height="76" fill="#121e2c"/>
+      <rect x="146" y="24" width="10" height="76" fill="#121e2c"/>
+    </g>
+  </g>
+
+  <!-- 책상 위 조명 -->
+  <ellipse cx="740" cy="600" rx="330" ry="190" fill="url(#lamp)"/>
+
+  <!-- 책상 -->
+  <g>
+    <ellipse cx="760" cy="760" rx="300" ry="46" fill="#000000" opacity="0.45" filter="url(#soft8)"/>
+    <path d="M470 560 L 1050 560 L 1110 700 L 410 700 Z" fill="url(#desk)"/>
+    <path d="M470 560 L 1050 560 L 1040 590 L 480 590 Z" fill="#9a6a44" opacity="0.75"/>
+    <path d="M500 590 L 1020 590 L 1050 640 L 470 640 Z" fill="#4a2f1e" opacity="0.55"/>
+    <path d="M470 560 L 410 700 L 440 706 L 500 566 Z" fill="#2e1c11"/>
+    <path d="M1050 560 L 1110 700 L 1080 706 L 1020 566 Z" fill="#2e1c11"/>
+  </g>
+
+  <!-- 시험지 -->
+  <g transform="translate(760 618) rotate(-3)">
+    <rect x="-170" y="-88" width="340" height="200" rx="6" fill="url(#paper)" stroke="#b8a888" stroke-width="2"/>
+    <rect x="-150" y="-64" width="300" height="4" rx="2" fill="#8b7a5f" opacity="0.7"/>
+    <g stroke="#8b7a5f" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round">
+      <path d="M-130 -30 L 110 -30"/>
+      <path d="M-130 -6 L 130 -6"/>
+      <path d="M-130 18 L 70 18"/>
+      <path d="M-130 42 L 118 42"/>
+      <path d="M-130 66 L 40 66"/>
+    </g>
+    <g stroke="#b23a3a" stroke-opacity="0.75" stroke-width="4" stroke-linecap="round">
+      <path d="M40 -46 L 100 20"/>
+      <path d="M100 -46 L 40 20"/>
+      <path d="M110 52 L 152 52 L 152 82 L 110 82 Z" fill="none"/>
+      <path d="M115 86 L 147 58"/>
+    </g>
+    <path d="M-150 96 C -50 84, 60 110, 150 90" stroke="#c8b795" stroke-width="2" fill="none" opacity="0.6"/>
+  </g>
+
+  <!-- 연필 -->
+  <g transform="translate(560 690) rotate(-24)">
+    <rect x="0" y="0" width="150" height="12" rx="4" fill="#f2c94c"/>
+    <path d="M150 0 L 180 6 L 150 12 Z" fill="#e7d7b1"/>
+    <path d="M176 4 L 183 6 L 176 8 Z" fill="#2b2119"/>
+    <rect x="16" y="0" width="20" height="12" fill="#e46f5c"/>
+  </g>
+
+  <!-- 학생 실루엣 (뒷모습) -->
+  <g>
+    <ellipse cx="760" cy="744" rx="180" ry="28" fill="#000000" opacity="0.35" filter="url(#soft8)"/>
+    <path d="M612 586 C 590 520, 610 462, 668 432 L 852 432 C 910 462, 930 520, 908 586 L 908 662 L 612 662 Z" fill="#23364f"/>
+    <path d="M620 584 C 640 520, 676 486, 760 486 C 844 486, 880 520, 900 584 L 890 640 L 630 640 Z" fill="#2b405c"/>
+    <path d="M700 432 C 700 380, 716 346, 760 346 C 804 346, 820 380, 820 432 Z" fill="#17110d"/>
+    <circle cx="760" cy="394" r="62" fill="#241a14"/>
+    <path d="M716 440 C 736 466, 784 466, 804 440 L 812 486 L 708 486 Z" fill="#e7b98f"/>
+    <path d="M718 412 C 740 430, 780 430, 802 412" stroke="#120c08" stroke-width="6" fill="none" opacity="0.6"/>
+    <!-- 팔 -->
+    <path d="M630 540 C 600 590, 610 646, 664 666 L 706 626 C 668 606, 658 574, 672 540 Z" fill="#1d2c42"/>
+    <path d="M890 540 C 920 590, 910 646, 856 666 L 814 626 C 852 606, 862 574, 848 540 Z" fill="#1d2c42"/>
+    <!-- 손 -->
+    <path d="M664 666 C 646 674, 638 696, 656 706 L 714 686 L 706 650 Z" fill="#e7b98f"/>
+    <path d="M856 666 C 874 674, 882 696, 864 706 L 806 686 L 814 650 Z" fill="#e7b98f"/>
+    <path d="M700 684 L 742 670" stroke="#d6a77b" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- 책상 위 빛 -->
+  <ellipse cx="760" cy="620" rx="230" ry="90" fill="url(#warm)" opacity="0.55"/>
+
+  <!-- 공기 중 먼지 -->
+  <g fill="#d8ecff">
+    <circle cx="250" cy="250" r="2.4" opacity="0.35"/>
+    <circle cx="320" cy="360" r="1.8" opacity="0.25"/>
+    <circle cx="430" cy="210" r="2" opacity="0.3"/>
+    <circle cx="560" cy="330" r="1.6" opacity="0.2"/>
+    <circle cx="900" cy="280" r="2.2" opacity="0.25"/>
+    <circle cx="1010" cy="360" r="1.7" opacity="0.2"/>
+    <circle cx="660" cy="160" r="1.5" opacity="0.25"/>
+    <circle cx="840" cy="520" r="2" opacity="0.18"/>
+  </g>
+
+  <!-- 대각선 빛 -->
+  <path d="M180 0 L 520 0 L 250 470 L 0 470 Z" fill="url(#beam)" opacity="0.22"/>
+
+  <!-- 비네트 -->
+  <rect width="1200" height="800" fill="url(#vignette)"/>
+  <rect x="0" y="640" width="1200" height="160" fill="#05080d" opacity="0.55"/>
+</svg>
