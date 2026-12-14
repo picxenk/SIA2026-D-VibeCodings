@@ -3,18 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SIA2026 VIBE CARTRIDGES</title>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DotGothic16&display=swap" rel="stylesheet">
+<title>2026 서울예대 창의컴퓨팅입문II - D반 Vibe Projects</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
+  @font-face {
+    font-family: "Galmuri11";
+    src: url("assets/fonts/Galmuri11.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
   :root { --g0:#e8e8e8; --g1:#b8b8b8; --g2:#555555; --g3:#1a1a1a; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    font-family: "DotGothic16", monospace;
+    font-family: "Galmuri11", monospace;
     background: var(--g0); color: var(--g3);
     min-height: 100vh;
   }
   header { text-align: center; padding: 40px 16px 24px; border-bottom: 4px solid var(--g3); background: var(--g1); }
-  header h1 { font-family: "Press Start 2P", monospace; font-size: clamp(1rem, 3.5vw, 1.8rem); line-height: 1.5; }
+  header h1 {
+    font-family: "Galmuri11", monospace; font-weight: 400;
+    font-size: clamp(1.15rem, 3vw, 2rem); line-height: 1.35; word-break: keep-all;
+  }
+  header h1 .title-line2 { display: block; margin-top: 8px; font-size: .82em; color: var(--g2); }
   header p { margin-top: 12px; color: var(--g2); }
   main {
     max-width: 1100px; margin: 36px auto; padding: 0 20px;
@@ -32,7 +43,7 @@
     display: inline-flex; align-items: center; gap: 4px;
     padding: 5px 8px; background: var(--g0); color: var(--g3);
     border: 2px solid var(--g3); box-shadow: 2px 2px 0 var(--g2);
-    font-family: "DotGothic16", monospace; font-size: .72rem; line-height: 1;
+    font-family: "Galmuri11", monospace; font-size: .72rem; line-height: 1;
     text-decoration: none; white-space: nowrap;
   }
   .slide-link:hover { background: var(--g3); color: var(--g0); }
@@ -58,7 +69,7 @@
 </head>
 <body>
 <header>
-  <h1>SIA2026<br>VIBE CARTRIDGES</h1>
+  <h1>2026 서울예대 창의컴퓨팅입문II<span class="title-line2">- D반 Vibe Projects</span></h1>
   <p>바이브코딩 창작물 모음</p>
 </header>
 
