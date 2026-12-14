@@ -56,6 +56,11 @@
   .body h2 { font-size: 1.2rem; margin: 8px 0 6px; }
   .body p { font-size: .9rem; line-height: 1.5; color: var(--g2); }
   .body .author { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--g2); font-size: .8rem; }
+  .list-title {
+    grid-column: 1 / -1; margin: 0 0 -4px; text-align: center;
+    font-family: "Galmuri11", monospace; font-weight: 400;
+    font-size: clamp(1.2rem, 2.6vw, 1.7rem); letter-spacing: .02em;
+  }
   nav { display: flex; justify-content: center; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
   nav button {
     font-family: "Press Start 2P", monospace; font-size: .75rem; cursor: pointer;
@@ -223,7 +228,8 @@ const weeks = Object.keys(games);
 function show(w) {
   location.hash = w;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.textContent.startsWith(w)));
-  document.getElementById("list").innerHTML = games[w].map((g, i) => `
+  const listTitle = w === "W14" ? `<h2 class="list-title">기말놀이 결과물</h2>` : "";
+  document.getElementById("list").innerHTML = listTitle + games[w].map((g, i) => `
   <div class="card">
     <a class="card-main" href="projects/${g.dir}/${g.file}">
       <div class="thumb"><img src="screenshots/${g.dir}.png" style="object-position:${g.pos || 'center'}" alt="${g.title}" loading="lazy"></div>
@@ -237,7 +243,7 @@ function show(w) {
     ${slideLink(w, g)}
   </div>`).join("");
 }
-document.getElementById("tabs").innerHTML = weeks.map(w => `<button onclick="show('${w}')">${w} (${games[w].length})</button>`).join("");
+document.getElementById("tabs").innerHTML = weeks.map(w => `<button onclick="show('${w}')">${w === "W14" ? "W14 기말놀이" : w} (${games[w].length})</button>`).join("");
 const h = location.hash.slice(1);
 show(weeks.includes(h) ? h : weeks[weeks.length - 1]);
 </script>
