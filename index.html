@@ -21,11 +21,21 @@
     display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px;
   }
   .card {
-    display: block; text-decoration: none; color: inherit;
+    position: relative; display: block; text-decoration: none; color: inherit;
     background: var(--g0); border: 4px solid var(--g3); box-shadow: 4px 4px 0 var(--g2);
   }
+  .card-main { display: block; text-decoration: none; color: inherit; }
   .card:hover { background: var(--g1); }
   .card:hover .body h2::before { content: "▶ "; }
+  .slide-link {
+    position: absolute; top: 10px; right: 10px; z-index: 2;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 8px; background: var(--g0); color: var(--g3);
+    border: 2px solid var(--g3); box-shadow: 2px 2px 0 var(--g2);
+    font-family: "DotGothic16", monospace; font-size: .72rem; line-height: 1;
+    text-decoration: none; white-space: nowrap;
+  }
+  .slide-link:hover { background: var(--g3); color: var(--g0); }
   .thumb { aspect-ratio: 16/10; border-bottom: 4px solid var(--g3); overflow: hidden; background: var(--g3); }
   .thumb img {
     width: 100%; height: 100%; object-fit: cover; display: block;
@@ -138,20 +148,48 @@ const games = {
     desc: "호일 패드를 한 번 터치할 때마다 재석/공석이 바뀌는 3좌석 대시보드. 일어나기 알림까지.", tag: "Makey Makey · 대시보드" },
 ],
 };
+const slideDecks = {
+  W10: { deck: "1igP-pwCRSKGpRkg0TGmy4rJ5Y76WDeCiamWMZjWaeBg", slides: {
+    "1조": "g409dc9da7e4_0_0", "2조": "h59ba5cbaab476b9_1_0", "3조": "h59ba5cbaab476b9_1_6",
+    "4조": "h59ba5cbaab476b9_1_12", "5조": "h59ba5cbaab476b9_1_18", "6조": "h59ba5cbaab476b9_1_24",
+    "7조": "h59ba5cbaab476b9_1_30" } },
+  W11: { deck: "1DYVo1v1OyvYJGPUs9PuuqPtlSxwpShUbhzmVWN3MxSY", slides: {
+    "1조": "g409dc9da7e4_0_0", "2조": "hf3296a8a0b0c81e_7_0", "3조": "hf3296a8a0b0c81e_7_6",
+    "4조": "hf3296a8a0b0c81e_7_12", "5조": "hf3296a8a0b0c81e_7_18", "6조": "hf3296a8a0b0c81e_7_24",
+    "7조": "hf3296a8a0b0c81e_7_30", "8조": "hf3296a8a0b0c81e_7_36", "9조": "hf3296a8a0b0c81e_7_42" } },
+  W12: { deck: "1U51EBWRyJdWtPXXx25Wo1AlK2EfVAcw-Ux5Fzl6rov0", slides: {
+    "1조": "g409dc9da7e4_0_0", "2조": "h96ce4ead998371d_2_0", "3조": "h96ce4ead998371d_2_6",
+    "4조": "h96ce4ead998371d_2_12", "5조": "h96ce4ead998371d_2_18", "6조": "h96ce4ead998371d_2_24",
+    "7조": "h96ce4ead998371d_2_30", "8조": "h96ce4ead998371d_2_36", "9조": "h96ce4ead998371d_2_42" } },
+  W13: { deck: "1_W03_FkU0vn3TP-yR3afo9uK5HdRG63mJJKDMKxaDXk", slides: {
+    "1조": "g409dc9da7e4_0_0", "2조": "h56e430c4f5a5cc1d_3_0", "3조": "h56e430c4f5a5cc1d_3_6",
+    "4조": "h56e430c4f5a5cc1d_3_12", "5조": "h56e430c4f5a5cc1d_3_18", "6조": "h56e430c4f5a5cc1d_3_24",
+    "7조": "h56e430c4f5a5cc1d_3_30", "8조": "h56e430c4f5a5cc1d_3_36", "9조": "h56e430c4f5a5cc1d_3_42" } },
+};
+function slideLink(w, g) {
+  const deck = slideDecks[w];
+  const sid = deck && deck.slides[g.team];
+  if (!sid) return "";
+  const url = `https://docs.google.com/presentation/d/${deck.deck}/edit?slide=id.${sid}#slide=id.${sid}`;
+  return `<a class="slide-link" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${g.title} 팀 슬라이드 새 창에서 열기">팀 슬라이드 ↗</a>`;
+}
 const weeks = Object.keys(games);
 function show(w) {
   location.hash = w;
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.textContent.startsWith(w)));
   document.getElementById("list").innerHTML = games[w].map((g, i) => `
-  <a class="card" href="projects/${g.dir}/${g.file}">
-    <div class="thumb"><img src="screenshots/${g.dir}.png" style="object-position:${g.pos || 'center'}" alt="${g.title}" loading="lazy"></div>
-    <div class="body">
-      <span class="no">No.${String(i + 1).padStart(2, "0")} · ${g.team} · ${g.tag}</span>
-      <h2>${g.title}</h2>
-      <p>${g.desc}</p>
-      ${g.creators ? `<p class="author">창작자 : ${g.creators}</p>` : ""}
-    </div>
-  </a>`).join("");
+  <div class="card">
+    <a class="card-main" href="projects/${g.dir}/${g.file}">
+      <div class="thumb"><img src="screenshots/${g.dir}.png" style="object-position:${g.pos || 'center'}" alt="${g.title}" loading="lazy"></div>
+      <div class="body">
+        <span class="no">No.${String(i + 1).padStart(2, "0")} · ${g.team} · ${g.tag}</span>
+        <h2>${g.title}</h2>
+        <p>${g.desc}</p>
+        ${g.creators ? `<p class="author">창작자 : ${g.creators}</p>` : ""}
+      </div>
+    </a>
+    ${slideLink(w, g)}
+  </div>`).join("");
 }
 document.getElementById("tabs").innerHTML = weeks.map(w => `<button onclick="show('${w}')">${w} (${games[w].length})</button>`).join("");
 const h = location.hash.slice(1);
